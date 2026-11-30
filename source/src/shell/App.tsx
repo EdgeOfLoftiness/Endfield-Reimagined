@@ -7,6 +7,7 @@ import type { Lcu } from '../lcu';
 import { request } from '../lcu/request';
 import { Honor } from '../screens/honor/Honor';
 import { Home } from '../screens/home/Home';
+import type { LootTab } from '../screens/collection/Loot';
 import { InGame } from '../screens/ingame/InGame';
 import { Lobby, lobbyPanelOpen } from '../screens/lobby/Lobby';
 import { Unknown } from '../screens/unknown/Unknown';
@@ -122,6 +123,7 @@ export function App({ root, lcu, themes, base, focused, dom, screens = { home: H
   const [moving, setMoving] = useState<LolChatFriendResource | null>(null);
   const [profilePuuid, setProfilePuuid] = useState<string | null>(null);
   const [settingsArea, setSettingsArea] = useState<string | null>(null);
+  const [lootStart, setLootStart] = useState<{ tab: LootTab; bannerId: string | null } | null>(null);
   const free = screen === 'home' || screen === 'lobby' || screen === 'postgame';
   useEffect(() => {
     if (!free) setView(null);
@@ -315,6 +317,7 @@ export function App({ root, lcu, themes, base, focused, dom, screens = { home: H
                   onSelect: () => {
                     if (v === 'profile') setProfilePuuid(null);
                     if (v === 'settings') setSettingsArea(null);
+                    if (v === 'loot') setLootStart(null);
                     setView(v);
                   },
                 }))
@@ -331,7 +334,7 @@ export function App({ root, lcu, themes, base, focused, dom, screens = { home: H
                 : shownView === 'collection'
                   ? <Collection lcu={lcu} />
                 : shownView === 'loot'
-                  ? <section class="rlc-loot-view"><Loot lcu={lcu} /></section>
+                  ? <section class="rlc-loot-view"><Loot key={lootStart ? `${lootStart.tab}:${lootStart.bannerId ?? ''}` : 'loot'} lcu={lcu} tab={lootStart?.tab} bannerId={lootStart?.bannerId ?? null} /></section>
                 : shownView === 'events'
                   ? <Events lcu={lcu} />
                 : shownView === 'clash'
@@ -342,7 +345,7 @@ export function App({ root, lcu, themes, base, focused, dom, screens = { home: H
                   ? <Settings key={settingsArea ?? 'start'} lcu={lcu} themes={themes} initialArea={settingsArea} />
                 : <section class="rlc-unknown"><h2>{t(VIEW_LABEL[shownView])}</h2></section>
             : page === 'home' && screens.home
-            ? h(screens.home, { version: lcu.build.value.data?.version ?? null, locale: lcu.regionLocale.value.data?.locale ?? null, onPlay: () => setPanel('modes'), onStore: () => setView('store'), onEvents: () => setView('events') })
+            ? h(screens.home, { version: lcu.build.value.data?.version ?? null, locale: lcu.regionLocale.value.data?.locale ?? null, onPlay: () => setPanel('modes'), onStore: () => setView('store'), onEvents: () => setView('events'), onLoot: (tab: LootTab, bannerId: string | null) => (setLootStart({ tab, bannerId }), setView('loot')) })
             : page === 'lobby' && screens.lobby
               ? h(screens.lobby, { lcu, onModes: () => setPanel('modes') })
               : screen !== 'home' && screen !== 'lobby' && screen !== 'unknown' && screens[screen]

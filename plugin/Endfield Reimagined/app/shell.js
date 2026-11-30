@@ -2004,6 +2004,7 @@ function App({ root, lcu, themes, base, focused, dom, screens = {
 	const [moving, setMoving] = d(null);
 	const [profilePuuid, setProfilePuuid] = d(null);
 	const [settingsArea, setSettingsArea] = d(null);
+	const [lootStart, setLootStart] = d(null);
 	const free = screen === "home" || screen === "lobby" || screen === "postgame";
 	A(() => {
 		if (!free) setView(null);
@@ -2246,6 +2247,7 @@ function App({ root, lcu, themes, base, focused, dom, screens = {
 						onSelect: () => {
 							if (v === "profile") setProfilePuuid(null);
 							if (v === "settings") setSettingsArea(null);
+							if (v === "loot") setLootStart(null);
 							setView(v);
 						}
 					})) : []
@@ -2259,7 +2261,11 @@ function App({ root, lcu, themes, base, focused, dom, screens = {
 							puuid: profilePuuid ?? lcu.chatMe.value.data?.puuid
 						}, profilePuuid ?? "me") : shownView === "collection" ? u(Collection, { lcu }) : shownView === "loot" ? u("section", {
 							class: "rlc-loot-view",
-							children: u(Loot, { lcu })
+							children: u(Loot, {
+								lcu,
+								tab: lootStart?.tab,
+								bannerId: lootStart?.bannerId ?? null
+							}, lootStart ? `${lootStart.tab}:${lootStart.bannerId ?? ""}` : "loot")
 						}) : shownView === "events" ? u(Events, { lcu }) : shownView === "clash" ? u(Clash, { lcu }) : shownView === "store" ? u(Store, { lcu }) : shownView === "settings" ? u(Settings, {
 							lcu,
 							themes,
@@ -2272,7 +2278,11 @@ function App({ root, lcu, themes, base, focused, dom, screens = {
 							locale: lcu.regionLocale.value.data?.locale ?? null,
 							onPlay: () => setPanel("modes"),
 							onStore: () => setView("store"),
-							onEvents: () => setView("events")
+							onEvents: () => setView("events"),
+							onLoot: (tab, bannerId) => (setLootStart({
+								tab,
+								bannerId
+							}), setView("loot"))
 						}) : page === "lobby" && screens.lobby ? k(screens.lobby, {
 							lcu,
 							onModes: () => setPanel("modes")
@@ -2465,7 +2475,7 @@ function registerHotkey(target = window) {
 	if (registered) return;
 	registered = true;
 	target.addEventListener("keydown", (e) => {
-		if (!(e.ctrlKey && e.shiftKey && e.key === "F12")) return;
+		if (!(e.ctrlKey && e.shiftKey && !e.altKey && e.code === "KeyL")) return;
 		e.preventDefault();
 		e.stopPropagation();
 		if (e.repeat) return;

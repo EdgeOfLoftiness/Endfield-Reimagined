@@ -1,3 +1,5 @@
+import type { LootTab } from '../collection/Loot';
+
 export type FeaturedTab = { id: string; title: string; kind: 'page' } | { id: string; title: string; kind: 'embed'; url: string; frameId: string };
 export interface Slide {
   id: string;
@@ -6,7 +8,7 @@ export interface Slide {
   store: boolean;
 }
 export type FeaturedLink = { title: string; kind: 'web'; url: string } | { title: string; kind: 'iframe'; url: string; frameId: string } | { title: string; kind: 'store' } | { title: string; kind: 'events' }
-  | { title: string; kind: 'client'; type: string; payload: object };
+  | { title: string; kind: 'loot'; tab: LootTab; bannerId: string | null } | { title: string; kind: 'play' } | { title: string; kind: 'client'; type: string; payload: object };
 export interface Masthead {
   supertitle: string;
   title: string;
@@ -23,7 +25,7 @@ export interface FeaturedPage {
 }
 
 type Media = { url?: string; type?: string };
-type Action = { type?: string; payload?: { url?: string; tabId?: string; iframeId?: string; inventoryType?: string; itemId?: string } };
+type Action = { type?: string; payload?: { url?: string; tabId?: string; iframeId?: string; inventoryType?: string; itemId?: string; page?: string; selectedLootId?: string } };
 export type SkinInfo = { name?: string; uncenteredSplashPath?: string };
 type Link = { title?: string; media?: Media; action?: Action };
 type Item = { mediaGalleryItemID?: string; header?: { title?: string; links?: Link[] } };
@@ -74,8 +76,14 @@ function parseLink(l: Link): FeaturedLink | null {
   const url = /^https:\/\//.test(l.action?.payload?.url ?? '') ? l.action!.payload!.url! : null;
   if (type === 'weblink' && url) return { title, kind: 'web', url };
   if (type === 'open_iframe' && url) return { title, kind: 'iframe', url, frameId: l.action!.payload!.iframeId ?? url };
-  if (type === 'lc_store_paw' || type === 'lc_store') return { title, kind: 'store' };
+  if (type === 'lc_store_paw' || type === 'lc_store' || type === 'store_deeplink') return { title, kind: 'store' };
   if (type === 'lc_event_shop' || type === 'lc_event_hub') return { title, kind: 'events' };
+  if (type === 'lc_loot') {
+    const loot = l.action!.payload;
+    if (loot?.page !== 'moon-skin') return { title, kind: 'loot', tab: 'craft', bannerId: null };
+    return { title, kind: 'loot', tab: 'sanctum', bannerId: typeof loot.selectedLootId === 'string' ? loot.selectedLootId : null };
+  }
+  if (type === 'lc_open_lobby') return { title, kind: 'play' };
   if (type && type !== 'weblink' && type !== 'open_iframe') return { title, kind: 'client', type, payload: l.action!.payload ?? {} };
   return null;
 }

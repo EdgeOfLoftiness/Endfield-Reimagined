@@ -192,3 +192,30 @@ test('no wallpaper-helper button on Home: only the eye and the patch notes', () 
   expect(host.querySelector('.rlc-home-walls, .rlc-home-wallpanel')).toBeNull();
   expect([...host.querySelectorAll('.rlc-home-patch button')].map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Show only the background', 'Patch 16.19Patch notes']);
 });
+
+test("featured: Riot's Sanctum, store and Play buttons open the interface's own screens, never the client's", async () => {
+  const route = vi.fn();
+  setNavigationApi({ activityCenter: { route } });
+  const pages: Record<string, unknown> = {
+    '/lol-activity-center/v1/content/client-nav': { data: [{ title: 'Akali', action: { type: 'lc_home_tab', payload: { tabId: 'ak' } } }] },
+    '/lol-activity-center/v1/content/ak': {
+      blades: [{ type: 'leagueClientMastheadContentBlock', header: { title: 'K/DA Akali', links: [
+        { title: 'Enter the Sanctum', action: { type: 'lc_loot', payload: { page: 'moon-skin', selectedLootId: 'banner-akali' } } },
+        { title: 'Go to Store', action: { type: 'store_deeplink', payload: { items: [], page: 'featured' } } },
+        { title: 'Queue up', action: { type: 'lc_open_lobby', payload: {} } },
+      ] } }],
+    },
+  };
+  const onLoot = vi.fn();
+  const onStore = vi.fn();
+  const onPlay = vi.fn();
+  render(<Home version={null} locale="en_US" onPlay={onPlay} onStore={onStore} onLoot={onLoot} load={async (u) => pages[u] ?? null} />, host);
+  for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 30));
+  act(() => button('Enter the Sanctum')!.click());
+  expect(onLoot).toHaveBeenCalledWith('sanctum', 'banner-akali');
+  act(() => button('Go to Store')!.click());
+  expect(onStore).toHaveBeenCalledTimes(1);
+  act(() => button('Queue up')!.click());
+  expect(onPlay).toHaveBeenCalledTimes(1);
+  expect(route).not.toHaveBeenCalled();
+});

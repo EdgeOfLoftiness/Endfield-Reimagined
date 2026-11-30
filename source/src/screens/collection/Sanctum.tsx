@@ -127,7 +127,7 @@ export function sparkOffer(entry: TokenEntry | null | undefined, limits: Record<
   return { price: pay.finalDelta, left };
 }
 
-export function Sanctum({ load = getJson }: { load?: Load }) {
+export function Sanctum({ load = getJson, initialBanner = null }: { load?: Load; initialBanner?: string | null }) {
   const [rev, setRev] = useState(0);
   const banners = useLoad<SanctumBanner[]>(load, '/lol-sanctum/v1/banners', rev);
   const selected = useLoad<string>(load, '/lol-sanctum/v1/banners/selected/id');
@@ -135,7 +135,7 @@ export function Sanctum({ load = getJson }: { load?: Load }) {
   const list = (Array.isArray(banners) ? banners : []).filter((b) => !b.endDate || b.endDate * 1000 > Date.now());
   const skinKeys = list.filter((b) => b.bannerSkin?.id).map((b) => ({ inventoryType: 'CHAMPION_SKIN', itemId: b.bannerSkin!.id }));
   const details = useLoad<CatalogDetail[]>(load, skinKeys.length ? detailsUrl(skinKeys) : null);
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(initialBanner);
   const banner: SanctumBanner | undefined = list.find((b) => b.id === chosen) ?? list.find((b) => b.id === selected) ?? list[0];
   const odds = useLoad<{ nodeIdToDropDetailsMap?: Record<string, SanctumDrop> }>(load, banner ? `/lol-sanctum/v1/banners/${encodeURIComponent(banner.id)}/odds` : null);
   const [confirm, setConfirm] = useState<number | null>(null);

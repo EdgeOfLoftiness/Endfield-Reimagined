@@ -1530,7 +1530,7 @@ function General({ lcu, themes }) {
 				desc: t("stShortcutDesc"),
 				children: u("span", {
 					class: "rlc-st-key",
-					children: "Ctrl + Shift + F12"
+					children: "Ctrl + Shift + L"
 				})
 			}),
 			u(Row, {

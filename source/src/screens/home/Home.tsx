@@ -7,6 +7,7 @@ import { Crossfade } from '../../ui/Crossfade';
 import { useEscape } from '../../ui/useEscape';
 import { getJson } from '../profile/data';
 import { mountRiotFrame, openClientAction } from './riotFrame';
+import type { LootTab } from '../collection/Loot';
 import { NAV_URL, SKINS_URL, needsSkins, pageUrl, parseNav, parsePage, type FeaturedLink, type FeaturedPage, type FeaturedTab, type SkinInfo } from './featured';
 
 export function shortPatch(version: string | null | undefined): string | null {
@@ -21,7 +22,7 @@ export function patchNotesUrl(locale: string | null | undefined): string {
 
 type Load = (url: string) => Promise<unknown>;
 
-export function Home({ version, locale, onPlay, onStore, onEvents, open = (url) => window.open(url, '_blank'), load = getJson }: { version: string | null; locale: string | null; onPlay: () => void; onStore?: () => void; onEvents?: () => void; open?: (url: string) => unknown; load?: Load }) {
+export function Home({ version, locale, onPlay, onStore, onEvents, onLoot, open = (url) => window.open(url, '_blank'), load = getJson }: { version: string | null; locale: string | null; onPlay: () => void; onStore?: () => void; onEvents?: () => void; onLoot?: (tab: LootTab, bannerId: string | null) => void; open?: (url: string) => unknown; load?: Load }) {
   const patch = shortPatch(version);
   const openNotes = () => {
     try {
@@ -29,6 +30,14 @@ export function Home({ version, locale, onPlay, onStore, onEvents, open = (url) 
     } catch {
       window.Toast?.error(t('openFailed'));
     }
+  };
+  const follow = (l: FeaturedLink): unknown => {
+    if (l.kind === 'store') return onStore?.();
+    if (l.kind === 'events') return onEvents?.();
+    if (l.kind === 'loot') return onLoot?.(l.tab, l.bannerId);
+    if (l.kind === 'play') return onPlay();
+    if (l.kind === 'client') return openClientAction(l.type, l.payload);
+    return open(l.url);
   };
   const bare = prefs.value.homeBare;
   const eye = useRef<HTMLButtonElement>(null);
@@ -49,7 +58,7 @@ export function Home({ version, locale, onPlay, onStore, onEvents, open = (url) 
     );
   return (
     <section class="rlc-home">
-      <Featured load={load} locale={locale} onLink={(l) => (l.kind === 'store' ? onStore?.() : l.kind === 'events' ? onEvents?.() : l.kind === 'client' ? openClientAction(l.type, l.payload) : open(l.url))} />
+      <Featured load={load} locale={locale} onLink={follow} />
       <div class="rlc-home-play">
         <Button variant="primary" onClick={onPlay}>
           {t('play')}

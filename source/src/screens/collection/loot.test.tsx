@@ -363,3 +363,13 @@ test('Disenchant many: starts with champion shards the account owns; confirms an
   expect(root.querySelector('.rlc-lt-bulk')).toBeNull();
   expect(refreshed).toHaveBeenCalled();
 });
+
+test('Loot can open straight on the Sanctum tab', async () => {
+  const lcu = fakeLcu();
+  lcu.loot.value = ready(LOOT) as Lcu['loot']['value'];
+  act(() => render(<Loot lcu={lcu} tab="sanctum" />, root));
+  await settle();
+  expect(root.querySelector('.rlc-lt-tabs button[aria-pressed="true"]')!.textContent).toBe('Sanctum');
+  expect(root.querySelector('.rlc-lt-sanctum')).not.toBeNull();
+  expect(root.querySelector('.rlc-lt-craft')).toBeNull();
+});

@@ -103,13 +103,32 @@ function parseLink(l) {
 		url,
 		frameId: l.action.payload.iframeId ?? url
 	};
-	if (type === "lc_store_paw" || type === "lc_store") return {
+	if (type === "lc_store_paw" || type === "lc_store" || type === "store_deeplink") return {
 		title,
 		kind: "store"
 	};
 	if (type === "lc_event_shop" || type === "lc_event_hub") return {
 		title,
 		kind: "events"
+	};
+	if (type === "lc_loot") {
+		const loot = l.action.payload;
+		if (loot?.page !== "moon-skin") return {
+			title,
+			kind: "loot",
+			tab: "craft",
+			bannerId: null
+		};
+		return {
+			title,
+			kind: "loot",
+			tab: "sanctum",
+			bannerId: typeof loot.selectedLootId === "string" ? loot.selectedLootId : null
+		};
+	}
+	if (type === "lc_open_lobby") return {
+		title,
+		kind: "play"
 	};
 	if (type && type !== "weblink" && type !== "open_iframe") return {
 		title,
@@ -182,7 +201,7 @@ function shortPatch(version) {
 function patchNotesUrl(locale) {
 	return `https://www.leagueoflegends.com/${/^[a-z]{2}_[A-Z]{2}$/.test(locale ?? "") ? locale.toLowerCase().replace("_", "-") : "en-us"}/news/tags/patch-notes/`;
 }
-function Home({ version, locale, onPlay, onStore, onEvents, open = (url) => window.open(url, "_blank"), load = getJson }) {
+function Home({ version, locale, onPlay, onStore, onEvents, onLoot, open = (url) => window.open(url, "_blank"), load = getJson }) {
 	const patch = shortPatch(version);
 	const openNotes = () => {
 		try {
@@ -190,6 +209,14 @@ function Home({ version, locale, onPlay, onStore, onEvents, open = (url) => wind
 		} catch {
 			window.Toast?.error(t("openFailed"));
 		}
+	};
+	const follow = (l) => {
+		if (l.kind === "store") return onStore?.();
+		if (l.kind === "events") return onEvents?.();
+		if (l.kind === "loot") return onLoot?.(l.tab, l.bannerId);
+		if (l.kind === "play") return onPlay();
+		if (l.kind === "client") return openClientAction(l.type, l.payload);
+		return open(l.url);
 	};
 	const bare = prefs.value.homeBare;
 	const eye = T(null);
@@ -220,7 +247,7 @@ function Home({ version, locale, onPlay, onStore, onEvents, open = (url) => wind
 			u(Featured, {
 				load,
 				locale,
-				onLink: (l) => l.kind === "store" ? onStore?.() : l.kind === "events" ? onEvents?.() : l.kind === "client" ? openClientAction(l.type, l.payload) : open(l.url)
+				onLink: follow
 			}),
 			u("div", {
 				class: "rlc-home-play",

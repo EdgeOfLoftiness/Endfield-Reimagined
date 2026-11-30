@@ -214,7 +214,7 @@
   "stAllModes": "All game modes",
   "stAllModesDesc": "Brings back Classic Rift, Other modes and Co-op vs. AI in the mode picker when you create a lobby.",
   "stPeekAllModes": "All modes",
-  "stShortcutDesc": "Turns the layer on and off at any time",
+  "stShortcutDesc": "Turns the interface on and off at any time. Pengu's command bar (Ctrl+K) can do it too",
   "stBgScreen": "Screen",
   "stBgScreenDesc": "Applies to every screen or just one",
   "stBgSource": "Source",

@@ -23,7 +23,8 @@ CREDITS.md                    ReimaginedLC, artists, fonts, trademarks
 3. Turn off any other plugin that replaces the client interface, such as the original ReimaginedLC.
 4. Reload the client with Ctrl+Shift+R, or restart it.
 
-Ctrl+Shift+F12 turns the interface on and off at any time. Settings live in the client's own
+Ctrl+Shift+L turns the interface on and off at any time; Pengu's command bar does it too (Ctrl+K, then
+"Endfield Reimagined: toggle"). Settings live in the client's own
 Settings screen, under General, Appearance, Plugins and the other sections.
 
 This is a frozen build: it never downloads updates.
@@ -46,7 +47,7 @@ npm run build
 `C:\Program Files\Pengu Loader\plugins\Endfield Reimagined\app`. If Pengu Loader is somewhere else, set the
 `PENGU_DIR` environment variable to its folder first. The plugin folder (with its `index.js`) must already be there.
 
-`source/ENDFIELD.md` lists every change made to ReimaginedLC, file by file. It is written in Spanish.
+`source/ENDFIELD.md` lists every change made to ReimaginedLC, file by file.
 
 ## License and credits
 

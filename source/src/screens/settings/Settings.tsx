@@ -499,7 +499,7 @@ function General({ lcu, themes }: { lcu: Lcu; themes: ThemeEngine }) {
       </Row>
       <PotatoRow />
       <Row name={t('stShortcut')} desc={t('stShortcutDesc')}>
-        <span class="rlc-st-key">Ctrl + Shift + F12</span>
+        <span class="rlc-st-key">Ctrl + Shift + L</span>
       </Row>
       <Row name={t('versionLabel')} desc={t('versionDesc')}>
         <span class="rlc-muted">{`Endfield Reimagined · ReimaginedLC ${__RLC_VERSION__}`}</span>

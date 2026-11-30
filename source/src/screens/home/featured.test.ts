@@ -137,3 +137,31 @@ test('skin gallery ("skin" template): no image in the CMS, art and name come fro
     { id: 'b', title: 'Heart Zack', image: '/s/2002.jpg', store: true },
   ]);
 });
+
+test('Riot buttons with a screen of our own: Sanctum with its banner, other loot pages, store deeplink and Play', () => {
+  const link = (title: string, type: string, payload: object = {}) => ({ title, action: { type, payload } });
+  const page = {
+    blades: [
+      {
+        type: 'leagueClientMastheadContentBlock',
+        header: {
+          title: 'K/DA Akali',
+          links: [
+            link('Enter the Sanctum', 'lc_loot', { page: 'moon-skin', selectedLootId: 'banner-akali' }),
+            link('Sanctum', 'lc_loot', { page: 'moon-skin' }),
+            link('Crafting', 'lc_loot', { page: 'crafting' }),
+            link('Go to Store', 'store_deeplink', { items: [], page: 'featured' }),
+            link('Play', 'lc_open_lobby'),
+          ],
+        },
+      },
+    ],
+  };
+  expect(parsePage(page).masthead!.links).toEqual([
+    { title: 'Enter the Sanctum', kind: 'loot', tab: 'sanctum', bannerId: 'banner-akali' },
+    { title: 'Sanctum', kind: 'loot', tab: 'sanctum', bannerId: null },
+    { title: 'Crafting', kind: 'loot', tab: 'craft', bannerId: null },
+    { title: 'Go to Store', kind: 'store' },
+    { title: 'Play', kind: 'play' },
+  ]);
+});

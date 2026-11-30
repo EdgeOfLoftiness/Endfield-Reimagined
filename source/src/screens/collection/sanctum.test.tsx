@@ -308,3 +308,16 @@ test('Sparks: no double submit while the purchase is running; a failure shows an
   expect(root.querySelector('p[role="alert"]')!.textContent).toBe('The Spark purchase did not go through. Check your RP balance before trying again.');
   expect(posts()).toHaveLength(1);
 });
+
+test('Sanctum opened from a Home button starts on that banner, not the client-selected one', async () => {
+  const load = loader({
+    '/lol-sanctum/v1/banners/selected/id': 'b2',
+    '/lol-sanctum/v1/banners': [banner('b1', 122064), banner('b2', 86044)],
+    '/lol-inventory/v1/wallet/0': {},
+    '/lol-catalog/v1/items-list-details': [skinDetail(122064, 'God-King Darius'), skinDetail(86044, 'Mythic Garen')],
+  });
+  act(() => render(<Sanctum load={load} initialBanner="b1" />, root));
+  await settle();
+  await settle();
+  expect(root.querySelector('.rlc-lt-hero h2')!.textContent).toBe('God-King Darius');
+});

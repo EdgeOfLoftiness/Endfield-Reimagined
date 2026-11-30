@@ -84,7 +84,7 @@ function sparkOffer(entry, limits) {
 		left
 	};
 }
-function Sanctum({ load = getJson }) {
+function Sanctum({ load = getJson, initialBanner = null }) {
 	const [rev, setRev] = d(0);
 	const banners = useLoad(load, "/lol-sanctum/v1/banners", rev);
 	const selected = useLoad(load, "/lol-sanctum/v1/banners/selected/id");
@@ -95,7 +95,7 @@ function Sanctum({ load = getJson }) {
 		itemId: b.bannerSkin.id
 	}));
 	const details = useLoad(load, skinKeys.length ? detailsUrl(skinKeys) : null);
-	const [chosen, setChosen] = d(null);
+	const [chosen, setChosen] = d(initialBanner);
 	const banner = list.find((b) => b.id === chosen) ?? list.find((b) => b.id === selected) ?? list[0];
 	const odds = useLoad(load, banner ? `/lol-sanctum/v1/banners/${encodeURIComponent(banner.id)}/odds` : null);
 	const [confirm, setConfirm] = d(null);
@@ -688,8 +688,8 @@ function sortLoot(list, sort) {
 	const byName = (a, b) => lootName(a).localeCompare(lootName(b), locale());
 	return [...list].sort((a, b) => (sort === "value" ? (b.value ?? 0) - (a.value ?? 0) : sort === "rarity" ? rarityRank(b.rarity) - rarityRank(a.rarity) : 0) || byName(a, b));
 }
-function Loot({ lcu }) {
-	const [tab, setTab] = d("craft");
+function Loot({ lcu, tab: start = "craft", bannerId = null }) {
+	const [tab, setTab] = d(start);
 	return u("div", {
 		class: "rlc-loot",
 		children: [u("nav", {
@@ -700,7 +700,7 @@ function Loot({ lcu }) {
 				onClick: () => setTab(id),
 				children: t(label)
 			}, id))
-		}), tab === "craft" ? u(Craft, { lcu }) : tab === "sanctum" ? u(Sanctum, {}) : u(MythicShop, {})]
+		}), tab === "craft" ? u(Craft, { lcu }) : tab === "sanctum" ? u(Sanctum, { initialBanner: bannerId }) : u(MythicShop, {})]
 	});
 }
 function Craft({ lcu }) {

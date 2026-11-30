@@ -5,7 +5,7 @@ const plugin = join(process.env.PENGU_DIR ?? 'C:\\Program Files\\Pengu Loader', 
 const app = join(plugin, 'app');
 const dist = 'dist/ReimaginedLC';
 
-if (!existsSync(join(plugin, 'index.js'))) throw new Error(`plugin not found at ${plugin}`);
+if (!['index.js', 'index.js_'].some((f) => existsSync(join(plugin, f)))) throw new Error(`plugin not found at ${plugin}`);
 if (!existsSync(join(dist, 'index.js'))) throw new Error('missing dist/ReimaginedLC: build it first (npm run build:endfield)');
 
 const walk = (dir) => readdirSync(dir).flatMap((name) => {

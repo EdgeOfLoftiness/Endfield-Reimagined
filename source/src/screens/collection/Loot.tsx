@@ -12,7 +12,8 @@ import { Reveal, type RevealItem } from '../../ui/Reveal';
 import { MythicShop } from './MythicShop';
 import { fill, Sanctum } from './Sanctum';
 
-type Tab = 'craft' | 'sanctum' | 'mythic';
+export type LootTab = 'craft' | 'sanctum' | 'mythic';
+type Tab = LootTab;
 const TABS: Array<[Tab, TextKey]> = [
   ['craft', 'lootTabCraft'],
   ['sanctum', 'lootTabSanctum'],
@@ -107,8 +108,8 @@ function sortLoot(list: LolLootPlayerLoot[], sort: Sort): LolLootPlayerLoot[] {
   return [...list].sort((a, b) => (sort === 'value' ? (b.value ?? 0) - (a.value ?? 0) : sort === 'rarity' ? rarityRank(b.rarity) - rarityRank(a.rarity) : 0) || byName(a, b));
 }
 
-export function Loot({ lcu }: { lcu: Lcu }) {
-  const [tab, setTab] = useState<Tab>('craft');
+export function Loot({ lcu, tab: start = 'craft', bannerId = null }: { lcu: Lcu; tab?: Tab; bannerId?: string | null }) {
+  const [tab, setTab] = useState<Tab>(start);
   return (
     <div class="rlc-loot">
       <nav class="rlc-lt-tabs">
@@ -118,7 +119,7 @@ export function Loot({ lcu }: { lcu: Lcu }) {
           </button>
         ))}
       </nav>
-      {tab === 'craft' ? <Craft lcu={lcu} /> : tab === 'sanctum' ? <Sanctum /> : <MythicShop />}
+      {tab === 'craft' ? <Craft lcu={lcu} /> : tab === 'sanctum' ? <Sanctum initialBanner={bannerId} /> : <MythicShop />}
     </div>
   );
 }
