@@ -1,0 +1,36 @@
+{
+  "name": "endfield-reimagined",
+  "version": "0.2.37",
+  "description": "Endfield · Nocturno interface for the League of Legends client, built on ReimaginedLC by Gian (kyso1)",
+  "author": "Hins",
+  "contributors": [
+    {
+      "name": "Gian (kyso1)",
+      "url": "https://github.com/kyso1/ReimaginedLC"
+    }
+  ],
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.2"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "build:endfield": "tsc --noEmit && vite build && node scripts/endfield-deploy.mjs"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.4",
+    "jsdom": "^30.1.1",
+    "typescript": "^5.6.0",
+    "vite": "^8.3.2",
+    "vitest": "^5.0.3"
+  },
+  "dependencies": {
+    "@preact/signals": "^2.11.3",
+    "preact": "^11.0.0"
+  }
+}

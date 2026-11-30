@@ -1,0 +1,88 @@
+import { signal } from '@preact/signals';
+import { useEffect, useRef } from 'preact/hooks';
+import { prefs } from './prefs';
+
+export const SOUNDS = {
+  homeMusic: '/fe/lol-navigation/music-ac-home-main.ogg',
+  click: '/fe/lol-parties/sfx-soc-ui-click-generic.ogg',
+  confirm: '/fe/lol-parties/sfx-gameselect-button-confirm-click.ogg',
+  tab: '/fe/lol-parties/sfx-uikit-grid-click.ogg',
+  chat: '/fe/lol-social/sounds/sfx-soc-notif-chat-rcvd.ogg',
+} as const;
+
+function playSfx(kind: keyof typeof SOUNDS, audio: ClientAudio | null | undefined): void {
+  const volume = prefs.value.clickVolume * sfxVolume(audio);
+  if (volume <= 0) return;
+  const a = new Audio(SOUNDS[kind]);
+  a.volume = volume;
+  void a.play().catch(() => {});
+}
+
+export function playChatSound(audio: ClientAudio | null | undefined): void {
+  if (prefs.value.chatSound) playSfx('chat', audio);
+}
+
+export interface ClientAudio {
+  masterSoundEnabled?: boolean;
+  masterVolume?: number;
+  musicEnabled?: boolean;
+  musicVolume?: number;
+  clientAmbienceMusicEnabled?: boolean;
+  sfxEnabled?: boolean;
+  sfxVolume?: number;
+}
+
+export function sfxVolume(a: ClientAudio | null | undefined): number {
+  if (!a || a.masterSoundEnabled === false || a.sfxEnabled === false) return 0;
+  return ((a.sfxVolume ?? 100) / 100) * ((a.masterVolume ?? 100) / 100);
+}
+
+export function homeMusicVolume(a: ClientAudio | null | undefined): number {
+  if (!a || a.masterSoundEnabled === false || a.musicEnabled === false || a.clientAmbienceMusicEnabled === false) return 0;
+  return ((a.musicVolume ?? 100) / 100) * ((a.masterVolume ?? 100) / 100);
+}
+
+export const homeIframe = signal(false);
+
+export function clickSound(target: Element | null): keyof typeof SOUNDS | null {
+  const el = target?.closest('button, [role="button"], [role="tab"], a');
+  if (!el || (el as HTMLButtonElement).disabled) return null;
+  if (el.matches('[data-variant="primary"]')) return 'confirm';
+  if (el.matches('[role="tab"], .rlc-queue-chip, .rlc-mode-card, .rlc-rail-item')) return 'tab';
+  return 'click';
+}
+
+export function useSound(root: HTMLElement, screen: string, visible: boolean, focused: boolean, audio: ClientAudio | null | undefined): void {
+  const p = prefs.value;
+  const volume = homeMusicVolume(audio);
+  const playMusic = visible && focused && screen === 'home' && !homeIframe.value && volume > 0;
+  const music = useRef<HTMLAudioElement | null>(null);
+  const audioNow = useRef(audio);
+  audioNow.current = audio;
+
+  useEffect(() => {
+    if (!playMusic) return;
+    const a = (music.current = new Audio(SOUNDS.homeMusic));
+    a.loop = true;
+    a.volume = volume;
+    void a.play().catch(() => {});
+    return () => {
+      music.current = null;
+      a.pause();
+      a.src = '';
+    };
+  }, [playMusic]);
+  useEffect(() => {
+    if (music.current) music.current.volume = volume;
+  }, [volume]);
+
+  useEffect(() => {
+    if (!visible || !p.clicks) return;
+    const onClick = (e: MouseEvent) => {
+      const kind = clickSound(e.target as Element | null);
+      if (kind) playSfx(kind, audioNow.current);
+    };
+    root.addEventListener('click', onClick, true);
+    return () => root.removeEventListener('click', onClick, true);
+  }, [root, visible, p.clicks]);
+}

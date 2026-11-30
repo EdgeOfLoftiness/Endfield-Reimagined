@@ -1,0 +1,136 @@
+
+$R .rlc-profile[data-tab] > .rlc-pf-sheet {
+  animation: ef-pf-in .7s cubic-bezier(.25, .8, .25, 1) .14s both;
+  border-radius: 0;
+}
+$R .rlc-profile > .rlc-ms { animation: ef-pf-in .7s cubic-bezier(.25, .8, .25, 1) .14s both; }
+@keyframes ef-pf-in {
+  from { opacity: 0; transform: translateY(64px); }
+  35%  { opacity: 1; }
+}
+$R .rlc-profile[data-tab] > .rlc-pf-showcase { transition-duration: .6s, .6s; }
+$R .rlc-pf-name, $R .rlc-pf-id[data-bare] { transition-duration: .6s; }
+
+$R .rlc-profile[data-tab=summary] > .rlc-pf-bg::after {
+  background:
+    linear-gradient(to right, var(--ef-grid) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(to bottom, var(--ef-grid) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, rgba(10, 10, 26, .92) 0%, rgba(10, 10, 26, .55) 40%, transparent 72%),
+    linear-gradient(0deg, rgba(10, 10, 26, .9) 0%, transparent 46%);
+}
+
+$R .rlc-profile[data-tab=summary] > .rlc-pf-showcase::after {
+  content: "PERSONNEL";
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  top: -96px;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(239, 225, 214, .13);
+  font: 800 118px/1 var(--ef-wide);
+  font-stretch: 125%;
+  letter-spacing: -.02em;
+  pointer-events: none;
+}
+
+$R .rlc-profile .rlc-pf-id::before {
+  content: "";
+  position: absolute;
+  inset: -16px;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--ef-crop-mark);
+}
+$R .rlc-profile[data-tab=summary] .rlc-pf-id::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -12px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: repeating-conic-gradient(rgba(239, 225, 214, .38) 0 .8deg, transparent .8deg 7.5deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 64%, #000 64.5% 68%, transparent 68.5%);
+}
+$R .rlc-pf-level {
+  border-radius: 0;
+  border-color: transparent;
+  background: var(--ef-hatch-dark), var(--ef-signal);
+  color: var(--ef-fg);
+  font: 800 11px var(--ef-wide);
+  font-stretch: 112%;
+  letter-spacing: .1em;
+  padding: 2px 9px;
+}
+
+$R .rlc-profile .rlc-pf-who { gap: 10px; }
+$R .rlc-profile[data-tab=summary] .rlc-pf-who::before {
+  content: "OPERATOR FILE  //  PERSONNEL RECORD";
+  padding-left: 16px;
+  color: var(--ef-fg-muted);
+  font: 700 10px/12px var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .24em;
+  white-space: pre;
+  background: linear-gradient(var(--ef-signal), var(--ef-signal)) left 2px / 8px 8px no-repeat;
+}
+$R .rlc-pf-name {
+  font-weight: 800;
+  letter-spacing: -.025em;
+  text-shadow: 0 4px 28px rgba(10, 10, 26, .9);
+}
+$R .rlc-profile[data-tab=summary] .rlc-pf-name::after {
+  content: "";
+  display: block;
+  width: 150px;
+  height: 3px;
+  margin-top: 16px;
+  background: var(--ef-chroma);
+}
+$R .rlc-pf-title {
+  margin: 0;
+  padding: 4px 11px;
+  border: 1px solid var(--ef-accent);
+  background: rgba(184, 41, 106, .14);
+  color: var(--ef-accent-text);
+  font: 700 11px var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+$R .rlc-profile .rlc-pf-line { gap: 8px; margin-top: 2px; }
+$R .rlc-profile .rlc-pf-line > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 12px;
+  border: 1px solid var(--ef-border-strong);
+  background: rgba(10, 10, 26, .66);
+  color: var(--ef-fg);
+}
+$R .rlc-profile .rlc-pf-line > .rlc-rank { box-shadow: inset 3px 0 0 var(--ef-gold); font-size: 15px; }
+$R .rlc-profile .rlc-pf-line > span:not(.rlc-rank) {
+  color: var(--ef-fg-muted);
+  font: 700 11px var(--ef-wide);
+  font-stretch: 112%;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+$R .rlc-profile[data-tab=summary]::after {
+  content: "ENDFIELD INDUSTRIES  //  PERSONNEL RECORD  //  TALOS-II  ·  0118";
+  position: absolute;
+  z-index: 1;
+  left: 48px;
+  bottom: 30px;
+  padding-top: 12px;
+  color: var(--ef-fg-subtle);
+  font: 700 9px var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .24em;
+  white-space: pre;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, var(--ef-tick) 0 1px, transparent 1px 40px) left top / 100% 7px no-repeat,
+    repeating-linear-gradient(90deg, var(--ef-tick) 0 1px, transparent 1px 8px) left top / 100% 3px no-repeat;
+}

@@ -1,0 +1,2722 @@
+import { t as __esmMin } from "./rolldown-runtime.js";
+import { a as t, i as setLocale, n as init_i18n } from "./i18n.js";
+import { _ as S, a as init_signals_core_module, b as k, c as A, d as T, g as K, i as g, l as F, m as init_hooks, n as u, o as j, p as d, r as init_signals_module, s as y, t as init_jsxRuntime, v as W, x, y as init_preact } from "./vendor.js";
+import { i as loadEndpoints, l as init_request, n as init_lcu, r as init_capabilities, t as createLcu, u as request$1 } from "./lcu.js";
+import { D as Loader, E as useAction, O as init_Loader, T as init_useAction, a as Rail, b as useEscape, c as init_MediaBackground, f as init_useDecoded, i as init_Reveal, n as watchScrollEdges, o as init_Rail, p as useDecoded, r as Reveal, s as MediaBackground, t as init_scrollEdges, y as init_useEscape } from "./ui.js";
+import { n as init_Honor, t as Honor } from "./screens-honor.js";
+import { i as init_data, n as getJson } from "./screens-profile.js";
+import { n as init_Home, t as Home } from "./screens-home.js";
+import { n as init_InGame, t as InGame } from "./screens-ingame.js";
+import { a as init_MemberMenu, c as formatClock, d as useClock, i as MemberMenu, l as init_format, n as init_Lobby, o as friendDrag, r as lobbyPanelOpen, s as init_InviteFriends, t as Lobby } from "./screens-lobby.js";
+import { a as init_Modes, c as queueGroup, d as init_Emblems, i as Modes, n as init_CustomBrowser, r as LAST_QUEUE_KEY, s as init_queues, t as CustomBrowser, u as ModeEmblem } from "./screens-modes.js";
+import { B as init_assets, V as setAssetBase, n as mountSkin, t as init_skin } from "./endfield.js";
+import { _ as init_spotify, b as init_appearOffline, f as init_autoAccept, g as init_SpotifyWidget, h as SpotifyWidget, p as startAutoAccept, v as startSpotify, x as startAppearOffline } from "./plugins.js";
+import { a as mediaUrl, b as wantsRandom, d as background, g as pickRandom, h as loadBg, i as init_apply, m as init_background, n as init_engine, p as getMedia, r as applyTheme, s as DEFAULT_BG, t as createThemeEngine, u as SESSION_SEED, y as sourceFor } from "./theme.js";
+import { n as init_Unknown, t as Unknown } from "./screens-unknown.js";
+import { _ as openParty, a as init_FriendTools, c as roomChatOpen, d as FriendCard, f as PRESENCE_ORDER, g as isActive, h as init_FriendCard, i as StatusEditor, l as ChatDock, m as friendName, n as Folder, o as ContextChat, p as activityLine, r as FriendRequests, s as init_ContextChat, t as AddFriend, u as init_Chat, v as presenceOf, y as profileIcon } from "./screens-social.js";
+import { h as pendingClaims, l as init_data$1 } from "./screens-events.js";
+import { n as styles_default, t as init_styles } from "./styles.js";
+import { n as init_extensions, r as startServices } from "./extensions.js";
+
+function readSetting(key, fallback) {
+	try {
+		const store = window.DataStore;
+		if (!store || !store.has(key)) return fallback;
+		return store.get(key);
+	} catch {
+		return fallback;
+	}
+}
+function writeSetting(key, value) {
+	try {
+		window.DataStore?.set(key, value);
+	} catch {}
+}
+function init_storage() {
+	return (init_storage = __esmMin((() => {})))();
+}
+
+function sanitizePrefs(v) {
+	const o = typeof v === "object" && v !== null ? v : {};
+	return {
+		motion: oneOf(o.motion, [
+			"full",
+			"reduced",
+			"off"
+		], "full"),
+		video: o.video !== false,
+		locale: oneOf(o.locale, ["auto", "en"], "auto"),
+		openOnStart: typeof o.openOnStart === "boolean" ? o.openOnStart : null,
+		clicks: bool(o.clicks, DEFAULT_PREFS.clicks),
+		clickVolume: unit(o.clickVolume, DEFAULT_PREFS.clickVolume),
+		readyCheckAnim: bool(o.readyCheckAnim, DEFAULT_PREFS.readyCheckAnim),
+		readyCheckStyle: oneOf(o.readyCheckStyle, [
+			"iris",
+			"curtain",
+			"wave",
+			"band",
+			"card",
+			"cinema"
+		], DEFAULT_PREFS.readyCheckStyle),
+		lobbyAnim: bool(o.lobbyAnim, DEFAULT_PREFS.lobbyAnim),
+		runesAuto: bool(o.runesAuto, DEFAULT_PREFS.runesAuto),
+		runesMatchup: bool(o.runesMatchup, DEFAULT_PREFS.runesMatchup),
+		runesApplyOnLock: bool(o.runesApplyOnLock, DEFAULT_PREFS.runesApplyOnLock),
+		allSplashes: bool(o.allSplashes, DEFAULT_PREFS.allSplashes),
+		autoAccept: bool(o.autoAccept, DEFAULT_PREFS.autoAccept),
+		acceptDelay: typeof o.acceptDelay === "number" && Number.isFinite(o.acceptDelay) ? Math.min(10, Math.max(0, Math.round(o.acceptDelay))) : DEFAULT_PREFS.acceptDelay,
+		appearOffline: bool(o.appearOffline, DEFAULT_PREFS.appearOffline),
+		socialPinned: bool(o.socialPinned, DEFAULT_PREFS.socialPinned),
+		lite: oneOf(o.lite, [
+			"auto",
+			"on",
+			"off"
+		], "auto"),
+		chatSound: bool(o.chatSound, DEFAULT_PREFS.chatSound),
+		rose: bool(o.rose, DEFAULT_PREFS.rose),
+		spotify: bool(o.spotify, DEFAULT_PREFS.spotify),
+		spotifyStatus: bool(o.spotifyStatus, DEFAULT_PREFS.spotifyStatus),
+		dodge: bool(o.dodge, DEFAULT_PREFS.dodge),
+		homeBare: bool(o.homeBare, DEFAULT_PREFS.homeBare),
+		sidebarGlass: bool(o.sidebarGlass, DEFAULT_PREFS.sidebarGlass),
+		riftMap: bool(o.riftMap, DEFAULT_PREFS.riftMap),
+		fullscreen: bool(o.fullscreen, DEFAULT_PREFS.fullscreen),
+		fullscreenOn: bool(o.fullscreenOn, DEFAULT_PREFS.fullscreenOn),
+		allModes: bool(o.allModes, DEFAULT_PREFS.allModes)
+	};
+}
+function setPrefs(patch) {
+	prefs.value = {
+		...prefs.value,
+		...patch
+	};
+	writeSetting(KEY, prefs.value);
+}
+function effectiveLocale(pref, client) {
+	if (pref === "en") return "en_US";
+	return client ?? null;
+}
+var DEFAULT_PREFS, KEY, oneOf, bool, unit, prefs, loadPrefs;
+function init_prefs() {
+	return (init_prefs = __esmMin((() => {
+		init_signals_module();
+		DEFAULT_PREFS = {
+			motion: "full",
+			video: true,
+			locale: "auto",
+			openOnStart: null,
+			clicks: true,
+			clickVolume: .6,
+			readyCheckAnim: true,
+			readyCheckStyle: "iris",
+			lobbyAnim: true,
+			runesAuto: true,
+			runesMatchup: true,
+			runesApplyOnLock: false,
+			allSplashes: false,
+			autoAccept: false,
+			acceptDelay: 3,
+			appearOffline: false,
+			socialPinned: false,
+			lite: "auto",
+			chatSound: true,
+			rose: false,
+			spotify: false,
+			spotifyStatus: false,
+			dodge: false,
+			homeBare: false,
+			sidebarGlass: false,
+			riftMap: true,
+			fullscreen: false,
+			fullscreenOn: false,
+			allModes: false
+		};
+		KEY = "rlc.prefs";
+		oneOf = (v, options, def) => options.includes(v) ? v : def;
+		bool = (v, def) => typeof v === "boolean" ? v : def;
+		unit = (v, def) => typeof v === "number" && v >= 0 && v <= 1 ? v : def;
+		prefs = y(DEFAULT_PREFS);
+		loadPrefs = () => prefs.value = sanitizePrefs(readSetting(KEY, null));
+	})))();
+}
+
+function saveError(error) {
+	try {
+		sessionStorage.setItem("rlc:lastError", `${(new Date()).toISOString()} ${error instanceof Error ? error.stack : String(error)}`);
+	} catch {}
+}
+function lastError() {
+	try {
+		return sessionStorage.getItem("rlc:lastError");
+	} catch {
+		return null;
+	}
+}
+function errorReport(env) {
+	const p = prefs.value;
+	const error = lastError();
+	return [
+		"### Endfield Reimagined report",
+		`- Version: Endfield Reimagined (ReimaginedLC 0.2.37 base)`,
+		`- Time: ${(new Date()).toISOString()}`,
+		`- Game phase: ${env.phase ?? "unknown"}`,
+		`- Theme: ${env.theme}`,
+		`- Language: ${p.locale}, lite: ${p.lite}, motion: ${p.motion}`,
+		`- Plugins: ${[
+			p.autoAccept && "auto-accept",
+			p.appearOffline && "appear-offline",
+			p.rose && "rose",
+			p.spotify && "spotify"
+		].filter(Boolean).join(", ") || "none"}`,
+		`- Browser: ${navigator.userAgent}`,
+		"",
+		"### Last error",
+		"```",
+		error ?? "none recorded in this session",
+		"```"
+	].join("\n");
+}
+function init_report() {
+	return (init_report = __esmMin((() => {
+		init_prefs();
+	})))();
+}
+
+function playSfx(kind, audio) {
+	const volume = prefs.value.clickVolume * sfxVolume(audio);
+	if (volume <= 0) return;
+	const a = new Audio(SOUNDS[kind]);
+	a.volume = volume;
+	a.play().catch(() => {});
+}
+function playChatSound(audio) {
+	if (prefs.value.chatSound) playSfx("chat", audio);
+}
+function sfxVolume(a) {
+	if (!a || a.masterSoundEnabled === false || a.sfxEnabled === false) return 0;
+	return (a.sfxVolume ?? 100) / 100 * ((a.masterVolume ?? 100) / 100);
+}
+function homeMusicVolume(a) {
+	if (!a || a.masterSoundEnabled === false || a.musicEnabled === false || a.clientAmbienceMusicEnabled === false) return 0;
+	return (a.musicVolume ?? 100) / 100 * ((a.masterVolume ?? 100) / 100);
+}
+function clickSound(target) {
+	const el = target?.closest("button, [role=\"button\"], [role=\"tab\"], a");
+	if (!el || el.disabled) return null;
+	if (el.matches("[data-variant=\"primary\"]")) return "confirm";
+	if (el.matches("[role=\"tab\"], .rlc-queue-chip, .rlc-mode-card, .rlc-rail-item")) return "tab";
+	return "click";
+}
+function useSound(root, screen, visible, focused, audio) {
+	const p = prefs.value;
+	const volume = homeMusicVolume(audio);
+	const playMusic = visible && focused && screen === "home" && !homeIframe.value && volume > 0;
+	const music = T(null);
+	const audioNow = T(audio);
+	audioNow.current = audio;
+	A(() => {
+		if (!playMusic) return;
+		const a = music.current = new Audio(SOUNDS.homeMusic);
+		a.loop = true;
+		a.volume = volume;
+		a.play().catch(() => {});
+		return () => {
+			music.current = null;
+			a.pause();
+			a.src = "";
+		};
+	}, [playMusic]);
+	A(() => {
+		if (music.current) music.current.volume = volume;
+	}, [volume]);
+	A(() => {
+		if (!visible || !p.clicks) return;
+		const onClick = (e) => {
+			const kind = clickSound(e.target);
+			if (kind) playSfx(kind, audioNow.current);
+		};
+		root.addEventListener("click", onClick, true);
+		return () => root.removeEventListener("click", onClick, true);
+	}, [
+		root,
+		visible,
+		p.clicks
+	]);
+}
+var SOUNDS, homeIframe;
+function init_sound() {
+	return (init_sound = __esmMin((() => {
+		init_signals_module();
+		init_hooks();
+		init_prefs();
+		SOUNDS = {
+			homeMusic: "/fe/lol-navigation/music-ac-home-main.ogg",
+			click: "/fe/lol-parties/sfx-soc-ui-click-generic.ogg",
+			confirm: "/fe/lol-parties/sfx-gameselect-button-confirm-click.ogg",
+			tab: "/fe/lol-parties/sfx-uikit-grid-click.ogg",
+			chat: "/fe/lol-social/sounds/sfx-soc-notif-chat-rcvd.ogg"
+		};
+		homeIframe = y(false);
+	})))();
+}
+
+function syncLayer() {
+	enabled.value = loadPrefs().openOnStart ?? readSetting("rlc.enabled", true) === true;
+	hideRiot.value = readSetting("rlc.hideRiot", true) !== false;
+}
+function setEnabled(value) {
+	enabled.value = value;
+	writeSetting("rlc.enabled", value);
+	window.Toast?.success(value ? t("layerOn") : t("layerOff"));
+}
+var enabled, shown, hideRiot, toggleEnabled;
+function init_layer() {
+	return (init_layer = __esmMin((() => {
+		init_signals_module();
+		init_i18n();
+		init_prefs();
+		enabled = y(false);
+		shown = y(false);
+		hideRiot = y(true);
+		toggleEnabled = () => setEnabled(!enabled.value);
+	})))();
+}
+
+function Confirm({ message, confirmLabel, onConfirm, onCancel }) {
+	const cancel = T(null);
+	useEscape(onCancel);
+	A(() => cancel.current?.focus(), []);
+	return u("div", {
+		class: "rlc-veil",
+		role: "dialog",
+		"aria-modal": "true",
+		children: u("div", {
+			class: "rlc-dialog",
+			children: [u("p", { children: message }), u("div", {
+				class: "rlc-dialog-actions",
+				children: [u("button", {
+					type: "button",
+					class: "rlc-button",
+					"data-variant": "primary",
+					onClick: onConfirm,
+					children: confirmLabel
+				}), u("button", {
+					type: "button",
+					class: "rlc-button",
+					ref: cancel,
+					onClick: onCancel,
+					children: t("cancel")
+				})]
+			})]
+		})
+	});
+}
+function init_Confirm() {
+	return (init_Confirm = __esmMin((() => {
+		init_hooks();
+		init_i18n();
+		init_useEscape();
+		init_jsxRuntime();
+	})))();
+}
+
+function reloadClient(reload = () => window.location.reload()) {
+	if (canReload.value) reload();
+}
+function watchPhase(lcu) {
+	phase.value = lcu.gameflowPhase;
+}
+var SAFE, safeToReload, phase, canReload;
+function init_reload() {
+	return (init_reload = __esmMin((() => {
+		init_signals_module();
+		SAFE = new Set([
+			"None",
+			"Lobby",
+			"EndOfGame",
+			"PreEndOfGame",
+			"WaitingForStats"
+		]);
+		safeToReload = (phase) => typeof phase === "string" && SAFE.has(phase);
+		phase = y(null);
+		canReload = g(() => safeToReload(phase.value?.value.data));
+	})))();
+}
+
+function lazyView(load) {
+	let Loaded = null;
+	let pending = null;
+	const preload = () => pending ??= load().then((c) => void (Loaded = c), (e) => {
+		pending = null;
+		throw e;
+	});
+	function Lazy(props) {
+		const [failed, setFailed] = d(null);
+		const [, setReady] = d(false);
+		A(() => {
+			if (!Loaded) preload().then(() => setReady(true), setFailed);
+		}, []);
+		if (failed) return u("div", {
+			class: "rlc-lazy",
+			"data-failed": "true",
+			children: [u("p", { children: t("lazyFailed") }), u("button", {
+				type: "button",
+				class: "rlc-button",
+				"data-variant": "primary",
+				disabled: !canReload.value,
+				title: canReload.value ? void 0 : t("reloadLater"),
+				onClick: () => reloadClient(),
+				children: t("mkReload")
+			})]
+		});
+		return Loaded ? u(Loaded, { ...props }) : u("div", {
+			class: "rlc-lazy",
+			"aria-busy": "true",
+			children: u(Loader, {})
+		});
+	}
+	return Object.assign(Lazy, { preload });
+}
+function idle(fn) {
+	const run = () => void Promise.resolve().then(fn).catch(() => {});
+	if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 3e3 });
+	else setTimeout(run, 200);
+}
+function init_lazy() {
+	return (init_lazy = __esmMin((() => {
+		init_i18n();
+		init_Loader();
+		init_hooks();
+		init_reload();
+		init_jsxRuntime();
+	})))();
+}
+
+var profileRequest, openProfile;
+function init_nav() {
+	return (init_nav = __esmMin((() => {
+		init_signals_module();
+		profileRequest = y(null);
+		openProfile = (puuid) => void (profileRequest.value = puuid);
+	})))();
+}
+
+var Boundary, ScreenBoundary;
+function init_Boundary() {
+	return (init_Boundary = __esmMin((() => {
+		init_preact();
+		init_i18n();
+		init_report();
+		init_jsxRuntime();
+		Boundary = class extends S {
+			state = { failed: false };
+			componentDidCatch(error) {
+				this.setState({ failed: true });
+				this.props.onError(error);
+			}
+			render() {
+				return this.state.failed ? null : this.props.children;
+			}
+		};
+		ScreenBoundary = class extends S {
+			state = { failed: false };
+			componentDidCatch(error) {
+				if (this.props.escalate) {
+					this.setState({ failed: true });
+					return this.props.escalate(error);
+				}
+				console.error("[rlc]", error);
+				saveError(error);
+				this.setState({ failed: true });
+			}
+			render() {
+				if (!this.state.failed) return this.props.children;
+				if (this.props.escalate) return null;
+				return u("div", {
+					class: "rlc-lazy",
+					"data-failed": "true",
+					role: "alert",
+					children: [u("p", { children: t("screenError") }), u("button", {
+						type: "button",
+						class: "rlc-button",
+						"data-variant": "primary",
+						onClick: () => this.setState({ failed: false }),
+						children: t("mkRetry")
+					})]
+				});
+			}
+		};
+	})))();
+}
+
+function InvitationCards({ invitations, queues, name = noName }) {
+	const pending = invitations.filter((i) => i.state === "Pending");
+	if (pending.length === 0) return null;
+	return u("aside", {
+		class: "rlc-invites",
+		"aria-live": "polite",
+		children: pending.map((i) => u(Card, {
+			invitation: i,
+			name,
+			queueName: queues.find((q) => q.id === i.gameConfig?.queueId)?.name ?? null
+		}, i.invitationId))
+	});
+}
+function Card({ invitation, name, queueName }) {
+	const [found, setFound] = d(null);
+	A(() => {
+		if (invitation.fromSummonerName) return;
+		let live = true;
+		name(invitation.fromPuuid).then((n) => live && setFound(n));
+		return () => void (live = false);
+	}, [
+		invitation.fromPuuid,
+		invitation.fromSummonerName,
+		name
+	]);
+	const base = `/lol-lobby/v2/received-invitations/${encodeURIComponent(invitation.invitationId)}`;
+	const accept = useAction(() => request$1("POST", `${base}/accept`));
+	const decline = useAction(() => request$1("POST", `${base}/decline`));
+	const busy = accept.pending || decline.pending;
+	return u("div", {
+		class: "rlc-invite",
+		children: [
+			u("span", {
+				class: "rlc-invite-title",
+				children: t("partyInvite")
+			}),
+			u("strong", { children: invitation.fromSummonerName || found }),
+			queueName ? u("span", {
+				class: "rlc-invite-queue",
+				children: queueName
+			}) : null,
+			u("div", {
+				class: "rlc-invite-actions",
+				children: [u("button", {
+					type: "button",
+					class: "rlc-button",
+					"data-variant": "pill",
+					disabled: busy || !invitation.canAcceptInvitation,
+					onClick: () => accept.run(),
+					children: t("accept")
+				}), u("button", {
+					type: "button",
+					class: "rlc-button",
+					"data-variant": "pill",
+					disabled: busy,
+					onClick: () => decline.run(),
+					children: t("decline")
+				})]
+			})
+		]
+	});
+}
+var noName;
+function init_Invitations() {
+	return (init_Invitations = __esmMin((() => {
+		init_hooks();
+		init_i18n();
+		init_request();
+		init_useAction();
+		init_jsxRuntime();
+		noName = async () => null;
+	})))();
+}
+
+function QueuePill({ lcu, onLobby, onOpen }) {
+	const search = lcu.search.value.data;
+	const phase = lcu.gameflowPhase.value.data;
+	const searching = search?.isCurrentlyInQueue === true && (phase === "Matchmaking" || phase === "Lobby");
+	const clock = useClock(search?.timeInQueue ?? 0, searching);
+	const cancel = useAction(() => request$1("DELETE", "/lol-lobby/v2/lobby/matchmaking/search"));
+	const ref = T(null);
+	const was = T(onLobby);
+	const barRect = T(null);
+	const [stretching, setStretching] = d(false);
+	const [, bump] = d(0);
+	const entering = searching && onLobby && !was.current;
+	F(() => {
+		const prev = was.current;
+		was.current = onLobby;
+		const bar = onLobby ? document.querySelector(BAR) : null;
+		if (bar) barRect.current = {
+			rect: bar.getBoundingClientRect(),
+			radius: getComputedStyle(bar).borderRadius
+		};
+		const el = ref.current;
+		if (!searching || prev === onLobby || !el) return;
+		const target = barRect.current;
+		const canAnimate = typeof el.animate === "function" && target && target.rect.width > 0 && !still();
+		if (onLobby) {
+			if (!canAnimate) return void bump((n) => n + 1);
+			setStretching(true);
+			const pill = box(el.getBoundingClientRect(), el.offsetParent?.getBoundingClientRect(), `${el.offsetHeight / 2}px`);
+			el.querySelector(".rlc-qpill-body")?.animate([{ opacity: 1 }, { opacity: 0 }], {
+				duration: MS * .35,
+				fill: "forwards"
+			});
+			const wrap = bar?.parentElement;
+			if (wrap) wrap.style.animation = "none";
+			bar?.animate([
+				{ opacity: 0 },
+				{
+					opacity: 0,
+					offset: .85
+				},
+				{ opacity: 1 }
+			], {
+				duration: MS,
+				easing: "linear"
+			});
+			el.animate([pill, box(target.rect, el.offsetParent?.getBoundingClientRect(), target.radius)], {
+				duration: MS,
+				easing: EASE,
+				fill: "forwards"
+			}).onfinish = () => setStretching(false);
+		} else if (canAnimate) {
+			const end = box(el.getBoundingClientRect(), el.offsetParent?.getBoundingClientRect(), `${el.offsetHeight / 2}px`);
+			el.animate([box(target.rect, el.offsetParent?.getBoundingClientRect(), target.radius), end], {
+				duration: MS,
+				easing: EASE
+			});
+			el.querySelector(".rlc-qpill-body")?.animate([
+				{ opacity: 0 },
+				{
+					opacity: 0,
+					offset: .6
+				},
+				{ opacity: 1 }
+			], { duration: MS });
+		}
+	});
+	if (!searching || onLobby && !entering && !stretching) return null;
+	const queueId = search?.queueId ?? lcu.lobby.value.data?.gameConfig.queueId;
+	const queueName = lcu.queues.value.data?.find((q) => q.id === queueId)?.name ?? "";
+	const leader = lcu.lobby.value.data?.localMember.isLeader !== false;
+	return u("div", {
+		ref,
+		class: "rlc-qpill",
+		"data-stretch": onLobby ? "true" : void 0,
+		children: u("div", {
+			class: "rlc-qpill-body",
+			children: [u("button", {
+				type: "button",
+				class: "rlc-qpill-open",
+				title: t("queuePillBack"),
+				"aria-label": `${t("queuePillBack")}: ${queueName}`,
+				onClick: onOpen,
+				children: [u("span", {
+					class: "rlc-qpill-clock",
+					children: formatClock(clock)
+				}), u("span", {
+					class: "rlc-qpill-text",
+					children: [u("span", {
+						class: "rlc-qpill-queue",
+						children: queueName
+					}), u("small", { children: [
+						formatClock(search?.estimatedQueueTime ?? 0),
+						" ",
+						t("estimated")
+					] })]
+				})]
+			}), leader ? u("button", {
+				type: "button",
+				class: "rlc-qpill-cancel",
+				"aria-label": t("queuePillCancel"),
+				title: t("queuePillCancel"),
+				disabled: cancel.pending,
+				onClick: () => cancel.run(),
+				children: "✕"
+			}) : null]
+		})
+	});
+}
+var BAR, EASE, MS, still, box;
+function init_QueuePill() {
+	return (init_QueuePill = __esmMin((() => {
+		init_hooks();
+		init_i18n();
+		init_request();
+		init_format();
+		init_useAction();
+		init_prefs();
+		init_jsxRuntime();
+		BAR = "#rlc-root .rlc-lobby .rlc-bar";
+		EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+		MS = 420;
+		still = () => prefs.value.motion === "off" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+		box = (r, o, radius) => ({
+			left: `${r.left - (o?.left ?? 0)}px`,
+			top: `${r.top - (o?.top ?? 0)}px`,
+			width: `${r.width}px`,
+			height: `${r.height}px`,
+			right: "auto",
+			bottom: "auto",
+			borderRadius: radius
+		});
+	})))();
+}
+
+function choiceOf(g) {
+	const cfg = g.rewardGroup.selectionStrategyConfig;
+	const max = cfg?.maxSelectionsAllowed ?? 1;
+	if (g.info.status !== "PENDING_SELECTION" || g.rewardGroup.rewards.length <= max) return null;
+	return {
+		grantId: g.info.id,
+		rewardGroupId: g.info.rewardGroupId,
+		min: cfg?.minSelectionsAllowed ?? 1,
+		max,
+		options: g.rewardGroup.rewards.map((r) => ({
+			id: r.id,
+			name: r.localizations.title ?? "",
+			icon: r.media.iconUrl ?? ""
+		}))
+	};
+}
+function grantItems(g) {
+	const given = new Set([...g.info.selectedIds ?? [], ...(g.info.grantElements ?? []).map((e) => e.elementId)]);
+	return (given.size ? g.rewardGroup.rewards.filter((r) => given.has(r.id)) : g.rewardGroup.rewards).map((r) => ({
+		name: r.localizations.title ?? "",
+		art: r.media.iconUrl || r.media.splashImage || void 0
+	}));
+}
+function toCelebrate(grants) {
+	return grants.filter((g) => choiceOf(g) || g.info.viewed === false && g.rewardGroup.celebrationType !== "NONE" && g.info.status !== "PENDING_SELECTION");
+}
+function Rewards({ lcu }) {
+	const [queue, setQueue] = d([]);
+	const [done] = d(() => new Set());
+	A(() => {
+		let live = true;
+		const load = () => void fetch(GRANTS).then((r) => r.ok ? r.json() : []).then((list) => live && Array.isArray(list) && setQueue(toCelebrate(list).filter((g) => !done.has(g.info.id)))).catch(() => {});
+		load();
+		const off = lcu.events.onPrefix(GRANTS, () => load());
+		return () => {
+			live = false;
+			off();
+		};
+	}, [lcu]);
+	const choose = useAction(async (c, ids) => {
+		await selectChoice(c, ids);
+		close(c.grantId);
+	});
+	const g = queue[0];
+	if (!g) return null;
+	function close(id) {
+		done.add(id);
+		markViewed([id]);
+		setQueue((q) => q.filter((x) => x.info.id !== id));
+	}
+	const choice = choiceOf(g);
+	if (choice) return u(ChoicePicker, {
+		choice,
+		title: g.rewardGroup.localizations?.title,
+		pending: choose.pending,
+		onPick: (ids) => choose.run(choice, ids),
+		onCancel: () => setQueue((q) => (done.add(g.info.id), q.slice(1)))
+	});
+	return u(Reveal, {
+		title: g.rewardGroup.localizations?.title?.trim() || t("lootReceived"),
+		items: grantItems(g),
+		onClose: () => close(g.info.id)
+	}, g.info.id);
+}
+function ChoicePicker({ choice, title, pending, onPick, onCancel }) {
+	const [picked, setPicked] = d([]);
+	useEscape(onCancel);
+	const toggle = (id) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : choice.max === 1 ? [id] : picked.length < choice.max ? [...picked, id] : picked);
+	return u("div", {
+		class: "rlc-veil",
+		role: "dialog",
+		"aria-modal": "true",
+		"aria-label": t("evChooseTitle"),
+		children: u("div", {
+			class: "rlc-dialog rlc-ev-choice",
+			children: [
+				title?.trim() ? u("h2", { children: title.trim() }) : null,
+				u("p", { children: [t("evChooseTitle"), choice.max > 1 ? ` (${picked.length}/${choice.max})` : ""] }),
+				u("div", {
+					class: "rlc-ev-options",
+					children: choice.options.map((o) => u("button", {
+						type: "button",
+						class: "rlc-ev-option",
+						"aria-pressed": picked.includes(o.id),
+						onClick: () => toggle(o.id),
+						children: [o.icon ? u("img", {
+							src: o.icon,
+							alt: ""
+						}) : null, u("span", { children: o.name })]
+					}, o.id))
+				}),
+				u("div", {
+					class: "rlc-dialog-actions",
+					children: [u("button", {
+						type: "button",
+						class: "rlc-button",
+						"data-variant": "primary",
+						disabled: pending || picked.length < choice.min,
+						onClick: () => onPick(picked),
+						children: t("evChooseConfirm")
+					}), u("button", {
+						type: "button",
+						class: "rlc-button",
+						onClick: onCancel,
+						children: t("cancel")
+					})]
+				})
+			]
+		})
+	});
+}
+var selectChoice, GRANTS, markViewed;
+function init_Rewards() {
+	return (init_Rewards = __esmMin((() => {
+		init_hooks();
+		init_i18n();
+		init_request();
+		init_Reveal();
+		init_useAction();
+		init_useEscape();
+		init_jsxRuntime();
+		selectChoice = (c, selections) => request$1("POST", `/lol-rewards/v1/grants/${encodeURIComponent(c.grantId)}/select`, {
+			grantId: c.grantId,
+			rewardGroupId: c.rewardGroupId,
+			selections
+		});
+		GRANTS = "/lol-rewards/v1/grants";
+		markViewed = (ids) => fetch(`${GRANTS}/view`, {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(ids)
+		}).catch(() => {});
+	})))();
+}
+
+function showReadyCheck(rc) {
+	return rc.data?.state === "InProgress" && rc.data.suppressUx !== true;
+}
+function Fx({ style }) {
+	if (style === "curtain") return u(x, { children: [u("span", {
+		class: "rlc-rcheck-plate",
+		"data-side": "top"
+	}), u("span", {
+		class: "rlc-rcheck-plate",
+		"data-side": "bottom"
+	})] });
+	if (style === "wave") return u("span", {
+		class: "rlc-rcheck-fx",
+		children: [
+			u("i", { class: "rlc-rcheck-wave" }),
+			u("i", { class: "rlc-rcheck-wave" }),
+			u("i", { class: "rlc-rcheck-wave" })
+		]
+	});
+	if (style === "band") return u(x, { children: [u("span", { class: "rlc-rcheck-fx" }), u("span", { class: "rlc-rcheck-band" })] });
+	if (style === "cinema") return u(x, { children: [
+		u("span", { class: "rlc-rcheck-fx" }),
+		u("span", {
+			class: "rlc-rcheck-letterbox",
+			"data-side": "top"
+		}),
+		u("span", {
+			class: "rlc-rcheck-letterbox",
+			"data-side": "bottom"
+		})
+	] });
+	return u("span", { class: "rlc-rcheck-fx" });
+}
+function ReadyCheckOverlay({ rc, mode = "sr", queueName, onRespond }) {
+	const accept = useAction(() => onRespond ? Promise.resolve(onRespond(true)) : request$1("POST", "/lol-matchmaking/v1/ready-check/accept"));
+	const decline = useAction(() => onRespond ? Promise.resolve(onRespond(false)) : request$1("POST", "/lol-matchmaking/v1/ready-check/decline"));
+	const remaining = Math.max(0, Math.ceil(10 - rc.timer));
+	const left = Math.max(0, Math.min(1, (10 - rc.timer) / 10));
+	const busy = accept.pending || decline.pending;
+	A(() => {
+		const manager = document.getElementById("lol-uikit-layer-manager");
+		manager?.setAttribute("data-rlc-readycheck", "");
+		return () => manager?.removeAttribute("data-rlc-readycheck");
+	}, []);
+	const animate = prefs.value.readyCheckAnim && prefs.value.motion !== "off";
+	const style = prefs.value.readyCheckStyle;
+	return u("div", {
+		class: "rlc-veil rlc-readycheck",
+		role: "alertdialog",
+		"aria-modal": "true",
+		"aria-label": t("matchFound"),
+		"data-style": style,
+		"data-anim": animate ? "true" : void 0,
+		"data-response": rc.playerResponse,
+		style: { "--rlc-rc-left": String(left) },
+		children: [u(Fx, { style }), u("div", {
+			class: "rlc-rcheck-body",
+			children: [
+				u("span", {
+					class: "rlc-rcheck-emblem",
+					"aria-hidden": "true",
+					children: [style === "wave" ? u("svg", {
+						class: "rlc-rcheck-ring",
+						viewBox: "0 0 100 100",
+						children: [u("circle", {
+							cx: "50",
+							cy: "50",
+							r: "46"
+						}), u("circle", {
+							cx: "50",
+							cy: "50",
+							r: "46",
+							"data-part": "left",
+							"stroke-dasharray": RING,
+							"stroke-dashoffset": RING * (1 - left)
+						})]
+					}) : null, u(ModeEmblem, { id: mode })]
+				}),
+				u("div", {
+					class: "rlc-rcheck-text",
+					children: [u("h2", { children: t("matchFound") }), queueName ? u("p", {
+						class: "rlc-rcheck-queue",
+						children: queueName
+					}) : null]
+				}),
+				u("div", {
+					class: "rlc-rcheck-time",
+					children: [u("span", {
+						class: "rlc-rcheck-bar",
+						"aria-hidden": "true",
+						children: u("i", { style: { width: `${left * 100}%` } })
+					}), u("span", {
+						class: "rlc-ring-count",
+						children: remaining
+					})]
+				}),
+				rc.playerResponse === "None" ? u("div", {
+					class: "rlc-readycheck-actions",
+					children: [u("button", {
+						type: "button",
+						class: "rlc-button",
+						"data-variant": "primary",
+						disabled: busy,
+						onClick: () => accept.run(),
+						children: [t("accept"), style === "iris" ? u("span", {
+							class: "rlc-rcheck-in",
+							"aria-hidden": "true",
+							children: remaining
+						}) : null]
+					}), u("button", {
+						type: "button",
+						class: "rlc-button",
+						disabled: busy,
+						onClick: () => decline.run(),
+						children: t("decline")
+					})]
+				}) : u("p", {
+					class: "rlc-readycheck-state",
+					children: rc.playerResponse === "Accepted" ? t("acceptedWaiting") : t("declined")
+				})
+			]
+		})]
+	});
+}
+function ReadyCheckPreview({ mode = "sr", queueName }) {
+	const [timer, setTimer] = d(0);
+	const [response, setResponse] = d("None");
+	A(() => {
+		const start = Date.now();
+		const id = setInterval(() => setTimer((Date.now() - start) / 1e3), 250);
+		return () => clearInterval(id);
+	}, []);
+	A(() => {
+		if (timer < 11 && response === "None") return;
+		const id = setTimeout(() => readyCheckPreview.value = false, 1500);
+		return () => clearTimeout(id);
+	}, [timer >= 11, response]);
+	return u(ReadyCheckOverlay, {
+		rc: {
+			state: "InProgress",
+			playerResponse: response,
+			timer,
+			declinerIds: [],
+			suppressUx: false,
+			dodgeWarning: "None"
+		},
+		mode,
+		queueName,
+		onRespond: (ok) => setResponse(ok ? "Accepted" : "Declined")
+	});
+}
+var READY_CHECK_SECONDS, READY_STYLES, RING, readyCheckPreview;
+function init_ReadyCheck() {
+	return (init_ReadyCheck = __esmMin((() => {
+		init_signals_module();
+		init_hooks();
+		init_i18n();
+		init_request();
+		init_Emblems();
+		init_useAction();
+		init_prefs();
+		init_jsxRuntime();
+		READY_CHECK_SECONDS = 10;
+		READY_STYLES = [
+			"iris",
+			"curtain",
+			"wave",
+			"band",
+			"card",
+			"cinema"
+		];
+		RING = 2 * Math.PI * 46;
+		readyCheckPreview = y(false);
+	})))();
+}
+
+function screenFor(phase) {
+	if (phase.status !== "ready" || !phase.data) return null;
+	return Object.hasOwn(ROUTES, phase.data) ? ROUTES[phase.data] : "unknown";
+}
+var ROUTES;
+function init_router() {
+	return (init_router = __esmMin((() => {
+		ROUTES = {
+			None: "home",
+			TerminatedInError: "home",
+			Lobby: "lobby",
+			Matchmaking: "lobby",
+			ReadyCheck: "lobby",
+			ChampSelect: "champselect",
+			GameStart: "ingame",
+			InProgress: "ingame",
+			Reconnect: "ingame",
+			WaitingForStats: "ingame",
+			PreEndOfGame: "honor",
+			EndOfGame: "postgame"
+		};
+	})))();
+}
+
+function freezeRiot(riot, ours, doc = document) {
+	const paused = new Set();
+	let held = false;
+	const pause = (v) => {
+		if (v.paused) return;
+		v.pause();
+		paused.add(v);
+	};
+	const onPlay = (e) => {
+		if (!held && e.target instanceof HTMLVideoElement && riot.contains(e.target)) pause(e.target);
+	};
+	const freeze = () => {
+		riot.dataset.rlcFrozen = "";
+		riot.querySelectorAll("video").forEach(pause);
+	};
+	const thaw = () => {
+		delete riot.dataset.rlcFrozen;
+		for (const v of paused) if (v.isConnected && !v.ended) v.play()?.catch(() => {});
+		paused.clear();
+	};
+	const check = () => {
+		const page = !!ours.querySelector(RIOT_PAGE);
+		if (page === held) return;
+		held = page;
+		if (page) thaw();
+		else freeze();
+	};
+	const observer = new MutationObserver(check);
+	observer.observe(ours, {
+		childList: true,
+		subtree: true
+	});
+	doc.addEventListener("play", onPlay, true);
+	held = !!ours.querySelector(RIOT_PAGE);
+	if (!held) freeze();
+	return () => {
+		observer.disconnect();
+		doc.removeEventListener("play", onPlay, true);
+		thaw();
+	};
+}
+function measureFps(ms = 3e3, raf = (fn) => requestAnimationFrame(fn), now = () => performance.now()) {
+	return new Promise((resolve) => {
+		let frames = 0;
+		const start = now();
+		const tick = () => {
+			frames++;
+			const elapsed = now() - start;
+			if (elapsed < ms) raf(tick);
+			else resolve(frames * 1e3 / elapsed);
+		};
+		raf(tick);
+	});
+}
+function probeLite(focused, nav, measure = () => measureFps()) {
+	if (weakHardware(nav)) {
+		liteAuto.value = true;
+		return;
+	}
+	let done = false;
+	let running = false;
+	const stop = j(() => {
+		const isFocused = focused.value;
+		if (done || running || !isFocused) return;
+		running = true;
+		measure().then((fps) => {
+			running = false;
+			if (done || !focused.peek()) return;
+			done = true;
+			if (fps < MIN_FPS) liteAuto.value = true;
+		});
+	});
+	setTimeout(() => {
+		done = true;
+		stop();
+	}, PROBE_WINDOW_MS);
+}
+async function readPotato(fetcher = (u) => fetch(u)) {
+	try {
+		const r = await fetcher(UX);
+		if (!r.ok) return null;
+		return (await r.json())?.data?.potatoModeEnabled === true;
+	} catch {
+		return null;
+	}
+}
+var RIOT_PAGE, liteAuto, weakHardware, isLite, MIN_FPS, PROBE_WINDOW_MS, UX, writePotato;
+function init_perf() {
+	return (init_perf = __esmMin((() => {
+		init_signals_module();
+		init_request();
+		RIOT_PAGE = ".rlc-sto-riot";
+		liteAuto = y(false);
+		weakHardware = (nav = navigator) => nav.hardwareConcurrency > 0 && nav.hardwareConcurrency <= 4 || typeof nav.deviceMemory === "number" && nav.deviceMemory <= 4;
+		isLite = (pref, auto) => pref === "auto" ? auto : pref === "on";
+		MIN_FPS = 40;
+		PROBE_WINDOW_MS = 6e4;
+		UX = "/lol-settings/v1/local/lol-user-experience";
+		writePotato = (on) => request$1("PATCH", UX, {
+			schemaVersion: 3,
+			data: { potatoModeEnabled: on }
+		});
+	})))();
+}
+
+function useMySplash(lcu, open) {
+	const [skin, setSkin] = d(null);
+	A(() => {
+		if (!open) return;
+		let live = true;
+		getJson(MY_PROFILE).then((p) => live && p && setSkin(p.backgroundSkinId ?? 0));
+		const off = lcu.events.onPrefix(MY_PROFILE, (_u, _t, data) => {
+			const id = data?.backgroundSkinId;
+			if (typeof id === "number") setSkin(id);
+		});
+		return () => {
+			live = false;
+			off();
+		};
+	}, [lcu, open]);
+	const [url, setUrl] = d(null);
+	A(() => {
+		if (skin === null) return;
+		let live = true;
+		lcu.game.splash(skin || void 0).then((u) => live && setUrl(u));
+		return () => void (live = false);
+	}, [lcu, skin]);
+	return useDecoded(url);
+}
+function RightColumn({ lcu, open: wanted, onOpen, onClose, onFriend, onProfile, menuFor, chatOpen = false, chatUnread = 0, onChat }) {
+	const champ = lcu.gameflowPhase.value.data === "ChampSelect";
+	const pinned = prefs.value.socialPinned && !champ;
+	const locked = champ || chatOpen && !pinned;
+	const open = pinned || wanted && !locked;
+	const me = lcu.chatMe.value.data;
+	const friends = [...lcu.friends.value.data ?? []].sort(byPresence);
+	const [adding, setAdding] = d(false);
+	const [query, setQuery] = d("");
+	const [hover, setHover] = d(null);
+	const [editing, setEditing] = d(null);
+	const aside = T(null);
+	const showCard = (f, row) => {
+		const box = aside.current.getBoundingClientRect();
+		const top = row.getBoundingClientRect().top - box.top;
+		setHover({
+			friend: f,
+			top: Math.max(8, Math.min(top, box.height - CARD_ROOM))
+		});
+	};
+	const hovered = hover && open ? friends.find((f) => f.id === hover.friend.id) : void 0;
+	const banner = useMySplash(lcu, open);
+	const avatar = (f) => f.icon ? u("img", {
+		src: profileIcon(f.icon),
+		alt: ""
+	}) : null;
+	return u("aside", {
+		ref: aside,
+		class: "rlc-rc",
+		"data-open": open ? "true" : void 0,
+		"data-pinned": pinned ? "true" : void 0,
+		onMouseEnter: () => !locked && !pinned && onOpen(),
+		onMouseLeave: () => {
+			setHover(null);
+			onClose();
+		},
+		children: [
+			u("div", {
+				class: "rlc-rc-drawer",
+				children: u("div", {
+					class: "rlc-rc-inner",
+					children: [
+						u("div", {
+							class: "rlc-rc-row rlc-rc-me-row",
+							children: [
+								banner ? u("div", {
+									class: "rlc-rc-banner",
+									"aria-hidden": "true",
+									style: { backgroundImage: `url("${banner}")` }
+								}) : null,
+								u("div", {
+									class: "rlc-rc-label",
+									children: [u("div", {
+										class: "rlc-rc-head",
+										children: [u("button", {
+											type: "button",
+											class: "rlc-rc-name",
+											onClick: onProfile,
+											children: [me?.gameName ?? "", me?.gameTag ? u("small", { children: ["#", me.gameTag] }) : null]
+										}), u("button", {
+											type: "button",
+											class: "rlc-rc-pin",
+											"aria-label": t("socialPin"),
+											title: t("socialPin"),
+											"aria-pressed": prefs.value.socialPinned,
+											onClick: () => setPrefs({ socialPinned: !prefs.value.socialPinned }),
+											children: u("svg", {
+												viewBox: "0 0 24 24",
+												width: "16",
+												height: "16",
+												"aria-hidden": "true",
+												children: u("path", {
+													d: "M9 3.5h6M10 3.5v5.2L6.8 12v1.8h10.4V12L14 8.7V3.5M12 13.8v6.7",
+													fill: "none",
+													stroke: "currentColor",
+													"stroke-width": "1.7",
+													"stroke-linecap": "round",
+													"stroke-linejoin": "round"
+												})
+											})
+										})]
+									}), u(StatusEditor, { lcu })]
+								}),
+								u("button", {
+									type: "button",
+									class: "rlc-rc-cell rlc-rc-me",
+									"data-avail": me?.availability,
+									"aria-label": t("viewProfile"),
+									title: `${me?.gameName ?? ""} · ${t(availabilityKey(me?.availability))}`,
+									onClick: onProfile,
+									children: me?.icon ? u("img", {
+										src: profileIcon(me.icon),
+										alt: ""
+									}) : null
+								})
+							]
+						}),
+						u("div", {
+							class: "rlc-rc-row rlc-rc-tools",
+							children: [u("div", {
+								class: "rlc-rc-label",
+								children: adding ? u(AddFriend, { onDone: () => setAdding(false) }) : u("input", {
+									type: "search",
+									class: "rlc-input rlc-rc-search",
+									placeholder: t("searchFriendsList"),
+									"aria-label": t("searchFriendsList"),
+									value: query,
+									onInput: (e) => setQuery(e.currentTarget.value)
+								})
+							}), u("button", {
+								type: "button",
+								class: "rlc-rc-cell rlc-rc-tool",
+								"aria-label": t("addFriend"),
+								title: t("addFriend"),
+								"aria-pressed": adding,
+								onClick: () => setAdding(!adding),
+								children: u("svg", {
+									viewBox: "0 0 24 24",
+									width: "18",
+									height: "18",
+									"aria-hidden": "true",
+									children: [u("circle", {
+										cx: "10",
+										cy: "8",
+										r: "3.6",
+										fill: "none",
+										stroke: "currentColor",
+										"stroke-width": "1.7"
+									}), u("path", {
+										d: "M3.5 19.5c.8-3.4 3.4-5.2 6.5-5.2s5.7 1.8 6.5 5.2M18.5 6.5v6M15.5 9.5h6",
+										fill: "none",
+										stroke: "currentColor",
+										"stroke-width": "1.7",
+										"stroke-linecap": "round"
+									})]
+								})
+							})]
+						}),
+						u("div", {
+							class: "rlc-rc-list",
+							children: open ? u(x, { children: [u(FriendRequests, { lcu }), u(FriendFolders, {
+								lcu,
+								friends,
+								groups: lcu.friendGroups.value.data ?? [],
+								query,
+								avatar,
+								onFriend,
+								menuFor,
+								onHover: showCard,
+								onLeave: () => setHover(null),
+								onEdit: setEditing
+							})] }) : friends.filter((f) => isActive(presenceOf(f))).map((f) => u("div", {
+								class: "rlc-rc-row",
+								...friendDrag(f),
+								children: u("button", {
+									type: "button",
+									class: "rlc-rc-cell rlc-rc-avatar",
+									"data-group": presenceOf(f),
+									"aria-label": friendName(f),
+									title: friendName(f),
+									onClick: () => onFriend?.(f),
+									children: avatar(f)
+								})
+							}, f.puuid || f.id))
+						}),
+						onChat ? u("div", {
+							class: "rlc-rc-row rlc-rc-foot",
+							children: [u("span", {
+								class: "rlc-rc-label",
+								children: t("chatRecent")
+							}), u("button", {
+								type: "button",
+								class: "rlc-rc-cell rlc-rc-chatbtn",
+								"aria-label": t("chatRecent"),
+								title: t("chatRecent"),
+								"aria-pressed": chatOpen,
+								onClick: onChat,
+								children: [u("svg", {
+									viewBox: "0 0 24 24",
+									width: "18",
+									height: "18",
+									"aria-hidden": "true",
+									children: u("path", {
+										d: "M4 5h16v11H9l-5 4z",
+										fill: "none",
+										stroke: "currentColor",
+										"stroke-width": "1.8",
+										"stroke-linejoin": "round"
+									})
+								}), chatUnread > 0 ? u("span", {
+									class: "rlc-rc-badge",
+									children: chatUnread > 99 ? "99+" : chatUnread
+								}) : null]
+							})]
+						}) : null
+					]
+				})
+			}),
+			hovered ? u(FriendCard, {
+				lcu,
+				friend: hovered,
+				top: hover.top
+			}, hovered.id) : null,
+			editing ? portal(u(FolderDialog, {
+				edit: editing,
+				groups: lcu.friendGroups.value.data ?? [],
+				refresh: lcu.friendGroups.refresh,
+				onClose: () => setEditing(null)
+			})) : null
+		]
+	});
+}
+function FriendFolders({ lcu, friends, groups, query, avatar, onFriend, menuFor, onHover, onLeave, onEdit }) {
+	const q = query.trim().toLowerCase();
+	const shown = q ? friends.filter((f) => friendName(f).toLowerCase().includes(q)) : friends;
+	const folders = [...groups];
+	for (const f of friends) if (!folders.some((g) => g.id === f.groupId)) folders.push({
+		id: f.groupId,
+		name: f.groupName,
+		priority: -1,
+		collapsed: false,
+		isLocalized: false,
+		isMetaGroup: false
+	});
+	folders.sort((a, b) => b.priority - a.priority);
+	const own = (f) => folders.some((g) => g.id === f.groupId && g.name !== DEFAULT_GROUP);
+	const offline = shown.filter((f) => presenceOf(f) === "offline" && !own(f));
+	const row = (f) => {
+		const p = presenceOf(f);
+		return u("div", {
+			class: "rlc-rc-row rlc-rc-friend",
+			"data-group": p,
+			...friendDrag(f),
+			onMouseEnter: (e) => onHover(f, e.currentTarget),
+			onMouseLeave: onLeave,
+			onContextMenu: (e) => {
+				const more = e.currentTarget.querySelector(".rlc-col-menu");
+				if (!more) return;
+				e.preventDefault();
+				onLeave();
+				more.click();
+			},
+			children: [u("div", {
+				class: "rlc-rc-label",
+				children: [u("button", {
+					type: "button",
+					class: "rlc-rc-friend-main",
+					onClick: () => onFriend?.(f),
+					children: [u("span", {
+						class: "rlc-rc-fname",
+						children: friendName(f)
+					}), u("small", { children: activityLine(lcu, f) })]
+				}), menuFor?.(f)]
+			}), u("button", {
+				type: "button",
+				class: "rlc-rc-cell rlc-rc-avatar",
+				"data-group": p,
+				"aria-label": friendName(f),
+				tabIndex: -1,
+				onClick: () => onFriend?.(f),
+				children: avatar(f)
+			})]
+		}, f.puuid || f.id);
+	};
+	return u(x, { children: [folders.map((g) => {
+		const list = shown.filter((f) => f.groupId === g.id && (g.name !== DEFAULT_GROUP || presenceOf(f) !== "offline"));
+		const total = friends.filter((f) => f.groupId === g.id);
+		if (!total.length && g.isMetaGroup || q && !list.length) return null;
+		const on = total.filter((f) => isActive(presenceOf(f))).length;
+		return u(Folder, {
+			id: String(g.id),
+			title: groupLabel(g),
+			count: `${on}/${total.length}`,
+			auto: on > 0,
+			forceOpen: !!q,
+			menu: u(FolderMenu, {
+				group: g,
+				groups,
+				refresh: lcu.friendGroups.refresh,
+				onEdit
+			}),
+			children: () => list.map(row)
+		}, g.id);
+	}), offline.length ? u(Folder, {
+		id: "offline",
+		title: t("groupOffline"),
+		count: String(offline.length),
+		auto: false,
+		forceOpen: !!q,
+		children: () => offline.map(row)
+	}) : null] });
+}
+function MoveFriend({ lcu, friend, onClose }) {
+	const [name, setName] = d("");
+	useEscape(onClose);
+	const groups = (lcu.friendGroups.value.data ?? []).filter((g) => !g.isMetaGroup).sort((a, b) => b.priority - a.priority);
+	const move = useAction(async (target) => {
+		let id = "id" in target ? target.id : void 0;
+		if (id === void 0) {
+			const wanted = target.name;
+			await request$1("POST", "/lol-chat/v1/friend-groups", { name: wanted });
+			lcu.friendGroups.refresh();
+			id = (await request$1("GET", "/lol-chat/v1/friend-groups"))?.find((g) => g.name === wanted)?.id;
+			if (id === void 0) return;
+		}
+		await request$1("PUT", `/lol-chat/v1/friends/${encodeURIComponent(friend.id)}`, { groupId: id });
+		onClose();
+	});
+	const typed = name.trim();
+	const same = groups.find((g) => groupLabel(g).toLowerCase() === typed.toLowerCase() || g.name.toLowerCase() === typed.toLowerCase());
+	return u("div", {
+		class: "rlc-veil",
+		role: "dialog",
+		"aria-modal": "true",
+		"aria-label": t("friendMoveTitle"),
+		children: u("div", {
+			class: "rlc-dialog rlc-move-friend",
+			children: [
+				u("p", { children: [
+					t("friendMoveTitle"),
+					": ",
+					u("b", { children: friendName(friend) })
+				] }),
+				u("div", {
+					class: "rlc-move-groups",
+					children: groups.map((g) => u("button", {
+						type: "button",
+						class: "rlc-button",
+						"data-variant": "pill",
+						"aria-pressed": g.id === friend.groupId,
+						disabled: move.pending || g.id === friend.groupId,
+						onClick: () => move.run({ id: g.id }),
+						children: groupLabel(g)
+					}, g.id))
+				}),
+				u("form", {
+					class: "rlc-move-new",
+					onSubmit: (e) => {
+						e.preventDefault();
+						if (typed) move.run(same ? { id: same.id } : { name: typed });
+					},
+					children: [u("input", {
+						class: "rlc-input",
+						maxLength: 40,
+						placeholder: t("friendNewFolder"),
+						"aria-label": t("friendNewFolder"),
+						value: name,
+						onInput: (e) => setName(e.currentTarget.value)
+					}), u("button", {
+						type: "submit",
+						class: "rlc-button",
+						"data-variant": "primary",
+						disabled: !typed || move.pending || same?.id === friend.groupId,
+						children: same ? t("friendMoveHere") : t("friendCreateMove")
+					})]
+				}),
+				u("div", {
+					class: "rlc-dialog-actions",
+					children: u("button", {
+						type: "button",
+						class: "rlc-button",
+						onClick: onClose,
+						children: t("cancel")
+					})
+				})
+			]
+		})
+	});
+}
+function reorder(groups, name, dir) {
+	const names = userGroups(groups).map((g) => g.name);
+	const i = names.indexOf(name);
+	const j = i + dir;
+	if (i < 0 || j < 0 || j >= names.length) return names;
+	[names[i], names[j]] = [names[j], names[i]];
+	return names;
+}
+function FolderMenu({ group: g, groups, refresh, onEdit }) {
+	const order = userGroups(groups);
+	const i = order.findIndex((x) => x.id === g.id);
+	if (i < 0) return null;
+	const fixed = g.name === DEFAULT_GROUP;
+	const move = (dir) => void request$1("PUT", `${GROUPS}/order`, { groups: reorder(groups, g.name, dir) }).then(refresh).catch(() => {});
+	return u(MemberMenu, { items: [
+		{
+			label: t("folderNew"),
+			run: () => onEdit({ kind: "new" })
+		},
+		...fixed ? [] : [{
+			label: t("folderRename"),
+			run: () => onEdit({
+				kind: "rename",
+				group: g
+			})
+		}],
+		...i > 0 ? [{
+			label: t("folderUp"),
+			run: () => move(-1)
+		}] : [],
+		...i < order.length - 1 ? [{
+			label: t("folderDown"),
+			run: () => move(1)
+		}] : [],
+		...fixed ? [] : [{
+			label: t("folderDelete"),
+			run: () => onEdit({
+				kind: "delete",
+				group: g
+			})
+		}]
+	] });
+}
+function FolderDialog({ edit, groups, refresh, onClose }) {
+	const [name, setName] = d(edit.kind === "rename" ? edit.group.name : "");
+	useEscape(onClose);
+	const save = useAction(async (value) => {
+		if (edit.kind === "rename") await request$1("PUT", `${GROUPS}/${edit.group.id}`, {
+			...edit.group,
+			name: value
+		});
+		else await request$1("POST", GROUPS, { name: value });
+		refresh();
+		onClose();
+	});
+	if (edit.kind === "delete") return u(Confirm, {
+		message: t("folderDeleteConfirm").replace("{name}", edit.group.name),
+		confirmLabel: t("folderDelete"),
+		onConfirm: () => {
+			request$1("DELETE", `${GROUPS}/${edit.group.id}`).then(refresh).catch(() => {});
+			onClose();
+		},
+		onCancel: onClose
+	});
+	const value = name.trim();
+	const taken = groups.some((g) => g.name.toLowerCase() === value.toLowerCase() && !(edit.kind === "rename" && g.id === edit.group.id)) || value.toLowerCase() === DEFAULT_GROUP.toLowerCase();
+	const same = edit.kind === "rename" && value === edit.group.name;
+	return u("div", {
+		class: "rlc-veil",
+		role: "dialog",
+		"aria-modal": "true",
+		"aria-label": t(edit.kind === "new" ? "folderNew" : "folderRename"),
+		children: u("form", {
+			class: "rlc-dialog rlc-move-friend",
+			onSubmit: (e) => {
+				e.preventDefault();
+				if (value && !taken && !same) save.run(value);
+			},
+			children: [
+				u("p", { children: t(edit.kind === "new" ? "folderNew" : "folderRename") }),
+				u("input", {
+					class: "rlc-input",
+					maxLength: 40,
+					placeholder: t("folderName"),
+					"aria-label": t("folderName"),
+					value: name,
+					onInput: (e) => setName(e.currentTarget.value),
+					autoFocus: true
+				}),
+				taken ? u("small", {
+					class: "rlc-muted",
+					children: t("folderExists")
+				}) : null,
+				u("div", {
+					class: "rlc-dialog-actions",
+					children: [u("button", {
+						type: "submit",
+						class: "rlc-button",
+						"data-variant": "primary",
+						disabled: !value || taken || same || save.pending,
+						children: t(edit.kind === "new" ? "folderCreate" : "folderSave")
+					}), u("button", {
+						type: "button",
+						class: "rlc-button",
+						onClick: onClose,
+						children: t("cancel")
+					})]
+				})
+			]
+		})
+	});
+}
+var byPresence, groupLabel, availabilityKey, CARD_ROOM, MY_PROFILE, portal, GROUPS, DEFAULT_GROUP, userGroups;
+function init_RightColumn() {
+	return (init_RightColumn = __esmMin((() => {
+		init_preact();
+		init_hooks();
+		init_i18n();
+		init_request();
+		init_FriendCard();
+		init_FriendTools();
+		init_InviteFriends();
+		init_MemberMenu();
+		init_data();
+		init_useAction();
+		init_useDecoded();
+		init_useEscape();
+		init_Confirm();
+		init_prefs();
+		init_jsxRuntime();
+		byPresence = (a, b) => PRESENCE_ORDER.indexOf(presenceOf(a)) - PRESENCE_ORDER.indexOf(presenceOf(b)) || friendName(a).localeCompare(friendName(b));
+		groupLabel = (g) => g.name === "**Default" ? t("groupGeneral") : g.name;
+		availabilityKey = (a) => a === "away" ? "statusAway" : a === "offline" ? "statusInvisible" : a === "dnd" ? "statusDnd" : a === "mobile" ? "statusMobile" : "statusOnline";
+		CARD_ROOM = 300;
+		MY_PROFILE = "/lol-summoner/v1/current-summoner/summoner-profile";
+		portal = (node) => {
+			const host = document.getElementById("rlc-root");
+			return host ? W(node, host) : node;
+		};
+		GROUPS = "/lol-chat/v1/friend-groups";
+		DEFAULT_GROUP = "**Default";
+		userGroups = (groups) => groups.filter((g) => !g.isMetaGroup).sort((a, b) => b.priority - a.priority);
+	})))();
+}
+
+function useBackground(lcu, screen) {
+	const b = background.value;
+	const source = sourceFor(b, screen);
+	const sid = lcu.chatMe.value.data?.summonerId;
+	const [result, setResult] = d(null);
+	const random = wantsRandom(b, screen);
+	const key = JSON.stringify([
+		source,
+		random,
+		sid
+	]);
+	A(() => {
+		setResult(null);
+		let live = true;
+		let objectUrl = null;
+		const done = (r) => live && setResult(r);
+		if (random && sid) getJson(`/lol-champions/v1/inventories/${sid}/skins-minimal`).then((skins) => pickRandom((skins ?? []).filter((s) => !s.isBase).map((s) => ({
+			id: s.id,
+			owned: !!s.ownership?.owned
+		})), SESSION_SEED)).then((id) => id ? lcu.game.splash(id) : null).then((url) => done(url ? {
+			src: url,
+			video: false
+		} : null));
+		else if (source?.kind === "splash") lcu.game.splash(source.skinId).then((url) => done(url ? {
+			src: url,
+			video: false
+		} : null));
+		else if (source?.kind === "file") getMedia(source.key).then((blob) => {
+			if (!blob || !live) return;
+			objectUrl = URL.createObjectURL(blob);
+			done({
+				src: objectUrl,
+				video: source.mime.startsWith("video/")
+			});
+		});
+		return () => {
+			live = false;
+			if (objectUrl) URL.revokeObjectURL(objectUrl);
+		};
+	}, [key]);
+	return result;
+}
+function init_useBackground() {
+	return (init_useBackground = __esmMin((() => {
+		init_hooks();
+		init_data();
+		init_background();
+	})))();
+}
+
+function request(doc, warn) {
+	return (doc.documentElement.requestFullscreen?.() ?? Promise.reject(new Error("no Fullscreen API"))).catch((e) => {
+		if (warn) window.Toast?.error(t("fullscreenFailed"));
+		throw e;
+	});
+}
+function arm(doc) {
+	if (disarm) return;
+	const go = () => {
+		if (!want() || doc.fullscreenElement) return disarm?.();
+		if (!activated()) return;
+		disarm?.();
+		request(doc, false).catch(() => want() && !doc.fullscreenElement && arm(doc));
+	};
+	doc.addEventListener("pointerdown", go, true);
+	doc.addEventListener("keydown", go, true);
+	disarm = () => {
+		doc.removeEventListener("pointerdown", go, true);
+		doc.removeEventListener("keydown", go, true);
+		disarm = null;
+	};
+}
+function toggleFullscreen(doc = document) {
+	if (doc.fullscreenElement) {
+		setPrefs({ fullscreenOn: false });
+		doc.exitFullscreen().catch(() => {});
+	} else {
+		setPrefs({ fullscreenOn: true });
+		request(doc, true).catch(() => {});
+	}
+}
+function startFullscreen(doc = document) {
+	const view = doc.defaultView ?? window;
+	let full = [0, 0];
+	const onChange = () => {
+		if (doc.fullscreenElement) {
+			full = [view.outerWidth, view.outerHeight];
+			return;
+		}
+		if (leavingForRiot) {
+			leavingForRiot = false;
+			if (want()) arm(doc);
+			return;
+		}
+		if (prefs.value.fullscreenOn) setPrefs({ fullscreenOn: false });
+	};
+	doc.addEventListener("fullscreenchange", onChange);
+	let check;
+	const onResize = () => {
+		clearTimeout(check);
+		check = setTimeout(() => {
+			if (!doc.fullscreenElement) return;
+			const w = view.outerWidth;
+			const h = view.outerHeight;
+			if (w >= full[0] - 8 && h >= full[1] - 8) {
+				full = [Math.max(w, full[0]), Math.max(h, full[1])];
+				return;
+			}
+			leavingForRiot = true;
+			doc.exitFullscreen().catch(() => {});
+		}, 600);
+	};
+	view.addEventListener("resize", onResize);
+	const stop = j(() => {
+		const on = shown.value;
+		const allowed = prefs.value.fullscreen;
+		if (!on || !allowed) {
+			disarm?.();
+			if (doc.fullscreenElement) {
+				leavingForRiot = !on && allowed;
+				doc.exitFullscreen().catch(() => {});
+			}
+			return;
+		}
+		if (want() && !doc.fullscreenElement) arm(doc);
+	});
+	return () => {
+		stop();
+		disarm?.();
+		doc.removeEventListener("fullscreenchange", onChange);
+		view.removeEventListener("resize", onResize);
+		clearTimeout(check);
+	};
+}
+var RESIZE_SETTLE_MS, leavingForRiot, disarm, want, activated;
+function init_fullscreen() {
+	return (init_fullscreen = __esmMin((() => {
+		init_signals_module();
+		init_i18n();
+		init_layer();
+		init_prefs();
+		RESIZE_SETTLE_MS = 600;
+		leavingForRiot = false;
+		disarm = null;
+		want = () => shown.value && prefs.value.fullscreen && prefs.value.fullscreenOn;
+		activated = () => navigator.userActivation?.isActive !== false;
+	})))();
+}
+
+function useFullscreen(enabled) {
+	const [on, setOn] = d(!!document.fullscreenElement);
+	A(() => {
+		if (!enabled) return;
+		const sync = () => setOn(!!document.fullscreenElement);
+		const onKey = (e) => {
+			if (e.key !== "F11") return;
+			e.preventDefault();
+			toggleFullscreen();
+		};
+		document.addEventListener("fullscreenchange", sync);
+		document.addEventListener("keydown", onKey);
+		return () => {
+			document.removeEventListener("fullscreenchange", sync);
+			document.removeEventListener("keydown", onKey);
+		};
+	}, [enabled]);
+	return on;
+}
+function WindowBar({ onClose, fullscreen = false }) {
+	const minimize = useAction(() => request$1("POST", "/riotclient/ux-minimize"));
+	const full = useFullscreen(fullscreen);
+	const fullLabel = t(full ? "fullscreenExit" : "fullscreenEnter");
+	return u(x, { children: [u("header", { class: "rlc-windowbar" }), u("div", {
+		class: "rlc-winbtns",
+		children: [
+			u("button", {
+				type: "button",
+				class: "rlc-winbtn",
+				"aria-label": t("minimize"),
+				title: t("minimize"),
+				disabled: minimize.pending,
+				onClick: () => minimize.run(),
+				children: u("svg", {
+					viewBox: "0 0 12 12",
+					width: "12",
+					height: "12",
+					"aria-hidden": "true",
+					children: u("path", { d: "M2 6.5h8" })
+				})
+			}),
+			fullscreen ? u("button", {
+				type: "button",
+				class: "rlc-winbtn",
+				"data-kind": "fullscreen",
+				"aria-label": fullLabel,
+				title: `${fullLabel} (F11)`,
+				"aria-pressed": full,
+				onClick: () => toggleFullscreen(),
+				children: u("svg", {
+					viewBox: "0 0 12 12",
+					width: "12",
+					height: "12",
+					"aria-hidden": "true",
+					children: full ? u("path", { d: "M4.5 1.5v3h-3M7.5 1.5v3h3M4.5 10.5v-3h-3M7.5 10.5v-3h3" }) : u("path", { d: "M1.5 4.5v-3h3M10.5 4.5v-3h-3M1.5 7.5v3h3M10.5 7.5v3h-3" })
+				})
+			}) : null,
+			u("button", {
+				type: "button",
+				class: "rlc-winbtn",
+				"data-kind": "close",
+				"aria-label": t("close"),
+				title: t("close"),
+				onClick: onClose,
+				children: u("svg", {
+					viewBox: "0 0 12 12",
+					width: "12",
+					height: "12",
+					"aria-hidden": "true",
+					children: u("path", { d: "M2.5 2.5l7 7M9.5 2.5l-7 7" })
+				})
+			})
+		]
+	})] });
+}
+function init_WindowBar() {
+	return (init_WindowBar = __esmMin((() => {
+		init_hooks();
+		init_i18n();
+		init_request();
+		init_useAction();
+		init_fullscreen();
+		init_jsxRuntime();
+	})))();
+}
+
+var appBase;
+function init_base() {
+	return (init_base = __esmMin((() => {
+		appBase = new URL(
+			
+			".",
+			import.meta.url
+		).href;
+	})))();
+}
+
+function showBoot(doc = document) {
+	if (doc.getElementById("rlc-boot")) return;
+	const el = doc.createElement("div");
+	el.id = BOOT_ID;
+	el.setAttribute("role", "status");
+	el.setAttribute("aria-live", "polite");
+	const style = doc.createElement("style");
+	style.textContent = css(appBase);
+	const mark = doc.createElement("div");
+	mark.className = "rlc-boot-mark";
+	mark.setAttribute("aria-hidden", "true");
+	const name = doc.createElement("p");
+	name.className = "rlc-boot-name";
+	name.append("Endfield", Object.assign(doc.createElement("span"), { textContent: "Reimagined" }));
+	const status = doc.createElement("p");
+	status.className = "rlc-boot-status";
+	status.textContent = t("bootClient");
+	const bar = doc.createElement("div");
+	bar.className = "rlc-boot-bar";
+	el.append(style, mark, name, status, bar);
+	doc.documentElement.append(el);
+	window.__rlcBoot = { shown: performance.now() };
+	timer = setTimeout(() => hideBoot(doc), BOOT_MAX_MS);
+}
+function bootStatus(text, doc = document) {
+	const s = doc.querySelector(`#${BOOT_ID} .rlc-boot-status`);
+	if (s && s.textContent !== text) s.textContent = text;
+}
+function hideBoot(doc = document) {
+	clearTimeout(timer);
+	const el = doc.getElementById(BOOT_ID);
+	if (!el || el.dataset.leaving !== void 0) return;
+	el.dataset.leaving = "";
+	const diag = window.__rlcBoot;
+	if (diag) diag.hidden = performance.now();
+	setTimeout(() => el.remove(), 500);
+}
+var BOOT_ID, BOOT_MAX_MS, WIDE, css, timer;
+function init_boot() {
+	return (init_boot = __esmMin((() => {
+		init_i18n();
+		init_base();
+		BOOT_ID = "rlc-boot";
+		BOOT_MAX_MS = 3e4;
+		WIDE = `'Archivo Variable', 'Segoe UI', sans-serif`;
+		css = (base) => `
+@font-face { font-family: 'Urbanist Variable'; font-weight: 100 900; font-display: swap; src: url("${base}endfield/fonts/urbanist-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: 'Archivo Variable'; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url("${base}endfield/fonts/archivo-latin-wdth-normal.woff2") format("woff2"); }
+#${BOOT_ID} { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: repeating-linear-gradient(-45deg, rgba(239, 225, 214, 0.035) 0 1px, transparent 1px 6px), radial-gradient(ellipse 70% 60% at 50% 42%, #13213b 0%, #0b1426 55%, #0a0a1a 100%);
+  color: #efe1d6; font-family: 'Urbanist Variable', 'Segoe UI', sans-serif; transition: opacity 0.45s ease; -webkit-app-region: drag; }
+#${BOOT_ID}[data-leaving] { opacity: 0; pointer-events: none; }
+#${BOOT_ID}::before, #${BOOT_ID}::after { position: absolute; left: 0; right: 0; height: 44px; display: flex; align-items: center; padding: 0 28px; box-sizing: border-box;
+  color: #b59ca2; font: 700 10px ${WIDE}; font-stretch: 118%; letter-spacing: 0.3em; white-space: pre; background: rgba(10, 10, 26, 0.82); }
+#${BOOT_ID}::before { content: "ENDFIELD INDUSTRIES  //  FIELD TERMINAL"; top: 0; border-bottom: 1px solid rgba(239, 225, 214, 0.27); }
+#${BOOT_ID}::after { content: "TALOS-II  //  0118  //  BOOT SEQUENCE"; bottom: 0; justify-content: flex-end; border-top: 1px solid rgba(239, 225, 214, 0.27); }
+#${BOOT_ID} .rlc-boot-mark { width: 150px; height: 150px; background: url("${base}endfield/img/endfield-logo.png") center / contain no-repeat; animation: rlc-boot-pulse 2.4s ease-in-out infinite; }
+#${BOOT_ID} .rlc-boot-name { margin: 0; padding-left: 0.32em; font-size: 26px; font-weight: 800; letter-spacing: 0.32em; text-transform: uppercase; }
+#${BOOT_ID} .rlc-boot-name span { margin-left: 0.4em; color: #e0709a; font-weight: 300; }
+#${BOOT_ID} .rlc-boot-status { margin: 0; min-height: 1.2em; color: #b59ca2; font: 700 11px ${WIDE}; font-stretch: 118%; letter-spacing: 0.3em; text-transform: uppercase; }
+#${BOOT_ID} .rlc-boot-bar { width: 240px; height: 3px; overflow: hidden; background: rgba(239, 225, 214, 0.12); }
+#${BOOT_ID} .rlc-boot-bar::after { content: ''; display: block; width: 40%; height: 100%; background: linear-gradient(90deg, #b8296a 0 33.3%, #8f8de0 33.3% 66.6%, #d8b26a 66.6% 100%); animation: rlc-boot-slide 1.1s ease-in-out infinite; }
+@keyframes rlc-boot-pulse { 50% { opacity: 0.72; transform: scale(0.96); } }
+@keyframes rlc-boot-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { #${BOOT_ID} *, #${BOOT_ID} *::after { animation-duration: 3s !important; } }
+`;
+		;
+	})))();
+}
+
+function init_devhook() {
+	return (init_devhook = __esmMin((() => {
+		init_capabilities();
+		init_layer();
+		init_prefs();
+		init_report();
+	})))();
+}
+
+function App({ root, lcu, themes, base, focused, dom, screens = {
+	home: Home,
+	lobby: Lobby,
+	champselect: ChampSelect,
+	ingame: InGame,
+	honor: Honor,
+	postgame: PostGame
+}, readyCheckOverlay: ReadyCheck = ReadyCheckOverlay, views = {} }) {
+	const domVersion = dom.value;
+	const route = screenFor(lcu.gameflowPhase.value);
+	const screen = route === "champselect" && lcu.champSelect.value.status === "unavailable" ? null : route;
+	const phaseName = lcu.gameflowPhase.value.data ?? "";
+	const visible = enabled.value && screen !== null;
+	const theme = themes.active.value;
+	const hide = visible && hideRiot.value;
+	const profileReady = lcu.currentSummoner.value.status !== "loading";
+	A(() => {
+		if (!enabled.value || visible && profileReady) hideBoot();
+		else bootStatus(t(visible ? "bootProfile" : "bootClient"));
+	}, [
+		enabled.value,
+		visible,
+		profileReady
+	]);
+	const [confirmClose, setConfirmClose] = d(false);
+	const [view, setView] = d(null);
+	const [rightOpen, setRightOpen] = d(false);
+	const rightTimer = T(null);
+	const holdRight = (open) => {
+		if (rightTimer.current) clearTimeout(rightTimer.current);
+		rightTimer.current = setTimeout(() => {
+			rightTimer.current = null;
+			setRightOpen(open);
+		}, open ? RIGHT_OPEN_MS : RIGHT_CLOSE_MS);
+	};
+	A(() => () => void (rightTimer.current && clearTimeout(rightTimer.current)), []);
+	const [chat, setChat] = d({
+		open: false,
+		active: null
+	});
+	const [removing, setRemoving] = d(null);
+	const [moving, setMoving] = d(null);
+	const [profilePuuid, setProfilePuuid] = d(null);
+	const [settingsArea, setSettingsArea] = d(null);
+	const free = screen === "home" || screen === "lobby" || screen === "postgame";
+	A(() => {
+		if (!free) setView(null);
+	}, [free]);
+	const shownView = free ? view : null;
+	const asked = profileRequest.value;
+	A(() => {
+		if (!asked) return;
+		profileRequest.value = null;
+		setProfilePuuid(asked === lcu.chatMe.value.data?.puuid ? null : asked);
+		setView("profile");
+	}, [asked]);
+	A(() => {
+		const next = NEXT[phaseName];
+		if (visible && next) idle(next.preload);
+	}, [phaseName, visible]);
+	const [atHome, setAtHome] = d(false);
+	A(() => setAtHome(false), [screen]);
+	const page = (screen === "lobby" || screen === "ingame") && atHome ? "home" : screen;
+	const [claims, setClaims] = d(0);
+	A(() => {
+		if (!visible || !free) return;
+		let live = true;
+		const read = () => void pendingClaims(lcu).then((n) => live && setClaims(n)).catch(() => {});
+		read();
+		const id = setInterval(read, 6e5);
+		return () => {
+			live = false;
+			clearInterval(id);
+		};
+	}, [
+		visible,
+		free,
+		shownView === "events"
+	]);
+	A(() => {
+		background.value = loadBg();
+	}, []);
+	const custom = useBackground(lcu, shownView ?? page ?? "");
+	useSound(root, shownView ?? page ?? "", visible, focused.value, lcu.audioSettings.value.data?.data);
+	A(() => {
+		if (phaseName === "TerminatedInError") window.Toast?.error(t("gameError"));
+	}, [phaseName]);
+	const [panel, setPanel] = d(null);
+	A(() => setPanel(null), [screen, visible]);
+	const [entering, setEntering] = d(false);
+	A(() => {
+		if (!entering || screen !== "lobby") return;
+		setEntering(false);
+		setPanel(null);
+		setView(null);
+		setAtHome(false);
+	}, [entering, screen]);
+	A(() => {
+		if (!entering) return;
+		const id = setTimeout(() => setPanel(null), ENTER_LOBBY_MS);
+		return () => clearTimeout(id);
+	}, [entering]);
+	const readyVisible = visible && showReadyCheck(lcu.readyCheck.value);
+	const queueId = lcu.lobby.value.data?.gameConfig.queueId ?? lcu.gameflowSession.value.data?.gameData?.queue?.id;
+	const currentQueue = (lcu.queues.value.data ?? []).find((q) => q.id === queueId) ?? null;
+	A(() => {
+		if (!readyVisible || focused.peek()) return;
+		request$1("POST", "/riotclient/ux-show").catch(() => {});
+		request$1("POST", "/riotclient/ux-flash").catch(() => {});
+	}, [readyVisible]);
+	F(() => applyTheme(root, theme), [root, theme]);
+	const lite = isLite(prefs.value.lite, liteAuto.value);
+	F(() => void (lite ? root.dataset.lite = "" : delete root.dataset.lite), [root, lite]);
+	const motion = lite && prefs.value.motion === "full" ? "reduced" : prefs.value.motion;
+	F(() => void (root.dataset.motion = motion), [root, motion]);
+	F(() => void delete root.dataset.glass, [root]);
+	const hidden = T(null);
+	const frozen = T(null);
+	const sync = (show, hideIt) => {
+		root.dataset.visible = String(show);
+		shown.value = show;
+		const riot = document.getElementById(RIOT_ROOT_ID);
+		const mine = hidden.current;
+		if (frozen.current && (frozen.current.el !== riot || !hideIt)) {
+			frozen.current.stop();
+			frozen.current = null;
+		}
+		if (riot && hideIt && !frozen.current) frozen.current = {
+			el: riot,
+			stop: freezeRiot(riot, root)
+		};
+		if (mine && mine.el !== riot) {
+			if (mine.el.isConnected) mine.el.style.visibility = mine.prev;
+			hidden.current = null;
+		}
+		if (!riot) return;
+		if (hideIt) {
+			hidden.current ??= {
+				el: riot,
+				prev: riot.style.visibility
+			};
+			riot.style.visibility = "hidden";
+		} else if (hidden.current) {
+			riot.style.visibility = hidden.current.prev;
+			hidden.current = null;
+		}
+	};
+	F(() => sync(visible, hide), [
+		root,
+		visible,
+		hide,
+		domVersion
+	]);
+	F(() => () => sync(false, false), [root]);
+	if (!visible || screen === null) return null;
+	const bare = page === "home" && !shownView && prefs.value.homeBare;
+	const withPanelClose = (items) => items.map((i) => ({
+		...i,
+		onSelect: () => (setPanel(null), i.onSelect())
+	}));
+	const openChat = async (f) => {
+		if (!lcu.conversations.value.data?.some((c) => c.id === f.id)) await request$1("POST", "/lol-chat/v1/conversations", {
+			id: f.id,
+			type: "chat"
+		}).catch(() => {});
+		setChat({
+			open: true,
+			active: f.id
+		});
+	};
+	const partyItem = (f) => {
+		const party = openParty(f, lcu.lobby.value.data?.partyId);
+		if (!party) return [];
+		const join = () => request$1("POST", `/lol-lobby/v2/party/${encodeURIComponent(party)}/join`, {}).catch(() => window.Toast?.error(t("joinPartyFailed")));
+		return [{
+			label: t("joinParty"),
+			run: () => void join()
+		}];
+	};
+	const friendMenu = (f) => u(MemberMenu, { items: [
+		{
+			label: t("chatWith"),
+			run: () => void openChat(f)
+		},
+		{
+			label: t("viewProfile"),
+			run: () => {
+				setProfilePuuid(f.puuid);
+				setView("profile");
+			}
+		},
+		...partyItem(f),
+		...lcu.lobby.value.data ? [{
+			label: t("inviteToLobby"),
+			run: () => void request$1("POST", "/lol-lobby/v2/lobby/invitations", [{ toSummonerId: f.summonerId }]).catch(() => {})
+		}] : [],
+		{
+			label: t("friendMove"),
+			run: () => setMoving(f)
+		},
+		{
+			label: t("removeFriend"),
+			run: () => setRemoving(f)
+		}
+	] });
+	const room = page === "lobby" ? lcu.lobby.value.data && {
+		id: lcu.lobby.value.data.multiUserChatId,
+		password: lcu.lobby.value.data.multiUserChatPassword,
+		mucJwtDto: lcu.lobby.value.data.mucJwtDto,
+		type: "customGame"
+	} : screen === "champselect" ? lcu.champSelect.value.data?.chatDetails && {
+		...lcu.champSelect.value.data.chatDetails,
+		id: lcu.champSelect.value.data.chatDetails.multiUserChatId,
+		password: lcu.champSelect.value.data.chatDetails.multiUserChatPassword,
+		type: "championSelect"
+	} : screen === "postgame" ? lcu.endOfGame.value.data && {
+		id: lcu.endOfGame.value.data.multiUserChatId,
+		password: lcu.endOfGame.value.data.multiUserChatPassword,
+		mucJwtDto: lcu.endOfGame.value.data.mucJwtDto,
+		type: "postGame"
+	} : null;
+	const roomId = room?.id;
+	const join = room?.password && room.mucJwtDto ? {
+		type: room.type,
+		password: room.password,
+		mucJwtDto: room.mucJwtDto
+	} : void 0;
+	const onError = (error) => {
+		console.error("[rlc]", error);
+		saveError(error);
+		enabled.value = false;
+		window.Toast?.error(t("screenFailed"));
+	};
+	return u("div", {
+		class: "rlc-app",
+		"data-screen": shownView ?? page ?? void 0,
+		"data-custom-bg": custom ? "true" : void 0,
+		"data-room-chat": roomId && !shownView && roomChatOpen.value ? "open" : void 0,
+		"data-social": prefs.value.socialPinned && phaseName !== "ChampSelect" ? "pinned" : void 0,
+		style: {
+			"--rlc-bg-dim": bare ? "0" : String(Math.min(background.value.dim, MAX_DIM)),
+			"--rlc-bg-blur": bare ? "0px" : `${background.value.blur}px`,
+			"--rlc-bg-pos": `${DEFAULT_BG.posX}% ${DEFAULT_BG.posY}%`
+		},
+		children: u(Boundary, {
+			onError,
+			children: [
+				u(MediaBackground, {
+					src: custom?.src ?? mediaUrl(theme, page ?? "", base),
+					video: custom?.video,
+					playing: focused.value && prefs.value.video && (!lite || !!custom) && phaseName !== "InProgress"
+				}),
+				u("div", { class: "rlc-bg-dim" }),
+				u(Rail, { items: withPanelClose([
+					{
+						id: "home",
+						label: t("home"),
+						active: page === "home" && !shownView && panel !== "modes",
+						onSelect: () => (setView(null), setAtHome(true))
+					},
+					...screen === "home" || screen === "lobby" ? [{
+						id: "play",
+						label: t("play"),
+						active: panel === "modes",
+						onSelect: () => setPanel(panel === "modes" ? null : "modes")
+					}] : [],
+					...lcu.lobby.value.data ? [{
+						id: "lobby",
+						label: t("lobby"),
+						active: page === "lobby" && !shownView,
+						onSelect: () => (setView(null), setAtHome(false))
+					}] : [],
+					...RAIL[screen] ? [{
+						id: screen,
+						label: t(RAIL[screen]),
+						active: page === screen && !shownView,
+						onSelect: () => setAtHome(false)
+					}] : [],
+					...free ? Object.keys(VIEW_LABEL).map((v) => ({
+						id: v,
+						label: t(VIEW_LABEL[v]),
+						active: shownView === v,
+						dot: v === "events" && claims > 0 || v === "loot" && (lcu.loot.value.data ?? []).some((l) => l.isNew && l.count > 0 && l.type !== "CURRENCY"),
+						onSelect: () => {
+							if (v === "profile") setProfilePuuid(null);
+							if (v === "settings") setSettingsArea(null);
+							setView(v);
+						}
+					})) : []
+				]) }),
+				u("main", {
+					class: "rlc-screen",
+					children: u(ScreenBoundary, {
+						escalate: screen === "champselect" && !shownView ? onError : void 0,
+						children: shownView ? views[shownView] ? k(views[shownView], { lcu }) : shownView === "profile" && (profilePuuid ?? lcu.chatMe.value.data?.puuid) ? u(Profile, {
+							lcu,
+							puuid: profilePuuid ?? lcu.chatMe.value.data?.puuid
+						}, profilePuuid ?? "me") : shownView === "collection" ? u(Collection, { lcu }) : shownView === "loot" ? u("section", {
+							class: "rlc-loot-view",
+							children: u(Loot, { lcu })
+						}) : shownView === "events" ? u(Events, { lcu }) : shownView === "clash" ? u(Clash, { lcu }) : shownView === "store" ? u(Store, { lcu }) : shownView === "settings" ? u(Settings, {
+							lcu,
+							themes,
+							initialArea: settingsArea
+						}, settingsArea ?? "start") : u("section", {
+							class: "rlc-unknown",
+							children: u("h2", { children: t(VIEW_LABEL[shownView]) })
+						}) : page === "home" && screens.home ? k(screens.home, {
+							version: lcu.build.value.data?.version ?? null,
+							locale: lcu.regionLocale.value.data?.locale ?? null,
+							onPlay: () => setPanel("modes"),
+							onStore: () => setView("store"),
+							onEvents: () => setView("events")
+						}) : page === "lobby" && screens.lobby ? k(screens.lobby, {
+							lcu,
+							onModes: () => setPanel("modes")
+						}) : screen !== "home" && screen !== "lobby" && screen !== "unknown" && screens[screen] ? k(screens[screen], { lcu }) : u(Unknown, { phase: phaseName })
+					}, shownView ?? page ?? screen)
+				}),
+				u(RightColumn, {
+					lcu,
+					open: rightOpen,
+					onOpen: () => holdRight(true),
+					onClose: () => holdRight(false),
+					chatOpen: chat.open,
+					chatUnread: (lcu.conversations.value.data ?? []).filter((c) => c.type === "chat").reduce((n, c) => n + (c.unreadMessageCount ?? 0), 0),
+					onChat: () => setChat((c) => ({
+						...c,
+						open: !c.open
+					})),
+					onFriend: (f) => void openChat(f),
+					menuFor: friendMenu,
+					onProfile: () => {
+						setProfilePuuid(null);
+						setView("profile");
+					}
+				}),
+				roomId && !shownView ? u(ContextChat, {
+					lcu,
+					roomId,
+					join,
+					hidden: lobbyPanelOpen.value
+				}, roomId) : null,
+				u(ChatDock, {
+					lcu,
+					open: chat.open,
+					active: chat.active,
+					onActivate: (id) => setChat({
+						open: true,
+						active: id
+					}),
+					onClose: () => setChat((c) => ({
+						...c,
+						open: false
+					}))
+				}),
+				removing ? u(Confirm, {
+					message: `${t("removeFriendConfirm")} ${removing.gameName}`,
+					confirmLabel: t("removeFriend"),
+					onConfirm: () => {
+						request$1("DELETE", `/lol-chat/v1/friends/${encodeURIComponent(removing.id)}`).catch(() => {});
+						setRemoving(null);
+					},
+					onCancel: () => setRemoving(null)
+				}) : null,
+				moving ? u(MoveFriend, {
+					lcu,
+					friend: moving,
+					onClose: () => setMoving(null)
+				}) : null,
+				panel === "modes" ? u(Modes, {
+					queues: lcu.queues.value.data ?? [],
+					current: lcu.lobby.value.data?.gameConfig.queueId ?? readSetting("rlc.lastQueue", null),
+					onClose: () => setPanel(null),
+					onCustom: () => setPanel("custom"),
+					onDone: () => setEntering(true)
+				}) : null,
+				panel === "custom" ? u(CustomBrowser, {
+					lcu,
+					onClose: () => setPanel(null),
+					onDone: () => setEntering(true)
+				}) : null,
+				u(QueuePill, {
+					lcu,
+					onLobby: page === "lobby" && !shownView,
+					onOpen: () => (setPanel(null), setView(null), setAtHome(false))
+				}),
+				u(Rewards, { lcu }),
+				u(InvitationCards, {
+					invitations: lcu.invitations.value.data ?? [],
+					queues: lcu.queues.value.data ?? [],
+					name: lcu.name
+				}),
+				readyVisible ? u(ReadyCheck, {
+					rc: lcu.readyCheck.value.data,
+					mode: currentQueue ? queueGroup(currentQueue) : "sr",
+					queueName: currentQueue?.name
+				}) : visible && readyCheckPreview.value ? u(ReadyCheckPreview, { queueName: currentQueue?.name }) : null,
+				u(SpotifyWidget, {}),
+				u(WindowBar, {
+					onClose: () => setConfirmClose(true),
+					fullscreen: prefs.value.fullscreen
+				}),
+				confirmClose ? u(Confirm, {
+					message: t("quitConfirm"),
+					confirmLabel: t("quit"),
+					onConfirm: () => {
+						setConfirmClose(false);
+						request$1("POST", "/process-control/v1/process/quit").catch(() => {});
+					},
+					onCancel: () => setConfirmClose(false)
+				}) : null
+			]
+		})
+	}, theme.name);
+}
+var ChampSelect, PostGame, Collection, Loot, Settings, Profile, Store, Events, Clash, NEXT, RAIL, MAX_DIM, RIGHT_OPEN_MS, RIGHT_CLOSE_MS, ENTER_LOBBY_MS, RIOT_ROOT_ID, VIEW_LABEL;
+function init_App() {
+	return (init_App = __esmMin((() => {
+		init_preact();
+		init_hooks();
+		init_i18n();
+		init_report();
+		init_request();
+		init_Honor();
+		init_Home();
+		init_InGame();
+		init_Lobby();
+		init_Unknown();
+		init_CustomBrowser();
+		init_Modes();
+		init_queues();
+		init_apply();
+		init_MediaBackground();
+		init_nav();
+		init_Rail();
+		init_Boundary();
+		init_layer();
+		init_Confirm();
+		init_Invitations();
+		init_QueuePill();
+		init_Rewards();
+		init_ReadyCheck();
+		init_router();
+		init_prefs();
+		init_perf();
+		init_Chat();
+		init_ContextChat();
+		init_FriendCard();
+		init_MemberMenu();
+		init_background();
+		init_RightColumn();
+		init_SpotifyWidget();
+		init_data$1();
+		init_lazy();
+		init_useBackground();
+		init_sound();
+		init_WindowBar();
+		init_boot();
+		init_devhook();
+		init_jsxRuntime();
+		ChampSelect = lazyView(() => import("./ChampSelect.js").then((m) => m.ChampSelect));
+		PostGame = lazyView(() => import("./PostGame.js").then((m) => m.PostGame));
+		Collection = lazyView(() => import("./Collection.js").then((m) => m.Collection));
+		Loot = lazyView(() => import("./Loot.js").then((m) => m.Loot));
+		Settings = lazyView(() => import("./Settings.js").then((m) => m.Settings));
+		Profile = lazyView(() => import("./Profile.js").then((n) => (n.i(), n.n)).then((m) => m.Profile));
+		Store = lazyView(() => import("./Store.js").then((m) => m.Store));
+		Events = lazyView(() => import("./Events.js").then((m) => m.Events));
+		Clash = lazyView(() => import("./Clash.js").then((m) => m.Clash));
+		NEXT = {
+			Lobby: ChampSelect,
+			Matchmaking: ChampSelect,
+			ReadyCheck: ChampSelect,
+			InProgress: PostGame,
+			WaitingForStats: PostGame,
+			PreEndOfGame: PostGame
+		};
+		RAIL = {
+			champselect: "railChampSelect",
+			ingame: "railGame",
+			honor: "railHonor",
+			postgame: "railPostGame"
+		};
+		MAX_DIM = .85;
+		RIGHT_OPEN_MS = 220;
+		RIGHT_CLOSE_MS = 350;
+		ENTER_LOBBY_MS = 2500;
+		RIOT_ROOT_ID = "rcp-fe-viewport-root";
+		VIEW_LABEL = {
+			profile: "navProfile",
+			collection: "navCollection",
+			loot: "colLoot",
+			events: "navEvents",
+			clash: "navClash",
+			store: "navStore",
+			settings: "navSettings"
+		};
+	})))();
+}
+
+function registerHotkey(target = window) {
+	if (registered) return;
+	registered = true;
+	target.addEventListener("keydown", (e) => {
+		if (!(e.ctrlKey && e.shiftKey && e.key === "F12")) return;
+		e.preventDefault();
+		e.stopPropagation();
+		if (e.repeat) return;
+		toggleEnabled();
+	}, true);
+}
+var registered;
+function init_hotkey() {
+	return (init_hotkey = __esmMin((() => {
+		init_layer();
+		registered = false;
+	})))();
+}
+
+function registerCommands(_themes) {
+	const bar = window.CommandBar;
+	if (!bar) return;
+	bar.addAction({
+		name: `${GROUP}: ${t("toggleLayer")}`,
+		group: GROUP,
+		perform: toggleEnabled
+	});
+}
+var GROUP;
+function init_commands() {
+	return (init_commands = __esmMin((() => {
+		init_i18n();
+		init_layer();
+		GROUP = "Endfield Reimagined";
+	})))();
+}
+
+function syncRiotNotices(doc = document) {
+	const manager = doc.getElementById(MANAGER);
+	if (!manager) return false;
+	const open = !!manager.querySelector(NOTICES);
+	if (open) manager.setAttribute("data-rlc-notice", "");
+	else manager.removeAttribute("data-rlc-notice");
+	return open;
+}
+function watchRiotNotices(doc = document) {
+	let watched = null;
+	const inner = new MutationObserver(() => void syncRiotNotices(doc));
+	const attach = () => {
+		const manager = doc.getElementById(MANAGER);
+		if (manager !== watched) {
+			inner.disconnect();
+			watched = manager;
+			if (manager) inner.observe(manager, {
+				childList: true,
+				subtree: true
+			});
+		}
+		syncRiotNotices(doc);
+	};
+	const outer = new MutationObserver(attach);
+	outer.observe(doc.body, { childList: true });
+	attach();
+	return () => {
+		outer.disconnect();
+		inner.disconnect();
+		watched?.removeAttribute("data-rlc-notice");
+	};
+}
+var MANAGER, NOTICES;
+function init_riotNotices() {
+	return (init_riotNotices = __esmMin((() => {
+		MANAGER = "lol-uikit-layer-manager";
+		NOTICES = [
+			"#lol-uikit-layer-manager-wrapper > .modal",
+			".lol-uikit-vignette-celebration-layer > *",
+			".lol-uikit-toast-celebration-layer > *"
+		].join(", ");
+	})))();
+}
+
+function setRiotAudio(api) {
+	riotAudio = api && typeof api.getChannel === "function" ? api : null;
+}
+function stopAcceptLoop(api = riotAudio) {
+	const channel = api?.getChannel(CHANNEL);
+	const playing = channel ? channel.playingSounds : null;
+	if (!Array.isArray(playing)) return 0;
+	let stopped = 0;
+	for (const sound of [...playing]) {
+		if (!urlOf(sound).includes("sfx-readycheck-ringmagic-accepted-loop") || typeof sound.stop !== "function") continue;
+		try {
+			Promise.resolve(sound.stop()).catch(() => {});
+			stopped++;
+		} catch {
+			continue;
+		}
+	}
+	return stopped;
+}
+function startReadyCheckSound(lcu, api = () => riotAudio) {
+	let wasInProgress = false;
+	let timer = null;
+	const halt = () => {
+		if (timer) clearInterval(timer);
+		timer = null;
+	};
+	const stop = j(() => {
+		if (lcu.readyCheck.value.data?.state === "InProgress") {
+			wasInProgress = true;
+			halt();
+			return;
+		}
+		if (!wasInProgress) return;
+		wasInProgress = false;
+		halt();
+		stopAcceptLoop(api());
+		let left = Math.ceil(WATCH_MS / 200);
+		timer = setInterval(() => {
+			stopAcceptLoop(api());
+			if (--left <= 0) halt();
+		}, 200);
+	});
+	return () => {
+		stop();
+		halt();
+	};
+}
+var ACCEPT_LOOP, CHANNEL, WATCH_MS, STEP_MS, riotAudio, urlOf;
+function init_readyCheckSound() {
+	return (init_readyCheckSound = __esmMin((() => {
+		init_signals_module();
+		ACCEPT_LOOP = "sfx-readycheck-ringmagic-accepted-loop";
+		CHANNEL = "sfx-ui";
+		WATCH_MS = 1e4;
+		STEP_MS = 200;
+		riotAudio = null;
+		urlOf = (sound) => {
+			const url = typeof sound.get === "function" ? sound.get("url") : sound.url;
+			return typeof url === "string" ? url : "";
+		};
+	})))();
+}
+
+async function start() {
+	if (document.getElementById("rlc-root")) return;
+	syncLayer();
+	const style = document.createElement("style");
+	style.dataset.rlc = "";
+	style.textContent = styles_default;
+	document.head.append(style);
+	setAssetBase(base);
+	const skin = mountSkin();
+	const root = document.createElement("div");
+	root.id = "rlc-root";
+	root.dataset.visible = "false";
+	document.body.append(root);
+	watchScrollEdges(root);
+	watchRiotNotices();
+	let observer;
+	try {
+		const focused = y(document.hasFocus());
+		window.addEventListener("focus", () => void (focused.value = true));
+		window.addEventListener("blur", () => void (focused.value = false));
+		probeLite(focused);
+		const dom = y(0);
+		let riotRoot = document.getElementById(RIOT_ROOT_ID);
+		const guard = () => {
+			let changed = false;
+			for (const el of document.querySelectorAll("#rlc-root")) if (el !== root) el.remove();
+			if (!root.isConnected) {
+				document.body.append(root);
+				changed = true;
+			}
+			const current = document.getElementById(RIOT_ROOT_ID);
+			if (current !== riotRoot) {
+				riotRoot = current;
+				changed = true;
+			}
+			if (changed) dom.value++;
+		};
+		observer = new MutationObserver(guard);
+		observer.observe(document.body, { childList: true });
+		guard();
+		const lcu = createLcu();
+		loadEndpoints();
+		startServices(lcu);
+		startAutoAccept(lcu);
+		startReadyCheckSound(lcu);
+		startAppearOffline(lcu);
+		startSpotify(lcu);
+		j(() => {
+			const client = lcu.regionLocale.value.data?.locale;
+			const locale = effectiveLocale(prefs.value.locale, typeof client === "string" ? client : void 0);
+			if (locale) setLocale(locale);
+		});
+		const themes = await createThemeEngine(base);
+		registerCommands(themes);
+		watchPhase(lcu);
+		const onError = (error) => {
+			console.error("[rlc]", error);
+			saveError(error);
+			enabled.value = false;
+			window.Toast?.error(t("screenFailed"));
+		};
+		K(k(Boundary, {
+			onError,
+			children: k(App, {
+				root,
+				lcu,
+				themes,
+				base,
+				focused,
+				dom
+			})
+		}), root);
+		startFullscreen();
+	} catch (e) {
+		observer?.disconnect();
+		root.remove();
+		style.remove();
+		skin.remove();
+		throw e;
+	}
+}
+var base;
+function init_start() {
+	return (init_start = __esmMin((() => {
+		init_report();
+		init_signals_module();
+		init_preact();
+		init_i18n();
+		init_lcu();
+		init_engine();
+		init_styles();
+		init_App();
+		init_Boundary();
+		init_capabilities();
+		init_commands();
+		init_layer();
+		init_perf();
+		init_prefs();
+		init_reload();
+		init_fullscreen();
+		init_extensions();
+		init_appearOffline();
+		init_autoAccept();
+		init_spotify();
+		init_scrollEdges();
+		init_riotNotices();
+		init_readyCheckSound();
+		init_assets();
+		init_skin();
+		init_base();
+		base = appBase;
+	})))();
+}
+
+export { init_Confirm as A, init_report as B, init_Rewards as C, init_lazy as D, openProfile as E, syncLayer as F, init_storage as G, init_prefs as H, homeIframe as I, readSetting as K, init_sound as L, init_layer as M, setEnabled as N, lazyView as O, shown as P, playChatSound as R, choiceOf as S, init_nav as T, prefs as U, lastError as V, setPrefs as W, writePotato as _, init_hotkey as a, readyCheckPreview as b, init_App as c, showBoot as d, init_RightColumn as f, readPotato as g, liteAuto as h, setRiotAudio as i, enabled as j, Confirm as k, hideBoot as l, isLite as m, start as n, registerHotkey as o, init_perf as p, writeSetting as q, init_readyCheckSound as r, RIOT_ROOT_ID as s, init_start as t, init_boot as u, READY_STYLES as v, selectChoice as w, ChoicePicker as x, init_ReadyCheck as y, errorReport as z };

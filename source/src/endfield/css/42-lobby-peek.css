@@ -1,0 +1,50 @@
+$R .ef-plate-pop {
+  position: absolute;
+  z-index: 40;
+  left: 0;
+  top: 0;
+  width: 372px;
+  pointer-events: none;
+  filter: drop-shadow(0 16px 28px rgba(0, 0, 0, .5));
+  animation: ef-plate-in .24s cubic-bezier(.2, .8, .2, 1) both;
+}
+$R .ef-plate-pop[hidden] { display: none; }
+$R .ef-plate-pop[data-side=right] { animation-name: ef-plate-in-x; }
+$R .ef-plate-pop[data-side=left] { animation-name: ef-plate-in-x; --ef-from: 8px; }
+$R[data-motion=off] .ef-plate-pop { animation: none; }
+@keyframes ef-plate-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes ef-plate-in-x { from { opacity: 0; transform: translateX(var(--ef-from, -8px)); } }
+$R .ef-plate-pop > .ef-dos-panel {
+  background: var(--ef-crop-mark), linear-gradient(rgba(10, 10, 26, .95), rgba(10, 10, 26, .95));
+  border-color: var(--ef-border-strong);
+}
+$R .ef-plate-pop > .ef-dos-panel .ef-dos-form { margin-top: 2px; }
+$R .ef-plate-pop > .ef-dos-panel .ef-dos-scan { margin: 6px 0; }
+$R .ef-plate-pop > .ef-dos-panel .ef-dos-empty { margin: 6px 0; }
+$R .ef-plate-pop::after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: rgb(10, 10, 26);
+  border: 1px solid var(--ef-border-strong);
+  transform: rotate(45deg);
+}
+$R .ef-plate-pop[data-side=top]::after {
+  left: calc(var(--ef-notch, 50%) - 6px);
+  bottom: -6px;
+  border-top: 0;
+  border-left: 0;
+}
+$R .ef-plate-pop[data-side=right]::after {
+  top: calc(var(--ef-notch, 50%) - 6px);
+  left: -6px;
+  border-top: 0;
+  border-right: 0;
+}
+$R .ef-plate-pop[data-side=left]::after {
+  top: calc(var(--ef-notch, 50%) - 6px);
+  right: -6px;
+  border-bottom: 0;
+  border-left: 0;
+}

@@ -1,0 +1,51 @@
+$R {
+  --rlc-color-dmgPhysical: #d8b26a;
+  --rlc-color-dmgMagic: #8f8de0;
+  --rlc-color-dmgTrue: #efe1d6;
+}
+$R .rlc-md-board thead th, $R .rlc-md-board th {
+  font-family: var(--ef-wide);
+  font-stretch: 112%;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+$R .rlc-md-side { font-size: 11px; letter-spacing: .2em; }
+$R .rlc-md-side::before { border-radius: 0; width: 8px; height: 8px; }
+$R .rlc-md-dmg .rlc-md-fill, $R .rlc-md-track .rlc-md-fill { border-radius: 0; }
+$R .rlc-md-mini { border-radius: 0; }
+$R .rlc-md-chart {
+  position: relative;
+  border-radius: 0;
+  border: 1px solid var(--ef-border);
+  background: var(--ef-crop-mark), linear-gradient(rgba(19, 33, 59, .42), rgba(19, 33, 59, .42));
+}
+$R .rlc-md-chart figcaption b {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ef-fg-muted);
+  font: 700 10px var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+}
+$R .rlc-md-chart figcaption b::before { content: ""; width: 8px; height: 8px; background: var(--ef-signal); }
+$R .rlc-md-legend::before { border-radius: 0; }
+$R .rlc-md-chart text { font-family: var(--ef-wide); font-size: 10px; letter-spacing: .04em; }
+$R .rlc-mc-tip { border-radius: 0; border-color: var(--ef-border-strong); background: rgba(10, 10, 26, .96); }
+$R .rlc-mc-tip span[data-team]::before { border-radius: 0; }
+$R .rlc-mc-who button { border-radius: 0; border-width: 1px; }
+$R .rlc-mc-pills button { border-radius: 0; font: 700 9px var(--ef-wide); font-stretch: 112%; letter-spacing: .14em; text-transform: uppercase; }
+$R .rlc-mc-pills button[aria-pressed=true] { border-color: var(--ef-signal); background: var(--ef-signal-soft); }
+$R .rlc-mc-tile { border-radius: 0; border-left: 2px solid var(--ef-border-strong); background: rgba(10, 10, 26, .5); }
+$R .rlc-mc-tile[data-sign=up] { border-left-color: var(--ef-gold); }
+$R .rlc-mc-tile[data-sign=down] { border-left-color: #e2556b; }
+$R .rlc-mc-tile small { font: 700 9px var(--ef-wide); font-stretch: 112%; letter-spacing: .16em; text-transform: uppercase; }
+$R .rlc-mc-tile b { font: 800 20px var(--ef-wide); font-stretch: 108%; }
+$R .rlc-mc-tile[data-sign=up] b::after { color: var(--ef-gold); }
+$R .rlc-mc-map svg { border-radius: 0; }
+$R .rlc-mc-seg:first-child, $R .rlc-mc-seg:last-child, $R .rlc-mc-seg:only-child { border-radius: 0; }
+$R .rlc-mc-swatch::before { border-radius: 0; }
+$R .rlc-mc-objs th, $R .rlc-mc-objs td { border-bottom-color: var(--ef-border); }

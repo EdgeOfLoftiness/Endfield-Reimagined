@@ -1,0 +1,19 @@
+
+$R .rlc-stage > .rlc-col[data-ef-banner="ef-xaihi"] { --ef-banner: url("img/banners/ef-xaihi.jpg") 50% 36% / cover no-repeat; }
+$R .rlc-stage > .rlc-col[data-ef-banner="ef-xaihi"] .rlc-col-info::after { content: "ART  原野香久山"; }
+$R .rlc-stage > .rlc-col[data-ef-banner="ef-argentflow"] { --ef-banner: url("img/banners/ef-argentflow.jpg") 50% 36% / cover no-repeat; }
+$R .rlc-stage > .rlc-col[data-ef-banner="ef-argentflow"] .rlc-col-info::after { content: "ART  ALZiMi"; }
+$R .rlc-stage > .rlc-col[data-ef-banner="ef-camille"] { --ef-banner: url("img/banners/ef-camille.jpg") 83% 36% / cover no-repeat; }
+$R .rlc-stage > .rlc-col[data-ef-banner="ef-camille"] .rlc-col-info::after { content: "ART  起ID无能"; }
+$R .rlc-stage > .rlc-col[data-ef-banner="ef-ember"] { --ef-banner: url("img/banners/ef-ember.jpg") 50% 36% / cover no-repeat; }
+$R .rlc-stage > .rlc-col[data-ef-banner="ef-ember"] .rlc-col-info::after { content: "ART  STAR影法师"; }
+$R .rlc-stage > .rlc-col[data-ef-banner="ef-perlica"] { --ef-banner: url("img/banners/ef-perlica.jpg") 50% 36% / cover no-repeat; }
+$R .rlc-stage > .rlc-col[data-ef-banner="ef-perlica"] .rlc-col-info::after { content: "ART  STAR影法师"; }
+$R .rlc-stage > .rlc-col[data-ef-banner="ef-si"] { --ef-banner: url("img/banners/ef-si.jpg") 50% 36% / cover no-repeat; }
+$R .rlc-stage > .rlc-col[data-ef-banner="ef-si"] .rlc-col-info::after { content: "ART  Maeka"; }
+$R .rlc-stage > .rlc-col[data-ef-banner="faker_1"] { --ef-banner: url("img/banners/faker_1.jpg") 50% 36% / cover no-repeat; }
+$R .rlc-stage > .rlc-col[data-ef-banner="faker_1"] .rlc-col-info::after { content: "ART  zizizi自闭人"; }
+$R .rlc-stage > .rlc-col[data-ef-banner="lny2023"] { --ef-banner: url("img/banners/lny2023.jpg") 50% 36% / cover no-repeat; }
+$R .rlc-stage > .rlc-col[data-ef-banner="lny2023"] .rlc-col-info::after { content: "ART  科学"; }
+$R .rlc-stage > .rlc-col[data-ef-banner="noxus"] { --ef-banner: url("img/banners/noxus.jpg") 49% 36% / cover no-repeat; }
+$R .rlc-stage > .rlc-col[data-ef-banner="noxus"] .rlc-col-info::after { content: "ART  MAMAKO"; }

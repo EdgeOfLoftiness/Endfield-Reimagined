@@ -1,0 +1,122 @@
+
+$R .rlc-screen { transition: opacity .3s cubic-bezier(.16, 1, .3, 1); }
+$R[data-ef-modes] .rlc-screen { opacity: 0; pointer-events: none; }
+
+$R .rlc-veil.rlc-modes {
+  border: 1px solid var(--ef-border-strong);
+  border-bottom: 0;
+  border-radius: 0;
+  background:
+    var(--ef-chroma) left top / 100% 3px no-repeat,
+    linear-gradient(to right, var(--ef-grid) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(to bottom, var(--ef-grid) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(180deg, rgba(10, 10, 26, .16) 0%, rgba(10, 10, 26, .34) 45%, rgba(10, 10, 26, .82) 100%);
+  backdrop-filter: none;
+  box-shadow: none;
+}
+$R .rlc-modes h2 {
+  font-size: 30px;
+  letter-spacing: -.02em;
+  line-height: 1;
+  text-shadow: 0 2px 14px rgba(10, 10, 26, .85);
+}
+$R .rlc-modes h2::before {
+  content: "OPERATION SELECT  //  MODE";
+  display: block;
+  margin-bottom: 10px;
+  padding-left: 16px;
+  color: var(--ef-fg-muted);
+  font: 700 10px/12px var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .22em;
+  white-space: pre;
+  background: linear-gradient(var(--ef-signal), var(--ef-signal)) left 2px / 8px 8px no-repeat;
+}
+
+$R .rlc-mode-cards { counter-reset: ef-mode; gap: 14px; }
+$R .rlc-modes .rlc-mode-card {
+  counter-increment: ef-mode;
+  border-radius: 0;
+  border: 1px solid var(--ef-border);
+  background: var(--ef-crop-mark), linear-gradient(170deg, rgba(19, 33, 59, .5), rgba(10, 10, 26, .68));
+  transition: border-color var(--ef-sweep), background-color var(--ef-sweep), transform var(--ef-sweep);
+}
+$R .rlc-modes .rlc-mode-card:hover {
+  border-color: var(--ef-border-strong);
+  background: var(--ef-crop-mark), linear-gradient(170deg, rgba(39, 55, 88, .66), rgba(10, 10, 26, .74));
+}
+$R .rlc-modes .rlc-mode-card::before {
+  background: var(--ef-hatch-signal), linear-gradient(0deg, rgba(184, 41, 106, .22), transparent 70%);
+}
+$R .rlc-modes .rlc-mode-card::after {
+  content: counter(ef-mode, decimal-leading-zero);
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  color: var(--ef-fg-subtle);
+  font: 700 11px var(--ef-wide);
+  font-stretch: 112%;
+  letter-spacing: .12em;
+}
+$R .rlc-modes .rlc-mode-card[aria-pressed=true]::after { color: var(--ef-accent-text); }
+$R .rlc-mode-name { letter-spacing: -.015em; }
+$R .rlc-mode-size {
+  font-family: var(--ef-wide);
+  font-stretch: 112%;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: .16em;
+  color: var(--ef-fg-muted);
+}
+$R .rlc-mode-card .rlc-emblem { color: var(--ef-fg-muted); }
+$R .rlc-mode-card[aria-pressed=true] .rlc-emblem { color: var(--ef-accent); }
+
+$R .rlc-mode-hl {
+  border: 1px solid var(--ef-accent);
+  border-radius: 0;
+  background: var(--ef-crop-accent);
+  top: -5px;
+  bottom: -5px;
+}
+$R .rlc-mode-hl::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: 14px;
+  height: 8px;
+  transform: translateX(-50%);
+  background: var(--ef-accent);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+$R .rlc-queue-cat {
+  color: var(--ef-fg-muted);
+  font: 700 10px var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+$R .rlc-queue-chip {
+  border-radius: 0;
+  border: 1px solid var(--ef-border-strong);
+  background: rgba(10, 10, 26, .66);
+  color: var(--ef-fg);
+  font-weight: 600;
+  transition: border-color var(--ef-sweep), background-color var(--ef-sweep);
+}
+$R .rlc-queue-chip:hover { border-color: var(--ef-accent); background: var(--ef-surface-1); }
+$R .rlc-queue-chip[aria-pressed=true] {
+  border-color: transparent;
+  background: var(--ef-hatch-dark), var(--ef-signal);
+  color: var(--ef-fg);
+}
+$R .rlc-queue-chip:focus-visible, $R .rlc-mode-card:focus-visible { outline: 1px solid var(--ef-accent); outline-offset: 3px; }
+
+$R .rlc-modes-actions {
+  padding-top: 16px;
+  border-top: 1px solid var(--ef-border);
+}
+$R .rlc-modes-summary { color: var(--ef-fg); font-size: 14px; text-shadow: 0 1px 8px rgba(10, 10, 26, .9); }
+$R .rlc-queue-cat { text-shadow: 0 1px 8px rgba(10, 10, 26, .9); }
+

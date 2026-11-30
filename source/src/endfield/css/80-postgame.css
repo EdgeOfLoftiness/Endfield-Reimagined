@@ -1,0 +1,201 @@
+
+$R .rlc-postgame[data-result=win]  { --rlc-pg-tone: var(--ef-gold); }
+$R .rlc-postgame[data-result=loss] { --rlc-pg-tone: #e2556b; }
+$R .rlc-postgame {
+  --ef-pg-blue: var(--rlc-color-teamBlueLine, #6f9cc4);
+  --ef-pg-red:  var(--rlc-color-teamRedLine, #e0709a);
+}
+
+$R .rlc-postgame::before {
+  width: 12px;
+  background:
+    linear-gradient(var(--rlc-pg-tone), var(--rlc-pg-tone)) left top / 3px 100% no-repeat,
+    repeating-linear-gradient(180deg, var(--ef-tick) 0 1px, transparent 1px 24px) 6px 0 / 6px 100% no-repeat,
+    repeating-linear-gradient(180deg, var(--ef-tick) 0 1px, transparent 1px 6px) 6px 0 / 3px 100% no-repeat;
+}
+$R .rlc-pg-bg::after {
+  background:
+    linear-gradient(to right, var(--ef-grid) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(to bottom, var(--ef-grid) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, rgba(10, 10, 26, .9) 0%, rgba(10, 10, 26, .5) 48%, rgba(10, 10, 26, .2) 80%),
+    linear-gradient(0deg, rgba(10, 10, 26, .92) 0%, transparent 52%);
+}
+
+$R .rlc-pg-scroll { display: flex; flex-direction: column; }
+$R .rlc-pg-scroll > * { flex-shrink: 0; }
+$R .rlc-pg-head { order: 0; position: relative; min-height: 46vh; }
+$R .rlc-pg-scroll > .ef-pg-report { order: 1; margin-bottom: 26px; }
+$R .rlc-pg-detail { order: 2; }
+
+$R .rlc-pg-head::before {
+  content: "DEBRIEF";
+  position: absolute;
+  z-index: -1;
+  right: 340px;
+  top: -6vh;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(239, 225, 214, .07);
+  font: 900 150px/1 var(--ef-wide);
+  font-stretch: 125%;
+  letter-spacing: -.02em;
+  pointer-events: none;
+}
+
+$R .rlc-pg-result {
+  font-family: var(--ef-wide);
+  font-stretch: 116%;
+  font-weight: 800;
+  letter-spacing: -.01em;
+  font-size: clamp(64px, 9vw, 132px);
+  line-height: .9;
+  margin: 0 0 -4px -3px;
+  text-shadow: 0 6px 32px rgba(10, 10, 26, .7);
+}
+$R .rlc-pg-result::before {
+  content: "OPERATION REPORT";
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px 3px;
+  color: var(--rlc-pg-tone);
+  font: 700 11px var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .32em;
+  text-shadow: none;
+}
+$R .rlc-postgame[data-result=win]  .rlc-pg-result::before { content: "■  OPERATION COMPLETE"; }
+$R .rlc-postgame[data-result=loss] .rlc-pg-result::before { content: "■  OPERATION FAILED"; }
+$R .rlc-pg-result::after {
+  width: min(100%, 560px);
+  height: 11px;
+  margin-top: 14px;
+  margin-left: 3px;
+  border-radius: 0;
+  background:
+    linear-gradient(var(--rlc-pg-tone), var(--rlc-pg-tone)) left top / 128px 4px no-repeat,
+    var(--ef-ruler);
+}
+
+$R .rlc-pg-portrait {
+  border-radius: 0;
+  border: 1px solid var(--rlc-pg-tone);
+  box-shadow: 0 0 0 3px rgba(10, 10, 26, .85), 0 0 0 4px var(--ef-border-strong);
+  width: 54px;
+  height: 54px;
+}
+$R .rlc-pg-who b { font-size: 24px; font-weight: 800; letter-spacing: .01em; }
+$R .rlc-pg-who span {
+  color: var(--ef-fg-muted);
+  font: 700 10px var(--ef-wide);
+  font-stretch: 112%;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+$R .rlc-pg-who span + span::before { content: "//"; margin-right: 12px; color: var(--ef-fg-subtle); }
+
+$R .rlc-pg-numbers div {
+  border-right: 0;
+  border-left: 2px solid var(--ef-border-strong);
+  margin-right: 22px;
+  padding: 0 0 0 12px;
+  min-width: 104px;
+}
+$R .rlc-pg-numbers div:first-child { border-left-color: var(--rlc-pg-tone); }
+$R .rlc-pg-numbers dt {
+  color: var(--ef-fg-subtle);
+  font: 700 9px var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+$R .rlc-pg-numbers dd { font: 800 28px/1.15 var(--ef-wide); font-stretch: 108%; letter-spacing: .01em; }
+$R .rlc-pg-numbers small {
+  align-self: flex-start;
+  margin-top: 3px;
+  padding: 1px 6px;
+  border: 1px solid var(--ef-border-strong);
+  color: var(--ef-fg-muted);
+  font: 800 9px var(--ef-wide);
+  font-stretch: 112%;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+$R .rlc-pg-numbers small[data-place="1"] { border-color: var(--ef-gold); background: var(--ef-gold); color: var(--ef-ink); }
+
+$R .rlc-pg-marks { gap: 8px; }
+$R .rlc-pg-marks li {
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border: 1px solid var(--ef-border);
+  background: rgba(10, 10, 26, .62);
+}
+$R .rlc-pg-marks li[data-me=true] { border-color: var(--ef-gold); box-shadow: inset 2px 0 0 var(--ef-gold); }
+$R .rlc-pg-marks small {
+  opacity: 1;
+  color: var(--ef-fg-subtle);
+  font: 700 8.5px var(--ef-wide);
+  font-stretch: 112%;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+$R .rlc-pg-marks li[data-me=true] small { color: var(--ef-gold); }
+$R .rlc-pg-marks .rlc-md-mini { border-radius: 0; box-shadow: 0 0 0 1px var(--ef-pg-blue); }
+$R .rlc-pg-marks li[data-team="200"] .rlc-md-mini { box-shadow: 0 0 0 1px var(--ef-pg-red); }
+
+$R .rlc-pg-progress {
+  position: relative;
+  border-radius: 0;
+  border: 1px solid var(--ef-border);
+  background: var(--ef-crop-mark), linear-gradient(rgba(10, 10, 26, .86), rgba(10, 10, 26, .86));
+  backdrop-filter: none;
+  gap: 16px;
+  padding: 18px 20px 16px;
+}
+$R .rlc-pg-progress::before {
+  content: "PROGRESS";
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  padding: 3px 10px 3px 8px;
+  background: var(--ef-hatch-dark), var(--ef-signal);
+  color: var(--ef-fg);
+  font: 800 8.5px var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .24em;
+}
+$R .rlc-pg-progress > li:first-child { margin-top: 10px; }
+$R .rlc-pg-progress small {
+  color: var(--ef-fg-subtle);
+  font: 700 9px var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+$R .rlc-pg-progress b { font-weight: 800; text-transform: capitalize; }
+$R .rlc-pg-delta { font: 800 13px var(--ef-wide); font-stretch: 108%; letter-spacing: .04em; }
+$R .rlc-pg-meter {
+  height: 5px;
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, rgba(239, 225, 214, .16) 0 1px, transparent 1px 10%), rgba(239, 225, 214, .08);
+}
+$R .rlc-pg-meter i { border-radius: 0; }
+$R .rlc-pg-progress em { font: 700 9px var(--ef-wide); font-stretch: 112%; letter-spacing: .16em; text-transform: uppercase; }
+$R .rlc-pg-honors .rlc-md-mini { border-radius: 0; }
+
+$R .rlc-pg-detail {
+  position: relative;
+  border-radius: 0;
+  border: 1px solid var(--ef-border);
+  background: var(--ef-crop-mark), linear-gradient(rgba(10, 10, 26, .88), rgba(10, 10, 26, .88));
+  backdrop-filter: none;
+}
+$R .rlc-pg-detail::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  width: 64px;
+  height: 3px;
+  background: var(--ef-chroma);
+}
+$R .rlc-pg-board .rlc-md-board tr[data-me=true] td:first-child { box-shadow: inset 3px 0 0 var(--rlc-pg-tone); }

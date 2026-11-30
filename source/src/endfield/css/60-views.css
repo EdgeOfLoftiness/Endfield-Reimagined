@@ -1,0 +1,110 @@
+
+$R .rlc-cv-side, $R .rlc-lt-rail, $R .rlc-lt-stage, $R .rlc-lt-tray, $R .rlc-lt-note, $R .rlc-lt-wallet,
+$R .rlc-ev-missions, $R .rlc-ev-stats > div, $R .rlc-clash-hero, $R .rlc-st-tile, $R .rlc-st-panels .rlc-st-card,
+$R .rlc-profile[data-tab] > .rlc-pf-sheet, $R .rlc-pf-menu, $R .rlc-chat-dock, $R .rlc-ctx {
+  backdrop-filter: none;
+}
+$R .rlc-lt-rail, $R .rlc-lt-stage, $R .rlc-lt-tray, $R .rlc-lt-note, $R .rlc-lt-wallet,
+$R .rlc-ev-missions, $R .rlc-ev-stats > div, $R .rlc-clash-hero, $R .rlc-st-tile, $R .rlc-st-panels .rlc-st-card {
+  border-radius: 0;
+  border-color: var(--ef-border);
+  background: var(--ef-crop-mark), linear-gradient(180deg, rgba(11, 20, 38, .9), rgba(10, 10, 26, .92));
+}
+$R .rlc-cv-side {
+  border-right-color: var(--ef-border-strong);
+  background: linear-gradient(180deg, rgba(11, 20, 38, .94), rgba(10, 10, 26, .95));
+}
+$R .rlc-profile[data-tab] > .rlc-pf-sheet {
+  border-radius: 0;
+  background: linear-gradient(180deg, rgba(11, 20, 38, .9), rgba(10, 10, 26, .93));
+}
+$R .rlc-st-tile:hover { border-color: var(--ef-accent); }
+$R .rlc-st-tile-name { letter-spacing: -.01em; }
+
+$R .rlc-tabs-text { gap: 26px; }
+$R .rlc-tabs-text button {
+  position: relative;
+  font-size: 11px;
+  letter-spacing: .18em;
+  padding-bottom: 7px;
+  transition: color var(--ef-sweep), border-color var(--ef-sweep);
+}
+$R .rlc-tabs-text button:hover { color: var(--ef-fg); border-bottom-color: var(--ef-border-strong); }
+$R .rlc-tabs-text button[aria-current=page] { color: var(--ef-fg); border-bottom-color: var(--ef-signal); }
+$R .rlc-tabs-text button[aria-current=page]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 8px;
+  height: 5px;
+  transform: translateX(-50%);
+  background: var(--ef-signal);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+$R .rlc-sheet-tabs button[aria-selected=true] { border-bottom-color: var(--ef-signal); }
+
+$R .rlc-cv-nav button { border-radius: 0; }
+$R .rlc-cv-mark {
+  border-radius: 0;
+  border: 0;
+  background: linear-gradient(var(--ef-signal), var(--ef-signal)) left top / 3px 100% no-repeat, var(--ef-signal-soft);
+}
+$R .rlc-cv-stats div { border-radius: 0; border-color: var(--ef-border); background: var(--ef-crop-mark); }
+$R .rlc-cv-stats b { font-family: var(--ef-wide); font-stretch: 112%; font-weight: 800; letter-spacing: .02em; }
+$R .rlc-cv-hero::after { background: linear-gradient(180deg, rgba(11, 20, 38, .1), rgba(10, 10, 26, .95)); }
+
+$R .rlc-pf-menu { border-radius: 0; }
+$R .rlc-pf-menu-pill { border-radius: 0; background: var(--ef-hatch-dark), var(--ef-signal); }
+$R .rlc-pf-menu button { border-radius: 0; }
+$R .rlc-pf-menu button[data-pill=true] { color: var(--ef-fg); }
+
+$R .rlc-lt-tabs button, $R .rlc-lt-subtabs button, $R .rlc-lt-rail button, $R .rlc-lt-kinds button { border-radius: 0; }
+$R .rlc-lt-tabs button[aria-pressed=true], $R .rlc-lt-subtabs button[aria-pressed=true], $R .rlc-lt-rail button[aria-pressed=true] {
+  background: var(--ef-hatch-dark), var(--ef-signal);
+  color: var(--ef-fg);
+}
+$R .rlc-lt-tile { border-radius: 0; }
+$R .rlc-lt-tile[aria-pressed=true] {
+  border-color: var(--ef-gold);
+  box-shadow: 0 0 0 1px var(--ef-gold);
+}
+
+$R .rlc-ev-claimbar, $R .rlc-ev-state, $R .rlc-ev-lvl i, $R .rlc-ev-rw, $R .rlc-ev-tag, $R .rlc-ev-option, $R .rlc-ev-page, $R .rlc-ev-xp, $R .rlc-ev-mission { border-radius: 0; }
+$R .rlc-ev-lvl[data-current=true] i { background: var(--ef-signal); color: var(--ef-fg); }
+$R .rlc-ev-xp i { background: var(--ef-accent); }
+$R .rlc-ev-rw[aria-pressed=true] { outline: 1px solid var(--ef-accent); outline-offset: 2px; }
+$R .rlc-ev-bg::after {
+  background: linear-gradient(90deg, rgba(10, 10, 26, .9), rgba(10, 10, 26, .2) 70%), linear-gradient(0deg, rgba(10, 10, 26, .92), transparent 55%);
+}
+$R .rlc-ev-check { border-radius: 0; }
+
+$R .rlc-sto-top .rlc-wallet { border-radius: 0; background: rgba(11, 20, 38, .94); backdrop-filter: none; }
+$R .rlc-sto-hero { border-radius: 0; }
+$R .rlc-sto-hero::before {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  z-index: 2;
+  pointer-events: none;
+  background: var(--ef-crop-mark);
+}
+$R .rlc-sto-tile, $R .rlc-sto-offer { border-radius: 0; }
+$R .rlc-sto-tile:hover, $R .rlc-sto-offer:hover { border-color: var(--ef-accent); }
+
+$R .rlc-st-seg { border-radius: 0; }
+$R .rlc-st-switch { border-radius: 0; background: var(--ef-border-strong); }
+$R .rlc-st-switch::after { border-radius: 0; background: var(--ef-fg); }
+$R .rlc-st-switch:checked { background: var(--ef-hatch-dark), var(--ef-signal); }
+$R .rlc-st-switch:checked::after { background: var(--ef-fg); }
+
+$R .rlc-chat-dock {
+  border-radius: 0;
+  border-color: var(--ef-border-strong);
+  background: var(--ef-chroma) left top / 96px 3px no-repeat, linear-gradient(180deg, rgba(11, 20, 38, .96), rgba(10, 10, 26, .97));
+}
+$R .rlc-ctx { border-radius: 0; border-color: var(--ef-border-strong); background: rgba(10, 10, 26, .7); }
+$R .rlc-col-menu { border-radius: 0; border-color: var(--ef-border-strong); background: rgba(10, 10, 26, .8); }
+$R .rlc-col-menu:hover { border-color: var(--ef-accent); }
+
+$R .rlc-screen h2 { letter-spacing: -.02em; }

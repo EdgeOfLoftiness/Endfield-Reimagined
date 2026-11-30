@@ -1,0 +1,177 @@
+import { expect, test, vi } from 'vitest';
+import type { LcuSocket } from './socket';
+import { createListStore, createStore } from './store';
+
+function fakeSocket() {
+  const listeners = new Map<string, (eventType: string, data: unknown) => void>();
+  let reconnect: () => void = () => {};
+  const socket: LcuSocket = {
+    subscribe: (uri, fn) => { listeners.set(uri, fn); return () => listeners.delete(uri); },
+    subscribePrefix: () => () => {},
+    onReconnect: (fn) => { reconnect = fn; return () => {}; },
+    close: () => {},
+  };
+  return { socket, emit: (uri: string, eventType: string, data: unknown) => listeners.get(uri)?.(eventType, data), reconnect: () => reconnect() };
+}
+
+const res = (status: number, body?: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status });
+const settle = () => new Promise((r) => setTimeout(r, 0));
+
+test('starts as loading and becomes ready with the initial GET', async () => {
+  const { socket } = fakeSocket();
+  const store = createStore<string>('/phase', socket, async () => res(200, 'None'));
+  expect(store.value).toEqual({ status: 'loading', data: null });
+  await settle();
+  expect(store.value).toEqual({ status: 'ready', data: 'None' });
+});
+
+test('404 on the initial GET is a valid state, with no data', async () => {
+  const { socket } = fakeSocket();
+  const store = createStore('/lobby', socket, async () => res(404, { message: 'x' }));
+  await settle();
+  expect(store.value).toEqual({ status: 'ready', data: null });
+});
+
+test('a server error, a network failure and an invalid body leave the store unavailable', async () => {
+  const { socket } = fakeSocket();
+  const a = createStore('/a', socket, async () => res(500));
+  const b = createStore('/b', socket, async () => { throw new Error('network'); });
+  const c = createStore('/c', socket, async () => new Response('not json', { status: 200 }));
+  await settle();
+  for (const s of [a, b, c]) expect(s.value).toEqual({ status: 'unavailable', data: null });
+});
+
+test('updates on events and resets on Delete', async () => {
+  const { socket, emit } = fakeSocket();
+  const store = createStore<string>('/phase', socket, async () => res(200, 'None'));
+  await settle();
+  emit('/phase', 'Update', 'Lobby');
+  expect(store.value).toEqual({ status: 'ready', data: 'Lobby' });
+  emit('/phase', 'Delete', null);
+  expect(store.value).toEqual({ status: 'ready', data: null });
+});
+
+test('repeats the GET when the socket reconnects', async () => {
+  const { socket, reconnect } = fakeSocket();
+  const get = vi.fn().mockResolvedValueOnce(res(200, 'None')).mockResolvedValueOnce(res(200, 'ChampSelect'));
+  const store = createStore<string>('/phase', socket, get);
+  await settle();
+  reconnect();
+  await settle();
+  expect(get).toHaveBeenCalledTimes(2);
+  expect(store.value).toEqual({ status: 'ready', data: 'ChampSelect' });
+});
+
+test('an event that arrives before the GET is not overwritten by the response', async () => {
+  const { socket, emit } = fakeSocket();
+  let resolve: (value: Response) => void;
+  const get = new Promise<Response>((r) => { resolve = r; });
+  const store = createStore<string>('/phase', socket, async () => get);
+  expect(store.value).toEqual({ status: 'loading', data: null });
+  emit('/phase', 'Update', 'ChampSelect');
+  expect(store.value).toEqual({ status: 'ready', data: 'ChampSelect' });
+  resolve!(res(200, 'None'));
+  await settle();
+  expect(store.value).toEqual({ status: 'ready', data: 'ChampSelect' });
+});
+
+test('a GET that fails after an event does not overwrite the event\'s data', async () => {
+  const { socket, emit } = fakeSocket();
+  let resolve: (value: Response) => void;
+  const get = new Promise<Response>((r) => { resolve = r; });
+  const store = createStore<string>('/phase', socket, async () => get);
+  emit('/phase', 'Update', 'ChampSelect');
+  resolve!(res(500));
+  await settle();
+  expect(store.value).toEqual({ status: 'ready', data: 'ChampSelect' });
+});
+
+test('204 No Content is a valid state with no data', async () => {
+  const { socket } = fakeSocket();
+  const store = createStore<string>('/phase', socket, async () => new Response(null, { status: 204 }));
+  await settle();
+  expect(store.value).toEqual({ status: 'ready', data: null });
+});
+
+test('an event during the body read is not overwritten', async () => {
+  const { socket, emit } = fakeSocket();
+  let resolveBody: (value: string) => void;
+  const bodyPromise = new Promise<string>((r) => { resolveBody = r; });
+  const get = async () => ({ ok: true, status: 200, text: () => bodyPromise } as unknown as Response);
+  const store = createStore<string>('/phase', socket, get);
+  await settle();
+  emit('/phase', 'Update', 'ChampSelect');
+  resolveBody!(JSON.stringify('None'));
+  await settle();
+  expect(store.value).toEqual({ status: 'ready', data: 'ChampSelect' });
+});
+
+test('an error reading the body after an event keeps the event\'s data', async () => {
+  const { socket, emit } = fakeSocket();
+  let rejectBody: (error: Error) => void;
+  const bodyPromise = new Promise<string>((_, r) => { rejectBody = r; });
+  const get = async () => ({ ok: true, status: 200, text: () => bodyPromise } as unknown as Response);
+  const store = createStore<string>('/phase', socket, get);
+  await settle();
+  emit('/phase', 'Update', 'ChampSelect');
+  rejectBody!(new Error('read error'));
+  await settle();
+  expect(store.value).toEqual({ status: 'ready', data: 'ChampSelect' });
+});
+
+test('the exposed refresh repeats the GET and updates the state', async () => {
+  const { socket } = fakeSocket();
+  const get = vi.fn().mockResolvedValueOnce(res(200, [1])).mockResolvedValueOnce(res(200, [1, 2]));
+  const store = createStore<number[]>('/games', socket, get);
+  await settle();
+  await store.refresh();
+  expect(store.value).toEqual({ status: 'ready', data: [1, 2] });
+});
+
+test('per-item list: a friend who changes status on their own URI updates the list; Delete removes; a sub-resource changes nothing', async () => {
+  let prefixFn: (uri: string, eventType: string, data: unknown) => void = () => {};
+  const socket: LcuSocket = { subscribe: () => () => {}, subscribePrefix: (_p, fn) => ((prefixFn = fn), () => {}), onReconnect: () => () => {}, close: () => {} };
+  const store = createListStore<{ id: string; availability: string }>('/lol-chat/v1/friends', socket, async () => res(200, [{ id: 'a@x', availability: 'dnd' }, { id: 'b@x', availability: 'chat' }]));
+  await settle();
+  prefixFn('/lol-chat/v1/friends/a@x', 'Update', { id: 'a@x', availability: 'chat' });
+  expect(store.value.data!.map((f) => f.availability)).toEqual(['chat', 'chat']);
+  prefixFn('/lol-chat/v1/friends/c%40x', 'Create', { id: 'c@x', availability: 'away' });
+  expect(store.value.data!.map((f) => f.id)).toEqual(['a@x', 'b@x', 'c@x']);
+  prefixFn('/lol-chat/v1/friends/b@x/notes', 'Update', { id: 'zzz', availability: 'x' });
+  prefixFn('/lol-chat/v1/friends/b@x', 'Delete', null);
+  expect(store.value.data!.map((f) => f.id)).toEqual(['a@x', 'c@x']);
+});
+
+test('per-item list: a sibling URI that is not an item (conversations/active) does not enter the list', async () => {
+  let prefixFn: (uri: string, eventType: string, data: unknown) => void = () => {};
+  const socket: LcuSocket = { subscribe: () => () => {}, subscribePrefix: (_p, fn) => ((prefixFn = fn), () => {}), onReconnect: () => () => {}, close: () => {} };
+  const store = createListStore<{ id: string }>('/lol-chat/v1/conversations', socket, async () => res(200, [{ id: 'a@x' }]));
+  await settle();
+  prefixFn('/lol-chat/v1/conversations/active', 'Update', { id: 'a@x' });
+  prefixFn('/lol-chat/v1/conversations/active', 'Delete', null);
+  expect(store.value.data).toEqual([{ id: 'a@x' }]);
+});
+
+test('a failing GET (client starting up) retries until it works; an event in between cancels the attempt', async () => {
+  const { socket, emit } = fakeSocket();
+  const waits: Array<() => void> = [];
+  let n = 0;
+  const store = createStore<string>('/lol-gameflow/v1/gameflow-phase', socket, async () => (++n < 3 ? res(503, { message: 'starting' }) : res(200, 'EndOfGame')), (fn) => void waits.push(fn));
+  await settle();
+  expect(store.value.status).toBe('unavailable');
+  waits.shift()!();
+  await settle();
+  expect(store.value.status).toBe('unavailable');
+  waits.shift()!();
+  await settle();
+  expect(store.value).toEqual({ status: 'ready', data: 'EndOfGame' });
+  expect(waits).toHaveLength(0);
+  const other = createStore<string>('/x', socket, async () => res(500), (fn) => void waits.push(fn));
+  await settle();
+  emit('/x', 'Update', 'ok');
+  const calls = n;
+  waits.shift()!();
+  await settle();
+  expect(other.value).toEqual({ status: 'ready', data: 'ok' });
+  expect(n).toBe(calls);
+});

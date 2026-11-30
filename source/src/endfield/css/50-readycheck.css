@@ -1,0 +1,152 @@
+
+$R .rlc-readycheck h2 {
+  font-family: var(--ef-wide);
+  font-stretch: 118%;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+$R .rlc-rcheck-queue {
+  font-family: var(--ef-wide);
+  font-stretch: 112%;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+  color: var(--ef-fg-muted);
+}
+$R .rlc-rcheck-bar { border-radius: 0; background: var(--ef-border-strong); }
+$R .rlc-rcheck-bar i { background: var(--ef-accent); }
+$R .rlc-ring-count { font-family: var(--ef-wide); font-stretch: 112%; font-weight: 800; }
+$R .rlc-rcheck-plate, $R .rlc-rcheck-band { backdrop-filter: none; }
+$R .rlc-readycheck[data-style=card] .rlc-rcheck-body { border-radius: 0; backdrop-filter: none; }
+$R .rlc-readycheck[data-response=Accepted] .rlc-rcheck-bar i { background: var(--rlc-color-online); }
+
+$R .rlc-readycheck[data-style=iris] .rlc-rcheck-fx {
+  backdrop-filter: none;
+  background:
+    repeating-radial-gradient(circle at 50% 46%, transparent 0 30px, rgba(111, 156, 196, .09) 30px 31px),
+    linear-gradient(to right, var(--ef-grid) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(to bottom, var(--ef-grid) 1px, transparent 1px) 0 0 / 48px 48px,
+    radial-gradient(circle at 50% 46%, rgba(27, 43, 72, .94), rgba(10, 10, 26, .985) 62%);
+}
+$R .rlc-readycheck[data-style=iris] .rlc-rcheck-fx::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 600px;
+  height: 600px;
+  margin: -300px 0 0 -300px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(224, 112, 154, .2), rgba(224, 112, 154, 0) 70deg, transparent 360deg);
+  -webkit-mask: radial-gradient(circle, #000 0 69%, transparent 70%);
+  animation: ef-rc-spin 3.2s linear infinite;
+}
+$R .rlc-readycheck[data-style=iris] .rlc-rcheck-fx::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 470px;
+  height: 470px;
+  margin: -235px 0 0 -235px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(239, 225, 214, .5) 0 .7deg, transparent .7deg 6deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 93%, #000 93.5% 97%, transparent 97.5%);
+  opacity: .8;
+  animation: ef-rc-spin 40s linear infinite reverse;
+}
+
+$R .rlc-readycheck[data-style=iris] .rlc-rcheck-body .rlc-emblem { display: none; }
+$R .rlc-readycheck[data-style=iris] .rlc-rcheck-emblem {
+  width: 250px;
+  height: 244px;
+  background: url('img/endfield-logo.png') center top / 250px 250px no-repeat;
+}
+
+$R .rlc-readycheck[data-style=iris] .rlc-rcheck-body { gap: 16px; }
+$R .rlc-readycheck[data-style=iris] .rlc-rcheck-emblem { margin-bottom: 6px; }
+$R .rlc-readycheck[data-style=iris] h2 { font-size: 40px; line-height: 1; text-shadow: 0 2px 20px rgba(10, 10, 26, .9); }
+$R .rlc-readycheck[data-style=iris] h2::before {
+  content: "SIGNAL ACQUIRED";
+  display: block;
+  margin-bottom: 12px;
+  color: var(--ef-accent-text);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .4em;
+  text-shadow: none;
+}
+$R .rlc-readycheck[data-style=iris] .rlc-rcheck-queue {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+$R .rlc-readycheck[data-style=iris] .rlc-rcheck-queue::before,
+$R .rlc-readycheck[data-style=iris] .rlc-rcheck-queue::after {
+  content: "";
+  width: 40px;
+  height: 1px;
+  background: var(--ef-border-strong);
+}
+
+$R .rlc-readycheck[data-style=iris]::before,
+$R .rlc-readycheck[data-style=iris]::after {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 28px;
+  color: var(--ef-fg-muted);
+  font: 700 10px var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .3em;
+  white-space: pre;
+  pointer-events: none;
+  background: var(--ef-hatch-light), rgba(10, 10, 26, .82);
+}
+$R .rlc-readycheck[data-style=iris]::before {
+  content: "SIGNAL ACQUIRED  //  MATCHMAKING";
+  top: 0;
+  border-bottom: 1px solid var(--ef-border-strong);
+  box-shadow: inset 0 -2px 0 rgba(184, 41, 106, .0);
+}
+$R .rlc-readycheck[data-style=iris]::after {
+  content: "TALOS-II  //  0118  //  ENDFIELD INDUSTRIES";
+  bottom: 0;
+  justify-content: flex-end;
+  border-top: 1px solid var(--ef-border-strong);
+}
+
+$R .rlc-readycheck[data-style=iris] .rlc-button[data-variant=primary] { padding: 16px 64px 16px 30px; font-size: 18px; }
+$R .rlc-readycheck[data-style=iris] .rlc-button[data-variant=primary]::before {
+  border-radius: 0;
+  inset: auto 0 -10px 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--ef-accent) calc(var(--rlc-rc-left, 1) * 100%), var(--ef-border-strong) 0);
+  transition: background 1s linear;
+}
+$R .rlc-readycheck[data-style=iris] .rlc-readycheck-actions { align-items: center; gap: 14px; margin-top: 14px; }
+$R .rlc-rcheck-in { opacity: .75; }
+$R .rlc-readycheck[data-response=Accepted] h2::before { content: "SIGNAL LOCKED"; color: var(--rlc-color-online); }
+$R .rlc-readycheck[data-response=Declined] h2::before { content: "SIGNAL LOST"; color: var(--rlc-color-danger); }
+
+$R .rlc-readycheck[data-anim][data-style=iris]::before { animation: ef-rc-plate-t .55s cubic-bezier(.2, .8, .2, 1) both; }
+$R .rlc-readycheck[data-anim][data-style=iris]::after { animation: ef-rc-plate-b .55s cubic-bezier(.2, .8, .2, 1) both; }
+$R .rlc-readycheck[data-anim][data-style=iris] h2 { animation: ef-rc-track .9s cubic-bezier(.2, .8, .2, 1) .35s both; }
+
+@keyframes ef-rc-spin { to { transform: rotate(360deg); } }
+@keyframes ef-rc-step {
+  0%, 26%   { transform: rotate(0deg); }
+  33%, 59%  { transform: rotate(120deg); }
+  66%, 92%  { transform: rotate(240deg); }
+  100%      { transform: rotate(360deg); }
+}
+@keyframes ef-rc-plate-t { from { transform: translateY(-100%); } }
+@keyframes ef-rc-plate-b { from { transform: translateY(100%); } }
+@keyframes ef-rc-track { from { opacity: 0; letter-spacing: .5em; } }
