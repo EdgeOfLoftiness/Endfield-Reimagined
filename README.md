@@ -4,7 +4,7 @@ By **Hins**. An Endfield · Nocturno interface for the League of Legends client,
 [Pengu Loader](https://github.com/PenguLoader/PenguLoader) plugin. It is built on
 [ReimaginedLC](https://github.com/kyso1/ReimaginedLC) 0.2.37 by **Gian (kyso1)**, under the MIT license.
 
-![Post-game screen](screenshots/postgame-victory.webp)
+![Endfield Reimagined](screenshots/showcase.gif)
 
 ## What's in this folder
 
