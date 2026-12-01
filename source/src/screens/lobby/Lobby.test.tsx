@@ -366,3 +366,11 @@ test('invite again: only for those who can invite', async () => {
   await settle();
   expect(root.querySelector('.rlc-inv-again')).toBeNull();
 });
+
+test('your card has the banner button and your banner; the other cards do not', () => {
+  mount(withSignals({}));
+  const cols = root.querySelectorAll<HTMLElement>('.rlc-col');
+  expect(cols[0]!.dataset.efBanner).toBe('ef-xaihi');
+  expect(cols[0]!.querySelector('.ef-bn-button')).not.toBeNull();
+  expect(cols[1]!.querySelector('.ef-bn-button')).toBeNull();
+});

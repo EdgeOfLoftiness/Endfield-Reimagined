@@ -1,5 +1,5 @@
 import { t as __esmMin } from "./rolldown-runtime.js";
-import { a as init_signals_core_module, c as A, d as T, l as F, m as init_hooks, n as u, p as d, r as init_signals_module, s as y, t as init_jsxRuntime, x, y as init_preact } from "./vendor.js";
+import { a as init_signals_core_module, c as A, d as T, l as F, m as init_hooks, n as u, p as d, r as init_signals_module, s as y, t as init_jsxRuntime, v as W, x, y as init_preact } from "./vendor.js";
 import { G as init_storage, K as readSetting, q as writeSetting } from "./shell.js";
 import { i as init_data$1, n as getJson } from "./screens-profile.js";
 import { _ as putMedia, d as background, f as deleteMedia, m as init_background, v as setBackground } from "./theme.js";
@@ -16,6 +16,10 @@ function init_assets() {
 	})))();
 }
 
+function setOwnBanner(name) {
+	ownBanner.value = name;
+	writeSetting(OWN_BANNER_KEY, name);
+}
 function hash(text) {
 	let h = 2166136261;
 	for (const ch of text) {
@@ -24,30 +28,33 @@ function hash(text) {
 	}
 	return h >>> 0;
 }
-function assignBanners(seats, previous, names) {
+function assignBanners(seats, previous, names, own = LOCAL_BANNER) {
 	const next = new Map();
-	const taken = new Set();
+	const taken = new Set([own]);
 	for (const { key, who } of seats) {
+		if (who === "\0me") {
+			next.set(key, {
+				who,
+				banner: own
+			});
+			continue;
+		}
 		const prev = previous.get(key);
-		const banner = prev && prev.who === who ? prev.banner : void 0;
+		const banner = prev && prev.who === who && prev.banner && !taken.has(prev.banner) ? prev.banner : void 0;
 		next.set(key, {
 			who,
 			banner
 		});
 		if (banner) taken.add(banner);
 	}
+	const free = names.filter((n) => n !== own);
 	for (const { key, who } of seats) {
 		const seat = next.get(key);
-		if (seat.banner) continue;
-		if (who === "\0me") {
-			seat.banner = LOCAL_BANNER;
-			continue;
-		}
-		if (!who || !names.length) continue;
-		let i = hash(who) % names.length;
-		for (let k = 0; k < names.length && taken.has(names[i]); k++) i = (i + 1) % names.length;
-		seat.banner = names[i];
-		taken.add(names[i]);
+		if (seat.banner || !who || !free.length) continue;
+		let i = hash(who) % free.length;
+		for (let k = 0; k < free.length && taken.has(free[i]); k++) i = (i + 1) % free.length;
+		seat.banner = free[i];
+		taken.add(free[i]);
 	}
 	return next;
 }
@@ -59,7 +66,8 @@ function useBanners(seats) {
 		return () => void (live = false);
 	}, []);
 	const previous = T(new Map());
-	const next = assignBanners(seats, previous.current, names);
+	const own = names.length && !names.includes(ownBanner.value) ? LOCAL_BANNER : ownBanner.value;
+	const next = assignBanners(seats, previous.current, names, own);
 	previous.current = next;
 	const out = new Map();
 	for (const [key, { banner }] of next) if (banner) out.set(key, banner);
@@ -77,16 +85,35 @@ function useNames(puuids, resolve) {
 	}, [key]);
 	return names;
 }
-var LOCAL_BANNER, ME, pool, bannerPool;
+var LOCAL_BANNER, OWN_BANNER_KEY, ME, BANNER_ART, storedOwn, ownBanner, bannerUrl, pool, bannerPool;
 function init_banners() {
 	return (init_banners = __esmMin((() => {
+		init_signals_module();
 		init_hooks();
 		init_data$1();
 		init_assets();
 		LOCAL_BANNER = "ef-xaihi";
+		OWN_BANNER_KEY = "endfield-reimagined.banner";
 		ME = "\0me";
+		BANNER_ART = {
+			"ef-xaihi": "原野香久山",
+			"ef-argentflow": "ALZiMi",
+			"ef-camille": "起ID无能",
+			"ef-ember": "STAR影法师",
+			"ef-perlica": "STAR影法师",
+			"ef-si": "Maeka",
+			faker_1: "zizizi自闭人",
+			lny2023: "科学",
+			noxus: "MAMAKO"
+		};
+		storedOwn = () => {
+			const value = readSetting(OWN_BANNER_KEY, LOCAL_BANNER);
+			return typeof value === "string" && value ? value : LOCAL_BANNER;
+		};
+		ownBanner = y(storedOwn());
+		bannerUrl = (name) => asset(`img/banners/${name}.jpg`);
 		pool = null;
-		bannerPool = () => pool ??= getJson(asset("img/banners/lista.json")).then((l) => Array.isArray(l) ? l.filter((n) => typeof n === "string" && n !== "ef-xaihi") : []);
+		bannerPool = () => pool ??= getJson(asset("img/banners/lista.json")).then((l) => Array.isArray(l) ? l.filter((n) => typeof n === "string") : []);
 	})))();
 }
 
@@ -242,7 +269,7 @@ function LobbyTools({ canInvite, inviteLabel, onInvite }) {
 			}),
 			u("div", {
 				class: "ef-wp-panel",
-				...DIALOG,
+				...DIALOG$1,
 				"aria-label": "Lobby wallpaper",
 				hidden: !open,
 				children: [u("p", {
@@ -274,7 +301,7 @@ function LobbyTools({ canInvite, inviteLabel, onInvite }) {
 		]
 	});
 }
-var WALL_PREFIX, DIALOG;
+var WALL_PREFIX, DIALOG$1;
 function init_LobbyTools() {
 	return (init_LobbyTools = __esmMin((() => {
 		init_hooks();
@@ -283,6 +310,112 @@ function init_LobbyTools() {
 		init_walls();
 		init_jsxRuntime();
 		WALL_PREFIX = "ef-wall-";
+		DIALOG$1 = { role: "dialog" };
+	})))();
+}
+
+function BannerPicker() {
+	const [names, setNames] = d([]);
+	const [place, setPlace] = d(null);
+	const button = T(null);
+	const panel = T(null);
+	const open = place !== null;
+	A(() => {
+		let live = true;
+		bannerPool().then((l) => live && setNames(l));
+		return () => void (live = false);
+	}, []);
+	A(() => {
+		if (!open) return;
+		const onDown = (e) => {
+			const target = e.target;
+			if (!panel.current?.contains(target) && !button.current?.contains(target)) setPlace(null);
+		};
+		const onKey = (e) => {
+			if (e.key !== "Escape") return;
+			e.stopPropagation();
+			setPlace(null);
+		};
+		document.addEventListener("pointerdown", onDown, true);
+		document.addEventListener("keydown", onKey, true);
+		return () => {
+			document.removeEventListener("pointerdown", onDown, true);
+			document.removeEventListener("keydown", onKey, true);
+		};
+	}, [open]);
+	const toggle = () => {
+		if (open) return setPlace(null);
+		const r = button.current.getBoundingClientRect();
+		const right = Math.max(8, window.innerWidth - r.right);
+		setPlace(window.innerHeight - r.bottom >= 392 ? {
+			top: r.bottom + 6,
+			right
+		} : {
+			bottom: Math.max(8, window.innerHeight - r.top + 6),
+			right
+		});
+	};
+	const current = ownBanner.value;
+	const list = open ? u("div", {
+		class: "ef-bn-panel",
+		ref: panel,
+		...DIALOG,
+		"aria-label": "Your banner",
+		style: {
+			top: place.top !== void 0 ? `${place.top}px` : "auto",
+			bottom: place.bottom !== void 0 ? `${place.bottom}px` : "auto",
+			right: `${place.right}px`
+		},
+		children: [u("p", {
+			class: "ef-wp-head",
+			children: "YOUR BANNER  //  ENDFIELD"
+		}), u("div", {
+			class: "ef-bn-grid",
+			children: names.map((name, i) => u("button", {
+				type: "button",
+				class: "ef-bn-tile",
+				"data-banner": name,
+				title: BANNER_ART[name] ? `ART ${BANNER_ART[name]}` : void 0,
+				style: { backgroundImage: `url("${bannerUrl(name)}")` },
+				"aria-pressed": name === current,
+				onClick: () => {
+					setOwnBanner(name);
+					setPlace(null);
+				},
+				children: u("span", { children: two(i + 1) })
+			}, name))
+		})]
+	}) : null;
+	const root = typeof document !== "undefined" ? document.getElementById("rlc-root") : null;
+	return u(x, { children: [u("button", {
+		ref: button,
+		type: "button",
+		class: "ef-bn-button",
+		"aria-label": "Change your banner",
+		title: "Change your banner",
+		"aria-haspopup": "dialog",
+		"aria-expanded": open,
+		onClick: toggle,
+		children: u("svg", {
+			viewBox: "0 0 16 16",
+			"aria-hidden": "true",
+			children: [u("rect", {
+				x: "2.5",
+				y: "1.5",
+				width: "8",
+				height: "11"
+			}), u("path", { d: "M13.5 4.5v10h-8" })]
+		})
+	}), list && root ? W(list, root) : list] });
+}
+var DIALOG;
+function init_BannerPicker() {
+	return (init_BannerPicker = __esmMin((() => {
+		init_preact();
+		init_hooks();
+		init_format();
+		init_banners();
+		init_jsxRuntime();
 		DIALOG = { role: "dialog" };
 	})))();
 }
@@ -1146,7 +1279,7 @@ function init__30_modes() {
 var _40_lobby_default;
 function init__40_lobby() {
 	return (init__40_lobby = __esmMin((() => {
-		_40_lobby_default = "\n$R .rlc-stage {\n  counter-reset: ef-op;\n  align-items: flex-end;\n  justify-content: center;\n  gap: 12px;\n  padding: 0 32px 132px 24px;\n}\n$R .rlc-lobby[data-ef-tools]:not([data-custom=true]) .rlc-stage > .rlc-col[data-empty=true] { display: none; }\n\n$R .rlc-stage > .rlc-col {\n  counter-increment: ef-op;\n  flex: 0 1 176px;\n  height: 300px;\n  min-width: 0;\n  padding: 0 6px 10px !important;\n  justify-content: flex-end;\n  border: 1px solid var(--ef-border-strong);\n  box-shadow: 0 14px 30px rgba(10, 10, 26, .45);\n  animation-name: ef-op-in;\n  animation-duration: .6s;\n  animation-timing-function: cubic-bezier(.16, 1, .3, 1);\n  animation-fill-mode: both;\n}\n@keyframes ef-op-in {\n  from { opacity: 0; transform: translateY(28px) scale(.96); }\n}\n$R .rlc-stage > .rlc-col:not([data-empty=true]) {\n  background: var(--ef-crop-mark), var(--ef-banner, linear-gradient(170deg, #142440, #0a0a1a));\n}\n$R .rlc-stage > .rlc-col > .rlc-col-splash { display: none; }\n$R .rlc-stage > .rlc-col::after {\n  inset: 0;\n  -webkit-mask-image: none;\n  background: linear-gradient(180deg, rgba(10, 10, 26, .2) 0%, transparent 26%, rgba(10, 10, 26, .5) 52%, rgba(10, 10, 26, .94) 78%);\n}\n$R .rlc-stage > .rlc-col[data-empty=true]::after { display: none; }\n$R .rlc-stage > .rlc-col::before {\n  content: counter(ef-op, decimal-leading-zero);\n  position: absolute;\n  z-index: 2;\n  top: 10px;\n  left: 11px;\n  color: transparent;\n  -webkit-text-stroke: 1px rgba(239, 225, 214, .55);\n  font: 800 26px/1 var(--ef-wide);\n  font-stretch: 125%;\n  letter-spacing: -.02em;\n  pointer-events: none;\n}\n$R .rlc-stage > .rlc-col[data-empty=true]::before { -webkit-text-stroke-color: rgba(239, 225, 214, .22); }\n\n$R .rlc-stage > .rlc-col[data-local=true] {\n  border-color: var(--ef-signal);\n  box-shadow: inset 0 -3px 0 var(--ef-signal), 0 14px 30px rgba(10, 10, 26, .45);\n  background:\n    url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 8'%3E%3Cpath fill='%23b8296a' d='M0 0h14L7 8z'/%3E%3C/svg%3E\") 50% 0 / 14px 8px no-repeat,\n    var(--ef-crop-mark), var(--ef-banner, linear-gradient(170deg, #142440, #0a0a1a));\n}\n\n$R .rlc-stage > .rlc-col .rlc-col-info::after {\n  color: var(--ef-fg-muted);\n  font: 600 10px/1.2 'Urbanist Variable', 'Microsoft YaHei', 'Segoe UI', sans-serif;\n  letter-spacing: .08em;\n  white-space: pre;\n  max-width: 100%;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  margin-top: 1px;\n}\n\n$R .rlc-col-info { border-radius: 0; text-shadow: 0 1px 6px rgba(10, 10, 26, .9); }\n$R .rlc-stage > .rlc-col .rlc-col-info, $R .rlc-stage > .rlc-col .rlc-col-main { gap: 5px; padding: 4px 2px; width: 100%; }\n$R .rlc-col-info::before {\n  content: \"OPERATOR  //  \" counter(ef-op, decimal-leading-zero);\n  white-space: pre;\n  color: var(--ef-fg-muted);\n  font: 700 8px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .22em;\n  padding: 0 0 5px;\n  background: var(--ef-chroma) center bottom / 40px 2px no-repeat;\n}\n$R .rlc-col-name { letter-spacing: -.015em; }\n$R .rlc-stage > .rlc-col .rlc-col-name { font-size: 15px; gap: 5px; }\n$R .rlc-col-leader { color: var(--ef-gold); }\n$R .rlc-stage > .rlc-col .rlc-pos { gap: 5px; }\n$R .rlc-stage > .rlc-col .rlc-pos-slot { width: 28px; height: 28px; }\n$R .rlc-stage > .rlc-col .rlc-pos-slot .rlc-role, $R .rlc-stage > .rlc-col .rlc-pos-slot img { width: 17px; height: 17px; }\n$R .rlc-stage > .rlc-col .rlc-rank { font-size: 11px; gap: 4px; }\n$R .rlc-stage > .rlc-col .rlc-rank img { width: 16px; height: 16px; }\n$R .rlc-stage > .rlc-col .rlc-col-menu { top: 6px; right: 6px; width: 24px; height: 24px; font-size: 12px; }\n\n$R .rlc-stage > .rlc-col[data-empty=true] {\n  justify-content: center;\n  background: var(--ef-crop-mark), linear-gradient(rgba(10, 10, 26, .26), rgba(10, 10, 26, .26));\n  border-color: var(--ef-border);\n  box-shadow: none;\n}\n$R .rlc-col-invite, $R .rlc-col-empty > button {\n  border-radius: 0;\n  border: 1px solid var(--ef-border-strong);\n  background: rgba(10, 10, 26, .72);\n  color: var(--ef-fg-muted);\n  font: 700 10px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .18em;\n  text-transform: uppercase;\n  padding: 9px 12px;\n}\n$R .rlc-col-invite:hover, $R .rlc-col-empty > button:hover { border-color: var(--ef-accent); color: var(--ef-fg); }\n$R .rlc-col-wait { border-radius: 0; background: rgba(10, 10, 26, .85); }\n$R .rlc-col-wait i { border-radius: 0; }\n\n$R .rlc-lobby[data-custom=true] .rlc-stage { padding-top: 10px; padding-bottom: 6px; }\n$R .rlc-lobby[data-custom=true] .rlc-stage[data-band=blue] { align-items: flex-end; border-bottom: 0; }\n$R .rlc-lobby[data-custom=true] .rlc-stage[data-band=red] { align-items: flex-start; padding-top: 6px; padding-bottom: 132px; }\n$R .rlc-lobby[data-custom=true] .rlc-stage > .rlc-col { height: 214px; }\n$R .rlc-stage[data-band=blue] > .rlc-col { border-color: rgba(111, 156, 196, .6); }\n$R .rlc-stage[data-band=red] > .rlc-col { border-color: rgba(226, 85, 107, .55); }\n$R .rlc-stage[data-band=blue] > .rlc-col[data-empty=true] { background: var(--ef-crop-mark), linear-gradient(rgba(49, 78, 108, .26), rgba(49, 78, 108, .26)); }\n$R .rlc-stage[data-band=red] > .rlc-col[data-empty=true] { background: var(--ef-crop-mark), linear-gradient(rgba(184, 41, 106, .16), rgba(184, 41, 106, .16)); }\n\n$R .rlc-pos-slot {\n  border-radius: 0;\n  border-color: var(--ef-border-strong);\n  background: rgba(10, 10, 26, .75);\n}\n$R button.rlc-pos-slot:hover, $R button.rlc-pos-slot[aria-expanded=true] { border-color: var(--ef-accent); }\n$R .rlc-pos-picker {\n  border-radius: 0;\n  border-color: var(--ef-border-strong);\n  background: var(--ef-crop-mark), linear-gradient(rgba(11, 20, 38, .97), rgba(11, 20, 38, .97));\n  backdrop-filter: none;\n}\n$R .rlc-pos-option { border-radius: 0; }\n$R .rlc-pos-option[aria-pressed=true] { border-color: var(--ef-accent); background: var(--ef-signal-soft); }\n$R .rlc-pos-option[data-scarce=true]::after, $R .rlc-pos-slot[data-scarce=true]::after { border-radius: 0; }\n\n$R .rlc-bar {\n  position: relative;\n  border-radius: 0;\n  border: 1px solid var(--ef-border-strong);\n  background: var(--ef-ruler), var(--ef-crop-mark), linear-gradient(rgba(10, 10, 26, .6), rgba(10, 10, 26, .6));\n  backdrop-filter: none;\n  padding: 12px 14px 14px;\n}\n$R .rlc-bar::before {\n  content: \"\";\n  position: absolute;\n  top: -1px;\n  left: -1px;\n  width: 96px;\n  height: 3px;\n  background: var(--ef-chroma);\n}\n$R .rlc-bar-mode { border-radius: 0; }\n$R .rlc-bar-mode .rlc-emblem { color: var(--ef-accent); }\n$R button.rlc-bar-mode:hover { border-color: var(--ef-border-strong); background: var(--ef-surface-1); }\n$R .rlc-bar-queue { letter-spacing: -.01em; }\n$R .rlc-bar-title small, $R .rlc-bar-end small {\n  font-family: var(--ef-wide);\n  font-stretch: 112%;\n  font-weight: 700;\n  font-size: 10px;\n  letter-spacing: .16em;\n  text-transform: uppercase;\n}\n$R .rlc-bar-clock {\n  font-family: var(--ef-wide);\n  font-stretch: 112%;\n  font-weight: 800;\n  font-variant-numeric: tabular-nums;\n  letter-spacing: .04em;\n  color: var(--ef-fg);\n}\n$R .rlc-bar-error { border-radius: 0; }\n\n$R .rlc-qpill {\n  border-radius: 0;\n  border: 1px solid var(--ef-border-strong);\n  background: linear-gradient(var(--ef-signal), var(--ef-signal)) left top / 3px 100% no-repeat, rgba(11, 20, 38, .96);\n  backdrop-filter: none;\n}\n$R .rlc-qpill-open { border-radius: 0; }\n$R .rlc-qpill-open:hover { background: var(--ef-surface-1); }\n$R .rlc-qpill-clock {\n  font-family: var(--ef-wide);\n  font-stretch: 112%;\n  font-weight: 800;\n  font-variant-numeric: tabular-nums;\n}\n$R .rlc-qpill-cancel { border-radius: 0; }\n$R .rlc-qpill-cancel:hover { background: var(--ef-signal); color: var(--ef-fg); }\n\n$R .rlc-invites > * { border-radius: 0; }\n\n$R .rlc-lobby[data-ef-tools] .rlc-bar > .rlc-col-invite { display: none; }\n$R .ef-lobby-tools {\n  position: absolute;\n  z-index: 7;\n  top: 24px;\n  left: 24px;\n  display: flex;\n  gap: 8px;\n}\n$R .ef-tool {\n  height: 42px;\n  display: inline-flex;\n  align-items: center;\n  gap: 10px;\n  padding: 0 16px 0 14px;\n  border: 1px solid var(--ef-border-strong);\n  background: rgba(10, 10, 26, .74);\n  color: var(--ef-fg);\n  font: 700 11px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .18em;\n  text-transform: uppercase;\n  cursor: pointer;\n  transition: border-color var(--ef-sweep), background-color var(--ef-sweep);\n}\n$R .ef-tool:hover:not(:disabled), $R .ef-tool[aria-expanded=true] { border-color: var(--ef-accent); background-color: rgba(19, 33, 59, .9); }\n$R .ef-tool:focus-visible { outline: 1px solid var(--ef-accent); outline-offset: 3px; }\n$R .ef-tool:disabled { opacity: .4; cursor: default; }\n$R .ef-tool[data-kind=invite] { box-shadow: inset 3px 0 0 var(--ef-signal); }\n$R .ef-tool[data-kind=invite] b { color: var(--ef-accent-text); font-size: 15px; letter-spacing: 0; }\n$R .ef-tool-thumb {\n  width: 46px;\n  height: 26px;\n  border: 1px solid var(--ef-border-strong);\n  background: #0b1426 center / cover no-repeat;\n}\n$R .ef-tool-text { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; line-height: 1; }\n$R .ef-tool-text small { color: var(--ef-fg-muted); font-size: 9px; letter-spacing: .16em; }\n\n$R .ef-wp-panel {\n  position: absolute;\n  top: 52px;\n  left: 0;\n  width: 588px;\n  max-height: 452px;\n  overflow-y: auto;\n  padding: 14px;\n  border: 1px solid var(--ef-border-strong);\n  background: var(--ef-crop-mark), linear-gradient(rgba(10, 10, 26, .96), rgba(10, 10, 26, .96));\n  box-shadow: 0 18px 44px rgba(10, 10, 26, .6);\n  animation: ef-wp-in .28s cubic-bezier(.16, 1, .3, 1) both;\n}\n$R .ef-wp-panel[hidden] { display: none; }\n@keyframes ef-wp-in { from { opacity: 0; transform: translateY(-8px); } }\n$R .ef-wp-head {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  margin: 0 0 12px;\n  color: var(--ef-fg-muted);\n  font: 700 10px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .22em;\n}\n$R .ef-wp-head::before { content: \"\"; width: 8px; height: 8px; background: var(--ef-signal); }\n$R .ef-wp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }\n$R .ef-wp-tile {\n  position: relative;\n  aspect-ratio: 16 / 9;\n  padding: 0;\n  border: 1px solid var(--ef-border);\n  background: #0b1426 center / cover no-repeat;\n  cursor: pointer;\n  transition: border-color var(--ef-sweep);\n}\n$R .ef-wp-tile:hover { border-color: var(--ef-border-strong); }\n$R .ef-wp-tile[aria-pressed=true] { border-color: var(--ef-accent); box-shadow: 0 0 0 1px var(--ef-accent); }\n$R .ef-wp-tile[aria-pressed=true]::after {\n  content: \"\";\n  position: absolute;\n  top: -1px;\n  left: 50%;\n  width: 12px;\n  height: 7px;\n  transform: translateX(-50%);\n  background: var(--ef-accent);\n  clip-path: polygon(0 0, 100% 0, 50% 100%);\n}\n$R .ef-wp-tile span {\n  position: absolute;\n  left: 0;\n  bottom: 0;\n  padding: 2px 6px;\n  background: rgba(10, 10, 26, .82);\n  color: var(--ef-fg);\n  font: 700 9px var(--ef-wide);\n  font-stretch: 112%;\n  letter-spacing: .12em;\n}\n$R .ef-wp-tile[data-default] { background-image: none; background-color: rgba(19, 33, 59, .7); }\n$R .ef-wp-tile[data-default] span { position: static; display: grid; place-items: center; height: 100%; background: none; color: var(--ef-fg-muted); }\n\n$R .rlc-app[data-screen=lobby] .rlc-bar-wrap { left: 24px; right: 32px; }\n$R .rlc-app[data-screen=lobby] .rlc-ctx {\n  top: 78px;\n  bottom: auto;\n  left: 88px;\n}\n$R .rlc-app[data-screen=lobby] .rlc-ctx[data-open=true] { height: 200px; max-height: 200px; }\n$R[data-ef-gallery] .rlc-app[data-screen=lobby] .rlc-ctx { visibility: hidden; }\n";
+		_40_lobby_default = "\n$R .rlc-stage {\n  counter-reset: ef-op;\n  align-items: flex-end;\n  justify-content: center;\n  gap: 12px;\n  padding: 0 32px 132px 24px;\n}\n$R .rlc-lobby[data-ef-tools]:not([data-custom=true]) .rlc-stage > .rlc-col[data-empty=true] { display: none; }\n\n$R .rlc-stage > .rlc-col {\n  counter-increment: ef-op;\n  flex: 0 1 176px;\n  height: 300px;\n  min-width: 0;\n  padding: 0 6px 10px !important;\n  justify-content: flex-end;\n  border: 1px solid var(--ef-border-strong);\n  box-shadow: 0 14px 30px rgba(10, 10, 26, .45);\n  animation-name: ef-op-in;\n  animation-duration: .6s;\n  animation-timing-function: cubic-bezier(.16, 1, .3, 1);\n  animation-fill-mode: both;\n}\n@keyframes ef-op-in {\n  from { opacity: 0; transform: translateY(28px) scale(.96); }\n}\n$R .rlc-stage > .rlc-col:not([data-empty=true]) {\n  background: var(--ef-crop-mark), var(--ef-banner, linear-gradient(170deg, #142440, #0a0a1a));\n}\n$R .rlc-stage > .rlc-col > .rlc-col-splash { display: none; }\n$R .rlc-stage > .rlc-col::after {\n  inset: 0;\n  -webkit-mask-image: none;\n  background: linear-gradient(180deg, rgba(10, 10, 26, .2) 0%, transparent 26%, rgba(10, 10, 26, .5) 52%, rgba(10, 10, 26, .94) 78%);\n}\n$R .rlc-stage > .rlc-col[data-empty=true]::after { display: none; }\n$R .rlc-stage > .rlc-col::before {\n  content: counter(ef-op, decimal-leading-zero);\n  position: absolute;\n  z-index: 2;\n  top: 10px;\n  left: 11px;\n  color: transparent;\n  -webkit-text-stroke: 1px rgba(239, 225, 214, .55);\n  font: 800 26px/1 var(--ef-wide);\n  font-stretch: 125%;\n  letter-spacing: -.02em;\n  pointer-events: none;\n}\n$R .rlc-stage > .rlc-col[data-empty=true]::before { -webkit-text-stroke-color: rgba(239, 225, 214, .22); }\n\n$R .rlc-stage > .rlc-col[data-local=true] {\n  border-color: var(--ef-signal);\n  box-shadow: inset 0 -3px 0 var(--ef-signal), 0 14px 30px rgba(10, 10, 26, .45);\n  background:\n    url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 8'%3E%3Cpath fill='%23b8296a' d='M0 0h14L7 8z'/%3E%3C/svg%3E\") 50% 0 / 14px 8px no-repeat,\n    var(--ef-crop-mark), var(--ef-banner, linear-gradient(170deg, #142440, #0a0a1a));\n}\n\n$R .rlc-stage > .rlc-col .rlc-col-info::after {\n  color: var(--ef-fg-muted);\n  font: 600 10px/1.2 'Urbanist Variable', 'Microsoft YaHei', 'Segoe UI', sans-serif;\n  letter-spacing: .08em;\n  white-space: pre;\n  max-width: 100%;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  margin-top: 1px;\n}\n\n$R .rlc-col-info { border-radius: 0; text-shadow: 0 1px 6px rgba(10, 10, 26, .9); }\n$R .rlc-stage > .rlc-col .rlc-col-info, $R .rlc-stage > .rlc-col .rlc-col-main { gap: 5px; padding: 4px 2px; width: 100%; }\n$R .rlc-col-info::before {\n  content: \"OPERATOR  //  \" counter(ef-op, decimal-leading-zero);\n  white-space: pre;\n  color: var(--ef-fg-muted);\n  font: 700 8px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .22em;\n  padding: 0 0 5px;\n  background: var(--ef-chroma) center bottom / 40px 2px no-repeat;\n}\n$R .rlc-col-name { letter-spacing: -.015em; }\n$R .rlc-stage > .rlc-col .rlc-col-name { font-size: 15px; gap: 5px; }\n$R .rlc-col-leader { color: var(--ef-gold); }\n$R .rlc-stage > .rlc-col .rlc-pos { gap: 5px; }\n$R .rlc-stage > .rlc-col .rlc-pos-slot { width: 28px; height: 28px; }\n$R .rlc-stage > .rlc-col .rlc-pos-slot .rlc-role, $R .rlc-stage > .rlc-col .rlc-pos-slot img { width: 17px; height: 17px; }\n$R .rlc-stage > .rlc-col .rlc-rank { font-size: 11px; gap: 4px; }\n$R .rlc-stage > .rlc-col .rlc-rank img { width: 16px; height: 16px; }\n$R .rlc-stage > .rlc-col .rlc-col-menu { top: 6px; right: 6px; width: 24px; height: 24px; font-size: 12px; }\n$R .rlc-stage > .rlc-col .ef-bn-button {\n  position: absolute;\n  top: 6px;\n  right: 6px;\n  z-index: 2;\n  display: grid;\n  place-items: center;\n  width: 24px;\n  height: 24px;\n  padding: 0;\n  border: 1px solid var(--ef-border-strong);\n  background: rgba(10, 10, 26, .8);\n  color: var(--ef-fg-muted);\n  cursor: pointer;\n  opacity: .8;\n  transition: opacity var(--ef-sweep), border-color var(--ef-sweep), color var(--ef-sweep);\n}\n$R .rlc-stage > .rlc-col:hover .ef-bn-button, $R .rlc-stage > .rlc-col .ef-bn-button[aria-expanded=true] { opacity: 1; }\n$R .rlc-stage > .rlc-col .ef-bn-button:hover, $R .rlc-stage > .rlc-col .ef-bn-button[aria-expanded=true] { border-color: var(--ef-accent); color: var(--ef-fg); }\n$R .rlc-stage > .rlc-col .ef-bn-button:focus-visible { outline: 1px solid var(--ef-accent); outline-offset: 2px; }\n$R .ef-bn-button svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.4; }\n$R .ef-bn-panel {\n  position: fixed;\n  z-index: 60;\n  width: 264px;\n  padding: 12px;\n  border: 1px solid var(--ef-border-strong);\n  background: var(--ef-crop-mark), linear-gradient(rgba(10, 10, 26, .96), rgba(10, 10, 26, .96));\n  box-shadow: 0 18px 44px rgba(10, 10, 26, .6);\n  animation: ef-wp-in .28s cubic-bezier(.16, 1, .3, 1) both;\n}\n$R .ef-bn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }\n$R .ef-bn-tile {\n  position: relative;\n  aspect-ratio: 3 / 4;\n  padding: 0;\n  border: 1px solid var(--ef-border);\n  background: #0b1426 50% 30% / cover no-repeat;\n  cursor: pointer;\n  transition: border-color var(--ef-sweep);\n}\n$R .ef-bn-tile:hover { border-color: var(--ef-border-strong); }\n$R .ef-bn-tile[aria-pressed=true] { border-color: var(--ef-accent); box-shadow: 0 0 0 1px var(--ef-accent); }\n$R .ef-bn-tile span {\n  position: absolute;\n  left: 0;\n  bottom: 0;\n  padding: 2px 6px;\n  background: rgba(10, 10, 26, .82);\n  color: var(--ef-fg);\n  font: 700 9px var(--ef-wide);\n  font-stretch: 112%;\n  letter-spacing: .12em;\n}\n\n$R .rlc-stage > .rlc-col[data-empty=true] {\n  justify-content: center;\n  background: var(--ef-crop-mark), linear-gradient(rgba(10, 10, 26, .26), rgba(10, 10, 26, .26));\n  border-color: var(--ef-border);\n  box-shadow: none;\n}\n$R .rlc-col-invite, $R .rlc-col-empty > button {\n  border-radius: 0;\n  border: 1px solid var(--ef-border-strong);\n  background: rgba(10, 10, 26, .72);\n  color: var(--ef-fg-muted);\n  font: 700 10px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .18em;\n  text-transform: uppercase;\n  padding: 9px 12px;\n}\n$R .rlc-col-invite:hover, $R .rlc-col-empty > button:hover { border-color: var(--ef-accent); color: var(--ef-fg); }\n$R .rlc-col-wait { border-radius: 0; background: rgba(10, 10, 26, .85); }\n$R .rlc-col-wait i { border-radius: 0; }\n\n$R .rlc-lobby[data-custom=true] .rlc-stage { padding-top: 10px; padding-bottom: 6px; }\n$R .rlc-lobby[data-custom=true] .rlc-stage[data-band=blue] { align-items: flex-end; border-bottom: 0; }\n$R .rlc-lobby[data-custom=true] .rlc-stage[data-band=red] { align-items: flex-start; padding-top: 6px; padding-bottom: 132px; }\n$R .rlc-lobby[data-custom=true] .rlc-stage > .rlc-col { height: 214px; }\n$R .rlc-stage[data-band=blue] > .rlc-col { border-color: rgba(111, 156, 196, .6); }\n$R .rlc-stage[data-band=red] > .rlc-col { border-color: rgba(226, 85, 107, .55); }\n$R .rlc-stage[data-band=blue] > .rlc-col[data-empty=true] { background: var(--ef-crop-mark), linear-gradient(rgba(49, 78, 108, .26), rgba(49, 78, 108, .26)); }\n$R .rlc-stage[data-band=red] > .rlc-col[data-empty=true] { background: var(--ef-crop-mark), linear-gradient(rgba(184, 41, 106, .16), rgba(184, 41, 106, .16)); }\n\n$R .rlc-pos-slot {\n  border-radius: 0;\n  border-color: var(--ef-border-strong);\n  background: rgba(10, 10, 26, .75);\n}\n$R button.rlc-pos-slot:hover, $R button.rlc-pos-slot[aria-expanded=true] { border-color: var(--ef-accent); }\n$R .rlc-pos-picker {\n  border-radius: 0;\n  border-color: var(--ef-border-strong);\n  background: var(--ef-crop-mark), linear-gradient(rgba(11, 20, 38, .97), rgba(11, 20, 38, .97));\n  backdrop-filter: none;\n}\n$R .rlc-pos-option { border-radius: 0; }\n$R .rlc-pos-option[aria-pressed=true] { border-color: var(--ef-accent); background: var(--ef-signal-soft); }\n$R .rlc-pos-option[data-scarce=true]::after, $R .rlc-pos-slot[data-scarce=true]::after { border-radius: 0; }\n\n$R .rlc-bar {\n  position: relative;\n  border-radius: 0;\n  border: 1px solid var(--ef-border-strong);\n  background: var(--ef-ruler), var(--ef-crop-mark), linear-gradient(rgba(10, 10, 26, .6), rgba(10, 10, 26, .6));\n  backdrop-filter: none;\n  padding: 12px 14px 14px;\n}\n$R .rlc-bar::before {\n  content: \"\";\n  position: absolute;\n  top: -1px;\n  left: -1px;\n  width: 96px;\n  height: 3px;\n  background: var(--ef-chroma);\n}\n$R .rlc-bar-mode { border-radius: 0; }\n$R .rlc-bar-mode .rlc-emblem { color: var(--ef-accent); }\n$R button.rlc-bar-mode:hover { border-color: var(--ef-border-strong); background: var(--ef-surface-1); }\n$R .rlc-bar-queue { letter-spacing: -.01em; }\n$R .rlc-bar-title small, $R .rlc-bar-end small {\n  font-family: var(--ef-wide);\n  font-stretch: 112%;\n  font-weight: 700;\n  font-size: 10px;\n  letter-spacing: .16em;\n  text-transform: uppercase;\n}\n$R .rlc-bar-clock {\n  font-family: var(--ef-wide);\n  font-stretch: 112%;\n  font-weight: 800;\n  font-variant-numeric: tabular-nums;\n  letter-spacing: .04em;\n  color: var(--ef-fg);\n}\n$R .rlc-bar-error { border-radius: 0; }\n\n$R .rlc-qpill {\n  border-radius: 0;\n  border: 1px solid var(--ef-border-strong);\n  background: linear-gradient(var(--ef-signal), var(--ef-signal)) left top / 3px 100% no-repeat, rgba(11, 20, 38, .96);\n  backdrop-filter: none;\n}\n$R .rlc-qpill-open { border-radius: 0; }\n$R .rlc-qpill-open:hover { background: var(--ef-surface-1); }\n$R .rlc-qpill-clock {\n  font-family: var(--ef-wide);\n  font-stretch: 112%;\n  font-weight: 800;\n  font-variant-numeric: tabular-nums;\n}\n$R .rlc-qpill-cancel { border-radius: 0; }\n$R .rlc-qpill-cancel:hover { background: var(--ef-signal); color: var(--ef-fg); }\n\n$R .rlc-invites > * { border-radius: 0; }\n\n$R .rlc-lobby[data-ef-tools] .rlc-bar > .rlc-col-invite { display: none; }\n$R .ef-lobby-tools {\n  position: absolute;\n  z-index: 7;\n  top: 24px;\n  left: 24px;\n  display: flex;\n  gap: 8px;\n}\n$R .ef-tool {\n  height: 42px;\n  display: inline-flex;\n  align-items: center;\n  gap: 10px;\n  padding: 0 16px 0 14px;\n  border: 1px solid var(--ef-border-strong);\n  background: rgba(10, 10, 26, .74);\n  color: var(--ef-fg);\n  font: 700 11px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .18em;\n  text-transform: uppercase;\n  cursor: pointer;\n  transition: border-color var(--ef-sweep), background-color var(--ef-sweep);\n}\n$R .ef-tool:hover:not(:disabled), $R .ef-tool[aria-expanded=true] { border-color: var(--ef-accent); background-color: rgba(19, 33, 59, .9); }\n$R .ef-tool:focus-visible { outline: 1px solid var(--ef-accent); outline-offset: 3px; }\n$R .ef-tool:disabled { opacity: .4; cursor: default; }\n$R .ef-tool[data-kind=invite] { box-shadow: inset 3px 0 0 var(--ef-signal); }\n$R .ef-tool[data-kind=invite] b { color: var(--ef-accent-text); font-size: 15px; letter-spacing: 0; }\n$R .ef-tool-thumb {\n  width: 46px;\n  height: 26px;\n  border: 1px solid var(--ef-border-strong);\n  background: #0b1426 center / cover no-repeat;\n}\n$R .ef-tool-text { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; line-height: 1; }\n$R .ef-tool-text small { color: var(--ef-fg-muted); font-size: 9px; letter-spacing: .16em; }\n\n$R .ef-wp-panel {\n  position: absolute;\n  top: 52px;\n  left: 0;\n  width: 588px;\n  max-height: 452px;\n  overflow-y: auto;\n  padding: 14px;\n  border: 1px solid var(--ef-border-strong);\n  background: var(--ef-crop-mark), linear-gradient(rgba(10, 10, 26, .96), rgba(10, 10, 26, .96));\n  box-shadow: 0 18px 44px rgba(10, 10, 26, .6);\n  animation: ef-wp-in .28s cubic-bezier(.16, 1, .3, 1) both;\n}\n$R .ef-wp-panel[hidden] { display: none; }\n@keyframes ef-wp-in { from { opacity: 0; transform: translateY(-8px); } }\n$R .ef-wp-head {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  margin: 0 0 12px;\n  color: var(--ef-fg-muted);\n  font: 700 10px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .22em;\n}\n$R .ef-wp-head::before { content: \"\"; width: 8px; height: 8px; background: var(--ef-signal); }\n$R .ef-wp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }\n$R .ef-wp-tile {\n  position: relative;\n  aspect-ratio: 16 / 9;\n  padding: 0;\n  border: 1px solid var(--ef-border);\n  background: #0b1426 center / cover no-repeat;\n  cursor: pointer;\n  transition: border-color var(--ef-sweep);\n}\n$R .ef-wp-tile:hover { border-color: var(--ef-border-strong); }\n$R .ef-wp-tile[aria-pressed=true] { border-color: var(--ef-accent); box-shadow: 0 0 0 1px var(--ef-accent); }\n$R .ef-wp-tile[aria-pressed=true]::after {\n  content: \"\";\n  position: absolute;\n  top: -1px;\n  left: 50%;\n  width: 12px;\n  height: 7px;\n  transform: translateX(-50%);\n  background: var(--ef-accent);\n  clip-path: polygon(0 0, 100% 0, 50% 100%);\n}\n$R .ef-wp-tile span {\n  position: absolute;\n  left: 0;\n  bottom: 0;\n  padding: 2px 6px;\n  background: rgba(10, 10, 26, .82);\n  color: var(--ef-fg);\n  font: 700 9px var(--ef-wide);\n  font-stretch: 112%;\n  letter-spacing: .12em;\n}\n$R .ef-wp-tile[data-default] { background-image: none; background-color: rgba(19, 33, 59, .7); }\n$R .ef-wp-tile[data-default] span { position: static; display: grid; place-items: center; height: 100%; background: none; color: var(--ef-fg-muted); }\n\n$R .rlc-app[data-screen=lobby] .rlc-bar-wrap { left: 24px; right: 32px; }\n$R .rlc-app[data-screen=lobby] .rlc-ctx {\n  top: 78px;\n  bottom: auto;\n  left: 88px;\n}\n$R .rlc-app[data-screen=lobby] .rlc-ctx[data-open=true] { height: 200px; max-height: 200px; }\n$R[data-ef-gallery] .rlc-app[data-screen=lobby] .rlc-ctx { visibility: hidden; }\n";
 	})))();
 }
 
@@ -1292,4 +1425,4 @@ function init_skin() {
 	})))();
 }
 
-export { int as A, init_assets as B, wallThumb as C, clock as D, champIcon as E, two as F, init_banners as I, useBanners as L, pct as M, profileIcon as N, dec as O, signed as P, useNames as R, useWalls as S, big as T, setAssetBase as V, init_opgg as _, PlatePeek as a, init_LobbyTools as b, profilePrefs as c, Empty as d, Scan as f, init_data as g, dossier as h, useFlip as i, isNum as j, init_format as k, setProfilePrefs as l, init_Dossier as m, mountSkin as n, init_PlatePeek as o, ago as p, init_useFlip as r, init_prefs as s, init_skin as t, DossierPanels as u, opggSolo as v, wallUrl as w, init_walls as x, LobbyTools as y, asset as z };
+export { dec as A, useNames as B, init_walls as C, big as D, wallUrl as E, profileIcon as F, init_assets as H, signed as I, two as L, int as M, isNum as N, champIcon as O, pct as P, init_banners as R, init_LobbyTools as S, wallThumb as T, setAssetBase as U, asset as V, init_opgg as _, PlatePeek as a, init_BannerPicker as b, profilePrefs as c, Empty as d, Scan as f, init_data as g, dossier as h, useFlip as i, init_format as j, clock as k, setProfilePrefs as l, init_Dossier as m, mountSkin as n, init_PlatePeek as o, ago as p, init_useFlip as r, init_prefs as s, init_skin as t, DossierPanels as u, opggSolo as v, useWalls as w, LobbyTools as x, BannerPicker as y, useBanners as z };

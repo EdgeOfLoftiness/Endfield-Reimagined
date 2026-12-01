@@ -9,7 +9,7 @@ import { n as init_Home, t as Home } from "./screens-home.js";
 import { n as init_InGame, t as InGame } from "./screens-ingame.js";
 import { a as init_MemberMenu, c as formatClock, d as useClock, i as MemberMenu, l as init_format, n as init_Lobby, o as friendDrag, r as lobbyPanelOpen, s as init_InviteFriends, t as Lobby } from "./screens-lobby.js";
 import { a as init_Modes, c as queueGroup, d as init_Emblems, i as Modes, n as init_CustomBrowser, r as LAST_QUEUE_KEY, s as init_queues, t as CustomBrowser, u as ModeEmblem } from "./screens-modes.js";
-import { B as init_assets, V as setAssetBase, n as mountSkin, t as init_skin } from "./endfield.js";
+import { H as init_assets, U as setAssetBase, n as mountSkin, t as init_skin } from "./endfield.js";
 import { _ as init_spotify, b as init_appearOffline, f as init_autoAccept, g as init_SpotifyWidget, h as SpotifyWidget, p as startAutoAccept, v as startSpotify, x as startAppearOffline } from "./plugins.js";
 import { a as mediaUrl, b as wantsRandom, d as background, g as pickRandom, h as loadBg, i as init_apply, m as init_background, n as init_engine, p as getMedia, r as applyTheme, s as DEFAULT_BG, t as createThemeEngine, u as SESSION_SEED, y as sourceFor } from "./theme.js";
 import { n as init_Unknown, t as Unknown } from "./screens-unknown.js";

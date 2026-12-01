@@ -6,7 +6,7 @@ import { l as init_request, u as request } from "./lcu.js";
 import { E as useAction, T as init_useAction, _ as rankedQueueOf, b as useEscape, f as init_useDecoded, g as init_Rank, l as RoleIcon, m as Rank, p as useDecoded, u as init_RoleIcon, y as init_useEscape } from "./ui.js";
 import { i as init_data, n as getJson$1 } from "./screens-profile.js";
 import { c as queueGroup, d as init_Emblems, l as queueLabel, s as init_queues, u as ModeEmblem } from "./screens-modes.js";
-import { I as init_banners, L as useBanners, R as useNames, a as PlatePeek, b as init_LobbyTools, i as useFlip, o as init_PlatePeek, r as init_useFlip, y as LobbyTools } from "./endfield.js";
+import { B as useNames, R as init_banners, S as init_LobbyTools, a as PlatePeek, b as init_BannerPicker, i as useFlip, o as init_PlatePeek, r as init_useFlip, x as LobbyTools, y as BannerPicker, z as useBanners } from "./endfield.js";
 import { f as init_logic, o as arenaTeamSize } from "./screens-champselect.js";
 import { D as roseFindMatchHover, w as init_rose } from "./plugins.js";
 
@@ -1405,7 +1405,7 @@ function Lobby({ lcu, onModes }) {
 		peek: m && !m.isBot ? m.puuid : void 0,
 		editPositions: m ? isLocal(m) : false,
 		rankQueue: rankedQueueOf(config.queueId),
-		menu: m ? memberMenu(m, team) : null,
+		menu: m ? isLocal(m) && banners.has(m.puuid || m.botUuid) ? u(BannerPicker, {}) : memberMenu(m, team) : null,
 		empty,
 		searching: lcu.search.value.data?.isCurrentlyInQueue === true,
 		slots: quickPlay && m && !m.isBot ? u(SlotStrip, {
@@ -1704,6 +1704,7 @@ function init_Lobby() {
 		init_rose();
 		init_banners();
 		init_LobbyTools();
+		init_BannerPicker();
 		init_PlatePeek();
 		init_useFlip();
 		init_jsxRuntime();

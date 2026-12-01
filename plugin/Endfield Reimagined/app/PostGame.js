@@ -5,7 +5,7 @@ import { l as init_request, u as request } from "./lcu.js";
 import { D as Loader, E as useAction, O as init_Loader, T as init_useAction, _ as rankedQueueOf, g as init_Rank, h as crestUrl, m as Rank } from "./ui.js";
 import { a as kda, c as mine, d as ordinal, i as init_data, m as tierLabel, n as getJson, p as playerName, u as num$1 } from "./screens-profile.js";
 import { c as formatClock, l as init_format } from "./screens-lobby.js";
-import { A as int, D as clock, E as champIcon, M as pct, O as dec, P as signed, T as big, f as Scan, j as isNum, k as init_format$1, m as init_Dossier } from "./endfield.js";
+import { A as dec, D as big, I as signed, M as int, N as isNum, O as champIcon, P as pct, f as Scan, j as init_format$1, k as clock, m as init_Dossier } from "./endfield.js";
 import { a as useFetched, c as init_MatchCharts, d as PlayerMenu, f as ReportDialog, i as init_Profile, l as ReplayButton, m as useReported, o as useIcons, p as init_Report, r as icon, s as MatchCharts, t as Board, u as init_ReplayButton } from "./Profile.js";
 
 function fromEog(eog) {

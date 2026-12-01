@@ -1,14 +1,47 @@
+import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { getJson } from '../../screens/profile/data';
+import { readSetting, writeSetting } from '../../shell/storage';
 import { asset } from '../assets';
 
 export const LOCAL_BANNER = 'ef-xaihi';
+export const OWN_BANNER_KEY = 'endfield-reimagined.banner';
 export const ME = '\u0000me';
+
+export const BANNER_ART: Record<string, string> = {
+  'ef-xaihi': '原野香久山',
+  'ef-argentflow': 'ALZiMi',
+  'ef-camille': '起ID无能',
+  'ef-ember': 'STAR影法师',
+  'ef-perlica': 'STAR影法师',
+  'ef-si': 'Maeka',
+  faker_1: 'zizizi自闭人',
+  lny2023: '科学',
+  noxus: 'MAMAKO',
+};
+
+const storedOwn = (): string => {
+  const value = readSetting<unknown>(OWN_BANNER_KEY, LOCAL_BANNER);
+  return typeof value === 'string' && value ? value : LOCAL_BANNER;
+};
+
+export const ownBanner = signal(storedOwn());
+
+export function syncOwnBanner(): void {
+  ownBanner.value = storedOwn();
+}
+
+export function setOwnBanner(name: string): void {
+  ownBanner.value = name;
+  writeSetting(OWN_BANNER_KEY, name);
+}
+
+export const bannerUrl = (name: string): string => asset(`img/banners/${name}.jpg`);
 
 let pool: Promise<string[]> | null = null;
 
 export const bannerPool = (): Promise<string[]> =>
-  (pool ??= getJson<unknown>(asset('img/banners/lista.json')).then((l) => (Array.isArray(l) ? l.filter((n): n is string => typeof n === 'string' && n !== LOCAL_BANNER) : [])));
+  (pool ??= getJson<unknown>(asset('img/banners/lista.json')).then((l) => (Array.isArray(l) ? l.filter((n): n is string => typeof n === 'string') : [])));
 
 export function resetBannerPool(): void {
   pool = null;
@@ -30,27 +63,27 @@ export interface Seat {
 
 export type Assigned = Map<string, { who: string; banner?: string }>;
 
-export function assignBanners(seats: Seat[], previous: Assigned, names: string[]): Assigned {
+export function assignBanners(seats: Seat[], previous: Assigned, names: string[], own: string = LOCAL_BANNER): Assigned {
   const next: Assigned = new Map();
-  const taken = new Set<string>();
+  const taken = new Set<string>([own]);
   for (const { key, who } of seats) {
+    if (who === ME) {
+      next.set(key, { who, banner: own });
+      continue;
+    }
     const prev = previous.get(key);
-    const banner = prev && prev.who === who ? prev.banner : undefined;
+    const banner = prev && prev.who === who && prev.banner && !taken.has(prev.banner) ? prev.banner : undefined;
     next.set(key, { who, banner });
     if (banner) taken.add(banner);
   }
+  const free = names.filter((n) => n !== own);
   for (const { key, who } of seats) {
     const seat = next.get(key)!;
-    if (seat.banner) continue;
-    if (who === ME) {
-      seat.banner = LOCAL_BANNER;
-      continue;
-    }
-    if (!who || !names.length) continue;
-    let i = hash(who) % names.length;
-    for (let k = 0; k < names.length && taken.has(names[i]!); k++) i = (i + 1) % names.length;
-    seat.banner = names[i];
-    taken.add(names[i]!);
+    if (seat.banner || !who || !free.length) continue;
+    let i = hash(who) % free.length;
+    for (let k = 0; k < free.length && taken.has(free[i]!); k++) i = (i + 1) % free.length;
+    seat.banner = free[i];
+    taken.add(free[i]!);
   }
   return next;
 }
@@ -63,7 +96,8 @@ export function useBanners(seats: Seat[]): Map<string, string> {
     return () => void (live = false);
   }, []);
   const previous = useRef<Assigned>(new Map());
-  const next = assignBanners(seats, previous.current, names);
+  const own = names.length && !names.includes(ownBanner.value) ? LOCAL_BANNER : ownBanner.value;
+  const next = assignBanners(seats, previous.current, names, own);
   previous.current = next;
   const out = new Map<string, string>();
   for (const [key, { banner }] of next) if (banner) out.set(key, banner);

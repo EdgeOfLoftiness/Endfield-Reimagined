@@ -5,7 +5,8 @@ import { background, DEFAULT_BG } from '../../theme/background';
 import { forgetDossiers } from '../profile/data';
 import { PROFILE_PREFS_KEY, resetProfilePrefs } from '../profile/prefs';
 import { resetWalls } from '../walls';
-import { assignBanners, LOCAL_BANNER, ME, type Assigned } from './banners';
+import { BannerPicker } from './BannerPicker';
+import { assignBanners, LOCAL_BANNER, ME, OWN_BANNER_KEY, ownBanner, resetBannerPool, syncOwnBanner, type Assigned } from './banners';
 import { LobbyTools } from './LobbyTools';
 import { forgetPlates, PlatePeek } from './PlatePeek';
 
@@ -155,4 +156,41 @@ test('hovering a player shows their season plate after a short wait; bots and le
   expect(pop.dataset.state).toBe('ready');
   act(() => void root.querySelector('.rlc-lobby')!.dispatchEvent(new PointerEvent('pointerleave')));
   expect(pop.hidden).toBe(true);
+});
+
+test('banners: a chosen own banner is yours alone, and whoever had it gets another one', () => {
+  const pool = ['a', 'b', 'c'];
+  const prev: Assigned = new Map([['p1', { who: 'Elaina', banner: 'b' }]]);
+  const next = assignBanners([{ key: 'me', who: ME }, { key: 'p1', who: 'Elaina' }, { key: 'p2', who: 'Perlica' }], prev, pool, 'b');
+  expect(next.get('me')!.banner).toBe('b');
+  expect(next.get('p1')!.banner).not.toBe('b');
+  expect(next.get('p2')!.banner).not.toBe('b');
+  expect(next.get('p1')!.banner).not.toBe(next.get('p2')!.banner);
+});
+
+test('banner picker: lists the banners with their artists, marks yours, saves a pick and closes; Esc closes too', async () => {
+  resetBannerPool();
+  syncOwnBanner();
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.endsWith('banners/lista.json') ? Response.json(['ef-xaihi', 'noxus', 'ef-si']) : new Response(null, { status: 404 }))));
+  const host = root.appendChild(document.createElement('div'));
+  act(() => render(<BannerPicker />, host));
+  await settle();
+  const button = host.querySelector<HTMLButtonElement>('.ef-bn-button')!;
+  expect(button.getAttribute('aria-label')).toBe('Change your banner');
+  act(() => button.click());
+  const tiles = [...root.querySelectorAll<HTMLButtonElement>('.ef-bn-tile')];
+  expect(tiles.map((t) => t.dataset.banner)).toEqual(['ef-xaihi', 'noxus', 'ef-si']);
+  expect(tiles[0]!.getAttribute('aria-pressed')).toBe('true');
+  expect(tiles[1]!.title).toBe('ART MAMAKO');
+  act(() => tiles[1]!.click());
+  expect(ownBanner.value).toBe('noxus');
+  expect(store.get(OWN_BANNER_KEY)).toBe('noxus');
+  expect(root.querySelector('.ef-bn-panel')).toBeNull();
+  act(() => button.click());
+  expect(root.querySelector('.ef-bn-tile[aria-pressed="true"]')!.getAttribute('data-banner')).toBe('noxus');
+  act(() => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+  expect(root.querySelector('.ef-bn-panel')).toBeNull();
+  act(() => render(null, host));
+  ownBanner.value = LOCAL_BANNER;
+  resetBannerPool();
 });

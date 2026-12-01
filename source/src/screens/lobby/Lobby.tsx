@@ -23,6 +23,7 @@ import type { Champion } from '../../data/gamedata';
 import { roseFindMatchHover } from '../../plugins/rose';
 import { ME, useBanners, useNames, type Seat } from '../../endfield/lobby/banners';
 import { LobbyTools } from '../../endfield/lobby/LobbyTools';
+import { BannerPicker } from '../../endfield/lobby/BannerPicker';
 import { PlatePeek } from '../../endfield/lobby/PlatePeek';
 import { useFlip } from '../../endfield/lobby/useFlip';
 
@@ -124,7 +125,7 @@ export function Lobby({ lcu, onModes }: { lcu: Lcu; onModes: () => void }) {
       peek={m && !m.isBot ? m.puuid : undefined}
       editPositions={m ? isLocal(m) : false}
       rankQueue={rankedQueueOf(config.queueId)}
-      menu={m ? memberMenu(m, team) : null}
+      menu={m ? (isLocal(m) && banners.has(m.puuid || m.botUuid) ? <BannerPicker /> : memberMenu(m, team)) : null}
       empty={empty}
       searching={lcu.search.value.data?.isCurrentlyInQueue === true}
       slots={quickPlay && m && !m.isBot ? <SlotStrip slots={m.playerSlots} champions={champions} onEdit={isLocal(m) ? (i) => setPanel({ qp: i }) : undefined} /> : undefined}

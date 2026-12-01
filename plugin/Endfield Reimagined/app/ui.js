@@ -4,7 +4,7 @@ import { c as A, d as T, m as init_hooks, n as u, p as d, t as init_jsxRuntime, 
 import { H as init_prefs, U as prefs } from "./shell.js";
 import { o as init_opgg, s as withLosses } from "./lcu.js";
 import { i as init_data, m as tierLabel, n as getJson } from "./screens-profile.js";
-import { B as init_assets, z as asset } from "./endfield.js";
+import { H as init_assets, V as asset } from "./endfield.js";
 
 function Loader({ label, small }) {
 	return u("div", {

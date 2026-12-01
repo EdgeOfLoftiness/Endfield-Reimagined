@@ -20,7 +20,7 @@ npx vitest run               run the tests
 | Theme | only `endfield-nocturno`, with 26 signed wallpapers; no custom themes, theme editor, JSON import or custom CSS |
 | Endfield skin | `src/endfield/` (styles and screens) and `public/endfield/` (fonts, banners, rank emblems, logo) |
 | Home | Riot's buttons open the app's own screens: Sanctum, Crafting, Store and the mode picker |
-| Lobby | Endfield player cards, + INVITE / WALLPAPER and a season plate on hover |
+| Lobby | Endfield player cards, a small button on your card to choose your banner, + INVITE / WALLPAPER and a season plate on hover |
 | Modes | Classic Rift, Other modes and Co-op vs. AI hidden (Settings › General › All game modes shows them); creating a lobby opens it |
 | Champ select | Champion / Map button, search and Mastery / Name sort in the champion drawer, a timer wave on your pick turn |
 | Profile | Endfield dossier, CUSTOMIZE drawer and a SoloQ tab with client and op.gg stats |
