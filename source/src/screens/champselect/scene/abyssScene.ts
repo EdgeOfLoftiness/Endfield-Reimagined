@@ -3,7 +3,7 @@ import { clamp01, fitBox, orbit, outCubic, pinLifts, smooth, toScreen, type Area
 import { attribs, buffer, program, themeColors, type GL, type Program } from './gl';
 import type { Point, Side } from './rift';
 import { DIVE_S } from './riftScene';
-import { createStage, type Frame } from './stage';
+import { createStage, SCENE_FPS, type Frame } from './stage';
 
 const COMMON = `
 precision highp float;
@@ -238,7 +238,7 @@ export function mountAbyss(canvas: HTMLCanvasElement, host: HTMLElement, initial
       res = null;
     },
     draw,
-  });
+  }, { fps: SCENE_FPS });
   if (!stage) return null;
 
   const fail = () => {

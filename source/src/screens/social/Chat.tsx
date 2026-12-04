@@ -112,8 +112,9 @@ function useActiveConversation(id: string): void {
 }
 
 const ROOM_NOISE = new Set(['joined_room', 'left_room']);
+export const STICK_PX = 32;
 
-export function ChatBody({ lcu, conversationId }: { lcu: Lcu; conversationId: string }) {
+export function ChatBody({ lcu, conversationId, compact = false }: { lcu: Lcu; conversationId: string; compact?: boolean }) {
   const messages = useConversation(lcu, conversationId);
   useActiveConversation(conversationId);
   const me = lcu.chatMe.value.data?.puuid;
@@ -122,21 +123,45 @@ export function ChatBody({ lcu, conversationId }: { lcu: Lcu; conversationId: st
   const isChat = (m: Message | undefined) => m?.type === 'chat' || m?.type === 'groupchat';
   const [draft, setDraft] = useState('');
   const list = useRef<HTMLDivElement>(null);
+  const stick = useRef(true);
+  const seen = useRef(0);
+  const [unseen, setUnseen] = useState(0);
   const send = useAction(async (body: string) => {
     sent.set(conversationId, { body, at: Date.now() });
     await request('POST', base(conversationId), { body, type: 'chat' });
     setDraft('');
   });
-  useEffect(() => {
+  const toBottom = () => {
     const el = list.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [messages.length]);
+    stick.current = true;
+    setUnseen(0);
+  };
+  const onScroll = () => {
+    const el = list.current;
+    if (!el) return;
+    stick.current = el.scrollHeight - el.scrollTop - el.clientHeight <= STICK_PX;
+    if (stick.current) setUnseen(0);
+  };
+  useEffect(() => {
+    stick.current = true;
+    seen.current = 0;
+    setUnseen(0);
+  }, [conversationId]);
+  useEffect(() => {
+    const added = shown.slice(seen.current);
+    seen.current = shown.length;
+    if (!added.length) return;
+    const mineLast = !!me && added[added.length - 1]?.fromPuuid === me;
+    if (stick.current || mineLast) toBottom();
+    else setUnseen((n) => n + added.filter(isChat).length);
+  }, [shown.length]);
   return (
-    <div class="rlc-chat-body">
-      <div class="rlc-chat-msgs" ref={list}>
+    <div class="rlc-chat-body" data-compact={compact ? 'true' : undefined}>
+      <div class="rlc-chat-msgs" ref={list} onScroll={onScroll}>
         {shown.map((m, i) => {
           const mine = !!me && m.fromPuuid === me;
-          const first = isChat(m) && !(isChat(shown[i - 1]) && authorKey(shown[i - 1]!) === authorKey(m));
+          const first = isChat(m) && (compact || !(isChat(shown[i - 1]) && authorKey(shown[i - 1]!) === authorKey(m)));
           return (
             <div key={m.id} class="rlc-chat-msg" data-mine={mine ? 'true' : undefined} data-system={isChat(m) ? undefined : 'true'} data-first={first ? 'true' : undefined}>
               {first ? <span class="rlc-chat-author">{mine ? t('socYou') : author(m)}</span> : null}
@@ -146,6 +171,11 @@ export function ChatBody({ lcu, conversationId }: { lcu: Lcu; conversationId: st
           );
         })}
       </div>
+      {unseen > 0 ? (
+        <button type="button" class="rlc-chat-unseen" onClick={toBottom}>
+          {`${unseen} ${t(unseen === 1 ? 'chatNewOne' : 'chatNewMany')} ↓`}
+        </button>
+      ) : null}
       <input
         class="rlc-input rlc-chat-input"
         placeholder={t('typeMessage')}

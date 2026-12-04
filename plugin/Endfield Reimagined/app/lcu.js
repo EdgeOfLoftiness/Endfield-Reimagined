@@ -1,7 +1,7 @@
 import { t as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n } from "./i18n.js";
-import { a as init_signals_core_module, i as g, r as init_signals_module, s as y } from "./vendor.js";
-import { i as init_data, n as getJson } from "./screens-profile.js";
+import { a as g, c as y, o as init_signals_core_module, r as init_signals_module } from "./vendor.js";
+import { i as getJson, o as init_data } from "./screens-profile.js";
 import { n as init_gamedata, t as createGameData } from "./data.js";
 
 async function request(method, path, body, fetcher = (u, i) => fetch(u, i)) {
@@ -365,6 +365,7 @@ function createLcu(doc = document) {
 		perkPages: createStore("/lol-perks/v1/pages", socket),
 		currentPerkPage: createStore("/lol-perks/v1/currentpage", socket),
 		gameflowSession: createStore("/lol-gameflow/v1/session", socket),
+		spectating: createStore("/lol-gameflow/v1/spectate", socket),
 		honorBallot: createStore("/lol-honor-v2/v1/ballot", socket),
 		honorRecognition: createStore("/lol-honor-v2/v1/recognition", socket),
 		endOfGame: createStore("/lol-end-of-game/v1/eog-stats-block", socket),

@@ -1,5 +1,7 @@
 import { t as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n, r as locale } from "./i18n.js";
+import { h as init_hooks, l as A, m as d, n as u, t as init_jsxRuntime } from "./vendor.js";
+import { l as init_request, u as request } from "./lcu.js";
 
 function laneOf(g, p) {
 	if (g.mapId !== 11) return null;
@@ -114,4 +116,112 @@ function init_data() {
 	})))();
 }
 
-export { kda as a, mine as c, ordinal as d, perks as f, init_data as i, niceStep as l, tierLabel as m, getJson as n, kdaRatio as o, playerName as p, inFilter as r, laneOf as s, byDay as t, num as u };
+function ReplayButton({ game, where }) {
+	const [config, setConfig] = d(null);
+	const [meta, setMeta] = d(null);
+	const [tick, setTick] = d(0);
+	const componentType = `replay-button_${where}`;
+	A(() => {
+		let live = true;
+		setMeta(null);
+		(async () => {
+			const c = await getJson(`${BASE}/v1/configuration`);
+			if (!live) return;
+			setConfig(c);
+			if (!c?.isReplaysEnabled) return;
+			const body = {
+				gameVersion: game.gameVersion || c.gameVersion || "unknown_version",
+				gameType: game.gameType,
+				queueId: game.queueId
+			};
+			if (game.gameCreation && game.gameDuration) body.gameEnd = game.gameCreation + game.gameDuration;
+			await request("POST", `${BASE}/v2/metadata/${game.gameId}/create`, body).catch(() => {});
+			if (live) setTick((n) => n + 1);
+		})();
+		return () => void (live = false);
+	}, [game.gameId]);
+	A(() => {
+		if (!tick) return;
+		let live = true;
+		getJson(`${BASE}/v1/metadata/${game.gameId}`).then((m) => live && setMeta(m));
+		return () => void (live = false);
+	}, [tick, game.gameId]);
+	A(() => {
+		if (!meta || !BUSY.includes(meta.state)) return;
+		const timer = setTimeout(() => setTick((n) => n + 1), REPLAY_POLL_MS);
+		return () => clearTimeout(timer);
+	}, [meta]);
+	if (!config?.isReplaysEnabled) return null;
+	if (where === "match-history" && config.isReplaysForMatchHistoryEnabled === false) return null;
+	if (where === "end-of-game" && config.isReplaysForEndOfGameEnabled === false) return null;
+	const state = meta?.state ?? "checking";
+	const blockedWatch = config.isPatching || config.isInTournament || config.isPlayingGame || config.isPlayingReplay;
+	const run = (path) => {
+		request("POST", `${BASE}/v1/rofls/${game.gameId}/${path}`, { componentType }).catch(() => {}).then(() => setTick((n) => n + 1));
+	};
+	const progress = state === "downloading" && typeof meta?.downloadProgress === "number" && meta.downloadProgress >= 0 && meta.downloadProgress <= 100 ? Math.round(meta.downloadProgress) : null;
+	const label = progress !== null ? `${t("rpyDownloading")} ${progress}%` : t(LABEL[state]);
+	const action = state === "download" || state === "retryDownload" ? config.isPatching ? null : () => run("download") : state === "watch" && !blockedWatch ? () => run("watch") : null;
+	return u("button", {
+		type: "button",
+		class: "rlc-button rlc-replay",
+		"data-variant": "pill",
+		"data-state": state,
+		disabled: !action,
+		title: label,
+		onClick: () => action?.(),
+		children: [
+			u("svg", {
+				viewBox: "0 0 24 24",
+				width: "14",
+				height: "14",
+				"aria-hidden": "true",
+				children: state === "watch" ? u("path", {
+					fill: "currentColor",
+					d: "M8 5v14l11-7z"
+				}) : u("path", {
+					fill: "currentColor",
+					d: "M12 3v10.6l3.3-3.3 1.4 1.4L12 16.4l-4.7-4.7 1.4-1.4 3.3 3.3V3zM5 19h14v2H5z"
+				})
+			}),
+			u("span", { children: label }),
+			progress !== null ? u("i", {
+				class: "rlc-replay-bar",
+				style: { width: `${progress}%` },
+				"aria-hidden": "true"
+			}) : null
+		]
+	});
+}
+var BASE, REPLAY_POLL_MS, BUSY, LABEL;
+function init_ReplayButton() {
+	return (init_ReplayButton = __esmMin((() => {
+		init_hooks();
+		init_i18n();
+		init_request();
+		init_data();
+		init_jsxRuntime();
+		BASE = "/lol-replays";
+		REPLAY_POLL_MS = 1e3;
+		BUSY = [
+			"checking",
+			"found",
+			"downloading"
+		];
+		LABEL = {
+			checking: "rpyChecking",
+			found: "rpyChecking",
+			download: "rpyDownload",
+			retryDownload: "rpyRetry",
+			downloading: "rpyDownloading",
+			watch: "rpyWatch",
+			incompatible: "rpyIncompatible",
+			missingOrExpired: "rpyExpired",
+			lost: "rpyLost",
+			error: "rpyError",
+			unsupported: "rpyUnsupported"
+		};
+	})))();
+}
+
+export { inFilter as a, kdaRatio as c, niceStep as d, num as f, tierLabel as g, playerName as h, getJson as i, laneOf as l, perks as m, init_ReplayButton as n, init_data as o, ordinal as p, byDay as r, kda as s, ReplayButton as t, mine as u };

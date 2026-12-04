@@ -1,9 +1,9 @@
 import { t as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n } from "./i18n.js";
-import { a as init_signals_core_module, c as A, m as init_hooks, n as u, o as j, p as d, r as init_signals_module, s as y, t as init_jsxRuntime, x, y as init_preact } from "./vendor.js";
-import { G as init_storage, H as init_prefs, K as readSetting, U as prefs, W as setPrefs, q as writeSetting } from "./shell.js";
+import { S as init_preact, c as y, h as init_hooks, l as A, m as d, n as u, o as init_signals_core_module, r as init_signals_module, s as j, t as init_jsxRuntime, w as x } from "./vendor.js";
 import { l as init_request, u as request } from "./lcu.js";
-import { a as init_controls, i as Switch, n as Row } from "./screens-settings.js";
+import { at as init_storage, it as setPrefs, nt as init_prefs, ot as readSetting, rt as prefs, st as writeSetting } from "./shell.js";
+import { l as init_controls, o as Switch, r as Row } from "./screens-settings.js";
 
 async function findPort() {
 	const ask = async (port) => {

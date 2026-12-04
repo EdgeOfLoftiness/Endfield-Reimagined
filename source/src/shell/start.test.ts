@@ -3,6 +3,7 @@ import { render } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import * as apply from '../theme/apply';
 import { enabled } from './layer';
+import { RECOVERY } from './Boundary';
 import { start } from './start';
 
 const sockets: unknown[] = [];
@@ -94,7 +95,7 @@ test('an arbitrary element in the body does not move or duplicate the root', asy
   other.remove();
 });
 
-test('an exception in the App body turns the layer off and gives Riot back', async () => {
+test('an exception in the App body that keeps happening turns the layer off after retrying and gives Riot back', async () => {
   const noise = vi.spyOn(console, 'error').mockImplementation(() => {});
   window.Toast = { success: vi.fn(), error: vi.fn() };
   const riot = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'rcp-fe-viewport-root' }));
@@ -110,9 +111,11 @@ test('an exception in the App body turns the layer off and gives Riot back', asy
   vi.spyOn(apply, 'mediaUrl').mockImplementation(() => {
     throw new Error('broke');
   });
+  const slow = [...RECOVERY.delays];
+  RECOVERY.delays = [0, 0, 0];
   enabled.value = true;
-  await new Promise((r) => setTimeout(r, 20));
-  expect(enabled.value).toBe(false);
+  await vi.waitFor(() => expect(enabled.value).toBe(false));
+  RECOVERY.delays = slow;
   expect(root.dataset.visible).toBe('false');
   expect(riot.style.visibility).toBe('');
   expect(window.Toast!.error).toHaveBeenCalledTimes(1);

@@ -1,10 +1,11 @@
 import { t as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n } from "./i18n.js";
-import { c as A, d as T, m as init_hooks, n as u, p as d, t as init_jsxRuntime, v as W, x, y as init_preact } from "./vendor.js";
-import { H as init_prefs, U as prefs } from "./shell.js";
+import { S as init_preact, c as y, f as T, h as init_hooks, l as A, m as d, n as u, o as init_signals_core_module, r as init_signals_module, t as init_jsxRuntime, w as x, x as W } from "./vendor.js";
 import { o as init_opgg, s as withLosses } from "./lcu.js";
-import { i as init_data, m as tierLabel, n as getJson } from "./screens-profile.js";
-import { H as init_assets, V as asset } from "./endfield.js";
+import { g as tierLabel, i as getJson, o as init_data } from "./screens-profile.js";
+import { Nt as asset$1, Pt as init_assets } from "./endfield.js";
+import { i as spotlightOf, r as init_skinSpotlights } from "./data.js";
+import { nt as init_prefs, rt as prefs } from "./shell.js";
 
 function Loader({ label, small }) {
 	return u("div", {
@@ -52,6 +53,357 @@ function useAction(fn) {
 function init_useAction() {
 	return (init_useAction = __esmMin((() => {
 		init_hooks();
+	})))();
+}
+
+function Rank({ puuid, queue }) {
+	const [e, setE] = d(null);
+	A(() => {
+		setE(null);
+		if (!puuid || !queue) return;
+		let live = true;
+		statsOf(puuid).then((m) => live && setE(m?.[queue] ?? null));
+		return () => {
+			live = false;
+		};
+	}, [puuid, queue]);
+	const label = tierLabel(e?.tier, e?.division);
+	if (!e || !label) return null;
+	return u("span", {
+		class: "rlc-rank",
+		title: label,
+		children: [u("img", {
+			src: crestUrl(e.tier),
+			alt: ""
+		}), u("span", { children: `• ${label} ${e.leaguePoints ?? 0} ${t("lp")}` })]
+	});
+}
+var RANKED_QUEUES, crestUrl, rankedQueueOf, cache$1, statsOf;
+function init_Rank() {
+	return (init_Rank = __esmMin((() => {
+		init_hooks();
+		init_assets();
+		init_i18n();
+		init_data();
+		init_opgg();
+		init_jsxRuntime();
+		RANKED_QUEUES = {
+			420: "RANKED_SOLO_5x5",
+			440: "RANKED_FLEX_SR",
+			4310: "JADE_RANKED_SOLO_5x5"
+		};
+		crestUrl = (tier) => asset$1(`img/oldranks/assets/full%20crests/${tier.toLowerCase()}.webp`);
+		rankedQueueOf = (queueId) => queueId ? RANKED_QUEUES[queueId] ?? null : null;
+		cache$1 = new Map();
+		statsOf = (puuid) => {
+			let p = cache$1.get(puuid);
+			if (!p) {
+				p = getJson(`/lol-ranked/v1/ranked-stats/${puuid}`).then((r) => withLosses(puuid, r?.queueMap));
+				cache$1.set(puuid, p);
+			}
+			return p;
+		};
+	})))();
+}
+
+function useEscape(fn) {
+	const latest = T(fn);
+	latest.current = fn;
+	A(() => {
+		const onKey = (e) => {
+			if (e.key === "Escape") latest.current();
+		};
+		const doc = document;
+		doc.addEventListener("keydown", onKey);
+		return () => doc.removeEventListener("keydown", onKey);
+	}, []);
+}
+function init_useEscape() {
+	return (init_useEscape = __esmMin((() => {
+		init_hooks();
+	})))();
+}
+
+function championJson(id) {
+	let p = cache.get(id);
+	if (!p) {
+		p = getJson(`/lol-game-data/assets/v1/champions/${id}.json`).then((c) => {
+			if (!c) cache.delete(id);
+			return c;
+		});
+		cache.set(id, p);
+	}
+	return p;
+}
+function findSkin(c, id) {
+	const skins = c.skins ?? [];
+	if (id) {
+		const hit = skins.find((s) => s.id === id || s.chromas?.some((x) => x.id === id) || s.questSkinInfo?.tiers?.some((x) => x.id === id));
+		if (hit) return hit;
+	}
+	return skins.find((s) => s.isBase) ?? skins[0];
+}
+function previewViews(skin, champion) {
+	const out = ["splash"];
+	if (skin.loadScreenPath) out.push("load");
+	if (skin.chromas?.length) out.push("chromas");
+	if (skin.skinFeaturePreviewData?.some((f) => f.videoPath)) out.push("features");
+	if (!skin.isBase && spotlightOf(skin.id)) out.push("spotlight");
+	else if ([champion.passive, ...champion.spells ?? []].some((a) => a?.abilityVideoPath)) out.push("abilities");
+	return out;
+}
+function SkinPreview({ championId, skinId, start, onClose, children }) {
+	useEscape(onClose);
+	const [champ, setChamp] = d(void 0);
+	A(() => {
+		let live = true;
+		championJson(championId).then((c) => live && setChamp(c));
+		return () => void (live = false);
+	}, [championId]);
+	const skin = champ ? findSkin(champ, skinId) : void 0;
+	const views = skin && champ ? previewViews(skin, champ) : [];
+	const chromaStart = skin?.chromas?.some((c) => c.id === skinId);
+	const [view, setView] = d(null);
+	const wanted = start === "abilities" && !views.includes("abilities") && views.includes("spotlight") ? "spotlight" : start;
+	const shown = view && views.includes(view) ? view : wanted && views.includes(wanted) ? wanted : chromaStart ? "chromas" : "splash";
+	const tier = skin?.questSkinInfo?.tiers?.find((x) => x.id === skinId);
+	const name = chromaStart ? skin?.chromas?.find((c) => c.id === skinId)?.name ?? skin?.name : tier?.name ?? skin?.name;
+	const bg = tier?.uncenteredSplashPath || tier?.splashPath || skin?.uncenteredSplashPath || skin?.splashPath || "";
+	const host = document.getElementById("rlc-root") ?? document.body;
+	return W(u("div", {
+		class: "rlc-pv",
+		role: "dialog",
+		"aria-modal": "true",
+		"aria-label": `${t("pvPreview")} · ${name ?? ""}`,
+		children: [
+			u("div", {
+				class: "rlc-pv-bg",
+				style: bg ? { backgroundImage: `url("${bg}")` } : void 0
+			}),
+			u("button", {
+				type: "button",
+				class: "rlc-pv-x",
+				"aria-label": t("storeClose"),
+				onClick: onClose,
+				children: "✕"
+			}),
+			champ === void 0 ? u("p", {
+				class: "rlc-pv-wait rlc-muted",
+				children: t("pvWait")
+			}) : null,
+			champ === null ? u("p", {
+				class: "rlc-pv-wait rlc-muted",
+				children: t("pvFailed")
+			}) : null,
+			skin && champ ? u(x, { children: [
+				u("header", {
+					class: "rlc-pv-head",
+					children: [u("small", {
+						class: "rlc-muted",
+						children: champ.name
+					}), u("h2", { children: name })]
+				}),
+				u("div", {
+					class: "rlc-pv-stage",
+					"data-view": shown,
+					children: [
+						shown === "splash" ? u(Splash, {
+							skin,
+							tier
+						}) : null,
+						shown === "load" ? u("img", {
+							class: "rlc-pv-load",
+							src: tier?.loadScreenPath || skin.loadScreenPath,
+							alt: ""
+						}) : null,
+						shown === "chromas" ? u(Chromas, {
+							skin,
+							first: chromaStart ? skinId : void 0
+						}) : null,
+						shown === "features" ? u(Videos, { items: (skin.skinFeaturePreviewData ?? []).filter((f) => f.videoPath).map((f) => ({
+							name: f.description ?? "",
+							icon: asset(f.iconPath),
+							video: asset(f.videoPath)
+						})) }) : null,
+						shown === "spotlight" && skin ? u(Spotlight, {
+							id: spotlightOf(skin.id),
+							title: name ?? ""
+						}) : null,
+						shown === "abilities" ? u(Videos, { items: [champ.passive, ...champ.spells ?? []].filter((a) => !!a?.abilityVideoPath).map((a, i) => ({
+							name: a.name,
+							key: i === 0 && champ.passive ? "P" : (a.spellKey ?? "").toUpperCase(),
+							icon: a.abilityIconPath ?? "",
+							video: cdn(a.abilityVideoPath),
+							poster: cdn(a.abilityVideoImagePath),
+							text: a.description
+						})) }) : null
+					]
+				}),
+				u("footer", {
+					class: "rlc-pv-foot",
+					children: [views.length > 1 ? u("nav", {
+						class: "rlc-tabs-text rlc-pv-tabs",
+						children: views.map((v) => u("button", {
+							type: "button",
+							"aria-current": v === shown ? "page" : void 0,
+							onClick: () => setView(v),
+							children: t(VIEW_LABEL[v])
+						}, v))
+					}) : null, children ? u("div", {
+						class: "rlc-pv-actions",
+						children
+					}) : null]
+				})
+			] }) : null
+		]
+	}), host);
+}
+function Splash({ skin, tier }) {
+	const still = tier?.uncenteredSplashPath || tier?.splashPath || skin.uncenteredSplashPath || skin.splashPath;
+	if (!tier && skin.splashVideoPath) return u("video", {
+		class: "rlc-pv-splash",
+		src: skin.splashVideoPath,
+		poster: still,
+		autoplay: true,
+		loop: true,
+		muted: true,
+		playsInline: true
+	});
+	return still ? u("img", {
+		class: "rlc-pv-splash",
+		src: still,
+		alt: ""
+	}) : null;
+}
+function Spotlight({ id, title }) {
+	const src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&rel=0&playsinline=1&modestbranding=1`;
+	return u("div", {
+		class: "rlc-pv-videos",
+		children: [u("iframe", {
+			class: "rlc-pv-video rlc-pv-spot",
+			src,
+			title,
+			allow: "autoplay; encrypted-media; fullscreen; picture-in-picture",
+			referrerpolicy: "strict-origin-when-cross-origin",
+			allowFullScreen: true
+		}), u("p", {
+			class: "rlc-pv-caption rlc-muted",
+			children: t("pvSpotlightBy")
+		})]
+	});
+}
+function Chromas({ skin, first }) {
+	const list = [...skin.chromaPath ? [{
+		id: skin.id,
+		name: t("pvDefault"),
+		chromaPath: skin.chromaPath
+	}] : [], ...skin.chromas ?? []];
+	const [id, setId] = d(first ?? list[0]?.id);
+	const current = list.find((c) => c.id === id) ?? list[0];
+	return u("div", {
+		class: "rlc-pv-chromas",
+		children: [
+			u("div", {
+				class: "rlc-pv-model",
+				children: current?.chromaPath ? u("img", {
+					src: current.chromaPath,
+					alt: ""
+				}, current.id) : null
+			}),
+			u("p", {
+				class: "rlc-pv-caption",
+				children: current?.name
+			}),
+			u("div", {
+				class: "rlc-pv-swatches",
+				role: "group",
+				"aria-label": t("csChromas"),
+				children: list.map((c) => u("button", {
+					type: "button",
+					class: "rlc-pv-swatch",
+					"aria-label": c.name,
+					title: c.name,
+					"aria-pressed": c.id === current?.id,
+					style: c.colors?.[0] ? { background: c.colors[0] } : void 0,
+					onClick: () => setId(c.id),
+					onMouseEnter: () => setId(c.id)
+				}, c.id))
+			})
+		]
+	});
+}
+function Videos({ items }) {
+	const [index, setIndex] = d(0);
+	const [broken, setBroken] = d(new Set());
+	const current = items[index] ?? items[0];
+	if (!current) return null;
+	return u("div", {
+		class: "rlc-pv-videos",
+		children: [
+			broken.has(current.video) ? u("div", {
+				class: "rlc-pv-video rlc-pv-novideo",
+				children: [current.icon ? u("img", {
+					src: current.icon,
+					alt: ""
+				}) : null, u("span", {
+					class: "rlc-muted",
+					children: t("pvNoVideo")
+				})]
+			}) : u("video", {
+				class: "rlc-pv-video",
+				src: current.video,
+				poster: current.poster || void 0,
+				autoplay: true,
+				loop: true,
+				muted: true,
+				playsInline: true,
+				onError: () => setBroken((b) => new Set(b).add(current.video))
+			}, current.video),
+			u("div", {
+				class: "rlc-pv-abilities",
+				role: "group",
+				children: items.map((a, i) => u("button", {
+					type: "button",
+					class: "rlc-pv-ability",
+					"aria-label": a.name,
+					title: a.name,
+					"aria-pressed": i === index,
+					onClick: () => setIndex(i),
+					children: [a.icon ? u("img", {
+						src: a.icon,
+						alt: ""
+					}) : null, a.key ? u("i", { children: a.key }) : null]
+				}, a.video))
+			}),
+			u("p", {
+				class: "rlc-pv-caption",
+				children: [u("b", { children: current.name }), current.text ? u("span", { children: current.text }) : null]
+			})
+		]
+	});
+}
+var ABILITY_CDN, cache, cdn, asset, VIEW_LABEL;
+function init_SkinPreview() {
+	return (init_SkinPreview = __esmMin((() => {
+		init_preact();
+		init_hooks();
+		init_i18n();
+		init_data();
+		init_useEscape();
+		init_skinSpotlights();
+		init_jsxRuntime();
+		ABILITY_CDN = "https://d28xe8vt774jo5.cloudfront.net/";
+		cache = new Map();
+		cdn = (path) => !path ? "" : /^https?:|^\//.test(path) ? path : ABILITY_CDN + path;
+		asset = (path) => !path ? "" : path.startsWith("/") ? path : `/lol-game-data/assets/${path}`;
+		VIEW_LABEL = {
+			splash: "pvSplash",
+			load: "pvLoading",
+			chromas: "csChromas",
+			features: "pvFeatures",
+			spotlight: "pvSpotlight",
+			abilities: "pvAbilities"
+		};
 	})))();
 }
 
@@ -119,71 +471,26 @@ function init_Crossfade() {
 	})))();
 }
 
-function useEscape(fn) {
-	const latest = T(fn);
-	latest.current = fn;
-	A(() => {
-		const onKey = (e) => {
-			if (e.key === "Escape") latest.current();
-		};
-		const doc = document;
-		doc.addEventListener("keydown", onKey);
-		return () => doc.removeEventListener("keydown", onKey);
-	}, []);
+function localRect(el) {
+	const r = el.getBoundingClientRect();
+	const k = layoutScale.peek();
+	return {
+		left: r.left * k,
+		top: r.top * k,
+		right: r.right * k,
+		bottom: r.bottom * k,
+		width: r.width * k,
+		height: r.height * k
+	};
 }
-function init_useEscape() {
-	return (init_useEscape = __esmMin((() => {
-		init_hooks();
-	})))();
-}
-
-function Rank({ puuid, queue }) {
-	const [e, setE] = d(null);
-	A(() => {
-		setE(null);
-		if (!puuid || !queue) return;
-		let live = true;
-		statsOf(puuid).then((m) => live && setE(m?.[queue] ?? null));
-		return () => {
-			live = false;
-		};
-	}, [puuid, queue]);
-	const label = tierLabel(e?.tier, e?.division);
-	if (!e || !label) return null;
-	return u("span", {
-		class: "rlc-rank",
-		title: label,
-		children: [u("img", {
-			src: crestUrl(e.tier),
-			alt: ""
-		}), u("span", { children: `• ${label} ${e.leaguePoints ?? 0} ${t("lp")}` })]
-	});
-}
-var RANKED_QUEUES, crestUrl, rankedQueueOf, cache, statsOf;
-function init_Rank() {
-	return (init_Rank = __esmMin((() => {
-		init_hooks();
-		init_assets();
-		init_i18n();
-		init_data();
-		init_opgg();
-		init_jsxRuntime();
-		RANKED_QUEUES = {
-			420: "RANKED_SOLO_5x5",
-			440: "RANKED_FLEX_SR",
-			4310: "JADE_RANKED_SOLO_5x5"
-		};
-		crestUrl = (tier) => asset(`img/oldranks/assets/full%20crests/${tier.toLowerCase()}.webp`);
-		rankedQueueOf = (queueId) => queueId ? RANKED_QUEUES[queueId] ?? null : null;
-		cache = new Map();
-		statsOf = (puuid) => {
-			let p = cache.get(puuid);
-			if (!p) {
-				p = getJson(`/lol-ranked/v1/ranked-stats/${puuid}`).then((r) => withLosses(puuid, r?.queueMap));
-				cache.set(puuid, p);
-			}
-			return p;
-		};
+var layoutScale, local, viewWidth, viewHeight;
+function init_geometry() {
+	return (init_geometry = __esmMin((() => {
+		init_signals_module();
+		layoutScale = y(1);
+		local = (v) => v * layoutScale.peek();
+		viewWidth = () => innerWidth * layoutScale.peek();
+		viewHeight = () => innerHeight * layoutScale.peek();
 	})))();
 }
 
@@ -439,6 +746,7 @@ function init_Rail() {
 			events: "M12 3 3 8l9 5 9-5zM3 13l9 5 9-5",
 			store: "M5 8h14l-1 12H6zm4 0V6a3 3 0 0 1 6 0v2",
 			clash: "M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3m10-4h3v1a3 3 0 0 1-3 3m-5 4v3m-4 3h8l-1-3H9z",
+			ops: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 12l6-4.5M12 16a4 4 0 1 0 0-8M12 12h.01",
 			settings: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z",
 			champselect: "M12 3 4 7v5c0 5 3.5 8 8 9 4.5-1 8-4 8-9V7z",
 			ingame: "M6 4l14 8-14 8z",
@@ -544,4 +852,4 @@ function init_scrollEdges() {
 	})))();
 }
 
-export { Button as C, Loader as D, useAction as E, init_Loader as O, init_Crossfade as S, init_useAction as T, rankedQueueOf as _, Rail as a, useEscape as b, init_MediaBackground as c, roleOf as d, init_useDecoded as f, init_Rank as g, crestUrl as h, init_Reveal as i, RoleIcon as l, Rank as m, watchScrollEdges as n, init_Rail as o, useDecoded as p, Reveal as r, MediaBackground as s, init_scrollEdges as t, init_RoleIcon as u, statsOf as v, init_Button as w, Crossfade as x, init_useEscape as y };
+export { Rank as A, Button as C, init_SkinPreview as D, championJson as E, init_useAction as F, useAction as I, Loader as L, init_Rank as M, rankedQueueOf as N, init_useEscape as O, statsOf as P, init_Loader as R, init_Crossfade as S, SkinPreview as T, local as _, Rail as a, viewWidth as b, init_MediaBackground as c, init_RoleIcon as d, roleOf as f, layoutScale as g, init_geometry as h, init_Reveal as i, crestUrl as j, useEscape as k, isVideo as l, useDecoded as m, watchScrollEdges as n, init_Rail as o, init_useDecoded as p, Reveal as r, MediaBackground as s, init_scrollEdges as t, RoleIcon as u, localRect as v, init_Button as w, Crossfade as x, viewHeight as y };

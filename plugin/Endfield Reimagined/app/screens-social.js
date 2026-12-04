@@ -1,11 +1,11 @@
 import { t as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n, r as locale } from "./i18n.js";
-import { a as init_signals_core_module, c as A, d as T, m as init_hooks, n as u, p as d, r as init_signals_module, s as y, t as init_jsxRuntime, x, y as init_preact } from "./vendor.js";
-import { G as init_storage, K as readSetting, L as init_sound, R as playChatSound, q as writeSetting } from "./shell.js";
+import { S as init_preact, c as y, f as T, h as init_hooks, l as A, m as d, n as u, o as init_signals_core_module, r as init_signals_module, t as init_jsxRuntime, w as x } from "./vendor.js";
 import { l as init_request, u as request } from "./lcu.js";
-import { E as useAction, T as init_useAction, _ as rankedQueueOf, f as init_useDecoded, g as init_Rank, h as crestUrl, m as Rank, p as useDecoded } from "./ui.js";
-import { i as init_data, m as tierLabel, n as getJson } from "./screens-profile.js";
-import { c as formatClock, l as init_format } from "./screens-lobby.js";
+import { A as Rank, F as init_useAction, I as useAction, M as init_Rank, N as rankedQueueOf, j as crestUrl, m as useDecoded, p as init_useDecoded } from "./ui.js";
+import { g as tierLabel, i as getJson, o as init_data } from "./screens-profile.js";
+import { $ as playChatSound, X as init_sound, at as init_storage, ot as readSetting, st as writeSetting } from "./shell.js";
+import { c as init_leave, d as init_format, l as leaveLobby, u as formatClock } from "./screens-lobby.js";
 import { b as init_appearOffline, y as chooseAvailability } from "./plugins.js";
 
 function presenceOf(f) {
@@ -203,6 +203,278 @@ function init_FriendCard() {
 	})))();
 }
 
+function spectateBody(f) {
+	const lol = f.lol ?? {};
+	const status = lol.gameStatus;
+	if (status !== "inGame" && status !== "spectating") return null;
+	const key = lol.spectatorKey ?? "";
+	if (!key || lol.isObservable === "NONE") return null;
+	const relay = status === "spectating";
+	const puuid = (relay ? lol.spectatingTargetPuuid : lol.puuid || f.puuid) ?? "";
+	if (!puuid) return null;
+	return {
+		dropInSpectateGameId: (relay ? lol.dropInSpectateGameId : f.name) ?? "",
+		gameQueueType: lol.gameQueueType ?? "",
+		allowObserveMode: lol.isObservable || "ALL",
+		puuid,
+		spectatorKey: key
+	};
+}
+async function call(fetcher, method, path, body) {
+	const attempt = (async () => {
+		try {
+			const r = await fetcher(path, body === void 0 ? { method } : {
+				method,
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(body)
+			});
+			const text = await r.text().catch(() => "");
+			let data = null;
+			try {
+				data = text ? JSON.parse(text) : null;
+			} catch {
+				data = null;
+			}
+			return {
+				ok: r.ok,
+				data,
+				lost: false
+			};
+		} catch {
+			return {
+				ok: false,
+				data: null,
+				lost: false
+			};
+		}
+	})();
+	let timer;
+	const timeout = new Promise((resolve) => {
+		timer = setTimeout(() => resolve({
+			ok: false,
+			data: null,
+			lost: true
+		}), SPECTATE.requestMs);
+	});
+	const reply = await Promise.race([attempt, timeout]);
+	clearTimeout(timer);
+	return reply;
+}
+function untilPhase(lcu, ms, stop, decide) {
+	return new Promise((resolve) => {
+		let settled = false;
+		let unsubscribe = null;
+		const finish = (r) => {
+			if (settled) return;
+			settled = true;
+			clearTimeout(timer);
+			stop.removeEventListener("abort", aborted);
+			unsubscribe?.();
+			resolve(r);
+		};
+		const aborted = () => finish("timeout");
+		const timer = setTimeout(() => finish("timeout"), ms);
+		stop.addEventListener("abort", aborted);
+		unsubscribe = lcu.gameflowPhase.subscribe((s) => {
+			const r = decide(s.data ?? "");
+			if (r) finish(r);
+		});
+		if (settled) unsubscribe();
+	});
+}
+function watchSpectateEntry(lcu) {
+	let prev = lcu.gameflowPhase.peek().data ?? "";
+	return lcu.gameflowPhase.subscribe((state) => {
+		const phase = state.data ?? "";
+		if (!phase || phase === prev) return;
+		if (phase === "ChampSelect") spectateEntry.value = prev === "None";
+		else spectateEntry.value = false;
+		prev = phase;
+	});
+}
+function spectatorSession(lcu, session) {
+	if (session.isSpectating === true) return true;
+	const step = watchJob.value?.step;
+	if (step === "loading" || step === "delay" || spectateEntry.value) return true;
+	return !session.myTeam.some((c) => c.cellId === session.localPlayerCellId) && session.myTeam.length + session.theirTeam.length > 0 && phaseOf(lcu) === "ChampSelect";
+}
+function cancelWatch() {
+	current?.abort();
+	current = null;
+	last = null;
+	clearTimeout(clearTimer);
+	watchJob.value = null;
+}
+async function watchFriend(lcu, f, fetcher = (u, i) => fetch(u, i)) {
+	const running = watchJob.value;
+	if (current && running && IN_FLIGHT.has(running.step)) return running.step;
+	cancelWatch();
+	const ctl = new AbortController();
+	current = ctl;
+	const stop = ctl.signal;
+	last = {
+		lcu,
+		friend: f,
+		fetcher
+	};
+	const job = {
+		id: f.id,
+		name: friendName(f),
+		puuid: f.puuid,
+		step: "checking",
+		tries: 0
+	};
+	const set = (step) => {
+		if (stop.aborted) return step;
+		job.step = step;
+		watchJob.value = { ...job };
+		if (FINAL.has(step)) {
+			current = null;
+			if (!STICKY.has(step)) clearTimer = setTimeout(() => {
+				if (watchJob.value?.id === job.id && watchJob.value.step === step) watchJob.value = null;
+			}, SPECTATE.doneMs);
+		}
+		return step;
+	};
+	set("checking");
+	const deadline = Date.now() + SPECTATE.giveUpMs;
+	let friend = f;
+	let refused = 0;
+	let odd = 0;
+	while (!stop.aborted) {
+		if (spectatingNow(lcu)) return set("already");
+		if (phaseOf(lcu) === "Lobby") return set("lobby");
+		if (BUSY.has(phaseOf(lcu))) return set("busy");
+		const fresh = await call(fetcher, "GET", `/lol-chat/v1/friends/${encodeURIComponent(f.id)}`);
+		if (stop.aborted) break;
+		if (fresh.ok && fresh.data) friend = fresh.data;
+		const body = spectateBody(friend);
+		if (!body) return set("ended");
+		const open = await call(fetcher, "GET", `/lol-spectator/v3/buddy/can-spectate/${encodeURIComponent(friend.puuid)}/${encodeURIComponent(body.spectatorKey)}`);
+		if (stop.aborted) break;
+		if (open.ok && open.data?.availableForWatching === false) {
+			refused += 1;
+			if (refused >= SPECTATE.closedTries) return set("closed");
+		} else {
+			set("launching");
+			const launch = await call(fetcher, "POST", "/lol-spectator/v1/spectate/launch", body);
+			if (stop.aborted) break;
+			const said = launch.data?.message ?? "";
+			if (!launch.ok && IN_FLOW.test(said)) return set(phaseOf(lcu) === "Lobby" ? "lobby" : "busy");
+			if (!launch.ok && !launch.lost && !NOT_FOUND.test(said) && ++odd >= SPECTATE.oddTries) return set("failed");
+			if (launch.ok || launch.lost) {
+				set("loading");
+				let result = await untilPhase(lcu, SPECTATE.loadMs, stop, afterLaunch);
+				if (stop.aborted) break;
+				const delayed = result === "delayed";
+				if (delayed) {
+					set("delay");
+					result = await untilPhase(lcu, SPECTATE.delayMs, stop, afterDelay);
+					if (stop.aborted) break;
+				}
+				if (result === "started") return set("watching");
+				if (result === "failed") {
+					if (phaseOf(lcu) === "FailedToLaunch") await call(fetcher, "POST", "/lol-gameflow/v1/ack-failed-to-launch");
+					return set("failed");
+				}
+				if (delayed) return set("failed");
+			}
+		}
+		if (Date.now() + SPECTATE.retryMs > deadline) return set("failed");
+		job.tries += 1;
+		set("waiting");
+		await pause(SPECTATE.retryMs, stop);
+	}
+	return job.step;
+}
+async function leaveLobbyAndWatch() {
+	const run = last;
+	if (!run) return null;
+	cancelWatch();
+	await leaveLobby(run.lcu, run.fetcher);
+	return watchFriend(run.lcu, run.friend, run.fetcher);
+}
+async function leaveSpectate(lcu, fetcher = (u, i) => fetch(u, i)) {
+	cancelWatch();
+	const stop = new AbortController().signal;
+	for (const path of EXITS) {
+		if (lcu.gameflowPhase.value.data !== "ChampSelect") return true;
+		await call(fetcher, "POST", path);
+		if (await untilPhase(lcu, SPECTATE.leaveMs, stop, (p) => p === "ChampSelect" || p === "" ? null : "left") === "left") return true;
+	}
+	return false;
+}
+var SPECTATE, watchJob, BUSY, STARTED, BROKEN, FINAL, STICKY, IN_FLOW, NOT_FOUND, IN_FLIGHT, canWatch, pause, afterLaunch, afterDelay, phaseOf, spectateEntry, spectatingNow, current, last, clearTimer, EXITS;
+function init_spectate() {
+	return (init_spectate = __esmMin((() => {
+		init_signals_module();
+		init_FriendCard();
+		init_leave();
+		SPECTATE = {
+			retryMs: 8e3,
+			giveUpMs: 3e5,
+			loadMs: 4e4,
+			delayMs: 42e4,
+			requestMs: 1e4,
+			closedTries: 3,
+			oddTries: 3,
+			doneMs: 6e3,
+			leaveMs: 2500
+		};
+		watchJob = y(null);
+		BUSY = new Set([
+			"Matchmaking",
+			"ReadyCheck",
+			"ChampSelect",
+			"GameStart",
+			"InProgress",
+			"Reconnect",
+			"WaitingForStats",
+			"PreEndOfGame",
+			"CheckedIntoTournament"
+		]);
+		STARTED = new Set(["GameStart", "InProgress"]);
+		BROKEN = new Set(["FailedToLaunch", "TerminatedInError"]);
+		FINAL = new Set([
+			"watching",
+			"ended",
+			"busy",
+			"lobby",
+			"already",
+			"closed",
+			"failed"
+		]);
+		STICKY = new Set(["lobby"]);
+		IN_FLOW = /already in gameflow/i;
+		NOT_FOUND = /not ?found|404/i;
+		IN_FLIGHT = new Set([
+			"launching",
+			"loading",
+			"delay"
+		]);
+		canWatch = (f) => spectateBody(f) !== null;
+		pause = (ms, stop) => new Promise((resolve) => {
+			if (stop.aborted) return resolve();
+			const done = () => {
+				clearTimeout(timer);
+				stop.removeEventListener("abort", done);
+				resolve();
+			};
+			const timer = setTimeout(done, ms);
+			stop.addEventListener("abort", done);
+		});
+		afterLaunch = (p) => STARTED.has(p) ? "started" : BROKEN.has(p) ? "failed" : p === "ChampSelect" ? "delayed" : null;
+		afterDelay = (p) => STARTED.has(p) ? "started" : BROKEN.has(p) ? "failed" : p === "ChampSelect" || p === "" ? null : "left";
+		phaseOf = (lcu) => lcu.gameflowPhase.value.data ?? "";
+		spectateEntry = y(false);
+		spectatingNow = (lcu) => lcu.spectating.value.data === true || lcu.gameflowPhase.value.data === "ChampSelect" && lcu.champSelect.value.data?.isSpectating === true;
+		current = null;
+		last = null;
+		;
+		EXITS = ["/lol-gameflow/v1/spectate/quit", "/lol-lobby/v1/lobby/custom/cancel-champ-select"];
+	})))();
+}
+
 function useConversation(lcu, id) {
 	const [messages, setMessages] = d([]);
 	A(() => {
@@ -297,7 +569,7 @@ function useActiveConversation(id) {
 		};
 	}, [id]);
 }
-function ChatBody({ lcu, conversationId }) {
+function ChatBody({ lcu, conversationId, compact = false }) {
 	const messages = useConversation(lcu, conversationId);
 	useActiveConversation(conversationId);
 	const me = lcu.chatMe.value.data?.puuid;
@@ -306,6 +578,9 @@ function ChatBody({ lcu, conversationId }) {
 	const isChat = (m) => m?.type === "chat" || m?.type === "groupchat";
 	const [draft, setDraft] = d("");
 	const list = T(null);
+	const stick = T(true);
+	const seen = T(0);
+	const [unseen, setUnseen] = d(0);
 	const send = useAction(async (body) => {
 		sent.set(conversationId, {
 			body,
@@ -317,48 +592,80 @@ function ChatBody({ lcu, conversationId }) {
 		});
 		setDraft("");
 	});
-	A(() => {
+	const toBottom = () => {
 		const el = list.current;
 		if (el) el.scrollTop = el.scrollHeight;
-	}, [messages.length]);
+		stick.current = true;
+		setUnseen(0);
+	};
+	const onScroll = () => {
+		const el = list.current;
+		if (!el) return;
+		stick.current = el.scrollHeight - el.scrollTop - el.clientHeight <= 32;
+		if (stick.current) setUnseen(0);
+	};
+	A(() => {
+		stick.current = true;
+		seen.current = 0;
+		setUnseen(0);
+	}, [conversationId]);
+	A(() => {
+		const added = shown.slice(seen.current);
+		seen.current = shown.length;
+		if (!added.length) return;
+		const mineLast = !!me && added[added.length - 1]?.fromPuuid === me;
+		if (stick.current || mineLast) toBottom();
+		else setUnseen((n) => n + added.filter(isChat).length);
+	}, [shown.length]);
 	return u("div", {
 		class: "rlc-chat-body",
-		children: [u("div", {
-			class: "rlc-chat-msgs",
-			ref: list,
-			children: shown.map((m, i) => {
-				const mine = !!me && m.fromPuuid === me;
-				const first = isChat(m) && !(isChat(shown[i - 1]) && authorKey(shown[i - 1]) === authorKey(m));
-				return u("div", {
-					class: "rlc-chat-msg",
-					"data-mine": mine ? "true" : void 0,
-					"data-system": isChat(m) ? void 0 : "true",
-					"data-first": first ? "true" : void 0,
-					children: [
-						first ? u("span", {
-							class: "rlc-chat-author",
-							children: mine ? t("socYou") : author(m)
-						}) : null,
-						u("span", {
-							class: "rlc-chat-text",
-							children: m.body
-						}),
-						u("small", { children: messageTime(m.timestamp) })
-					]
-				}, m.id);
+		"data-compact": compact ? "true" : void 0,
+		children: [
+			u("div", {
+				class: "rlc-chat-msgs",
+				ref: list,
+				onScroll,
+				children: shown.map((m, i) => {
+					const mine = !!me && m.fromPuuid === me;
+					const first = isChat(m) && (compact || !(isChat(shown[i - 1]) && authorKey(shown[i - 1]) === authorKey(m)));
+					return u("div", {
+						class: "rlc-chat-msg",
+						"data-mine": mine ? "true" : void 0,
+						"data-system": isChat(m) ? void 0 : "true",
+						"data-first": first ? "true" : void 0,
+						children: [
+							first ? u("span", {
+								class: "rlc-chat-author",
+								children: mine ? t("socYou") : author(m)
+							}) : null,
+							u("span", {
+								class: "rlc-chat-text",
+								children: m.body
+							}),
+							u("small", { children: messageTime(m.timestamp) })
+						]
+					}, m.id);
+				})
+			}),
+			unseen > 0 ? u("button", {
+				type: "button",
+				class: "rlc-chat-unseen",
+				onClick: toBottom,
+				children: `${unseen} ${t(unseen === 1 ? "chatNewOne" : "chatNewMany")} ↓`
+			}) : null,
+			u("input", {
+				class: "rlc-input rlc-chat-input",
+				placeholder: t("typeMessage"),
+				"aria-label": t("typeMessage"),
+				value: draft,
+				maxLength: 500,
+				onInput: (e) => setDraft(e.currentTarget.value),
+				onKeyDown: (e) => {
+					if (e.key === "Enter" && draft.trim() && !send.pending) send.run(draft.trim());
+					if (e.key === "Escape") e.currentTarget.blur();
+				}
 			})
-		}), u("input", {
-			class: "rlc-input rlc-chat-input",
-			placeholder: t("typeMessage"),
-			"aria-label": t("typeMessage"),
-			value: draft,
-			maxLength: 500,
-			onInput: (e) => setDraft(e.currentTarget.value),
-			onKeyDown: (e) => {
-				if (e.key === "Enter" && draft.trim() && !send.pending) send.run(draft.trim());
-				if (e.key === "Escape") e.currentTarget.blur();
-			}
-		})]
+		]
 	});
 }
 function ChatWindow({ lcu, conversationId, title, onClose }) {
@@ -475,7 +782,7 @@ function ChatDock({ lcu, open, active, onActivate, onClose }) {
 		})]
 	});
 }
-var base, authorKey, sent, SENT_ECHO_MS, opened, ACTIVE, setActive, ROOM_NOISE, conversationTitle, removeConversation;
+var base, authorKey, sent, SENT_ECHO_MS, opened, ACTIVE, setActive, ROOM_NOISE, STICK_PX, conversationTitle, removeConversation;
 function init_Chat() {
 	return (init_Chat = __esmMin((() => {
 		init_hooks();
@@ -498,6 +805,7 @@ function init_Chat() {
 			body: JSON.stringify({ id })
 		} : { method: "DELETE" }).catch(() => {});
 		ROOM_NOISE = new Set(["joined_room", "left_room"]);
+		STICK_PX = 32;
 		conversationTitle = (lcu, id) => {
 			const c = lcu.conversations.value.data?.find((x) => x.id === id);
 			const f = lcu.friends.value.data?.find((x) => x.id === id);
@@ -563,7 +871,8 @@ function ContextChat({ lcu, roomId, join, hidden = false }) {
 			]
 		}), open || closing ? u(ChatBody, {
 			lcu,
-			conversationId: conversation.id
+			conversationId: conversation.id,
+			compact: true
 		}) : null]
 	});
 }
@@ -579,6 +888,89 @@ function init_ContextChat() {
 		collapsed = new Set();
 		roomChatOpen = y(false);
 		CLOSE_MS = 340;
+	})))();
+}
+
+function EyeIcon() {
+	return u("svg", {
+		viewBox: "0 0 24 24",
+		width: "14",
+		height: "14",
+		"aria-hidden": "true",
+		children: [u("path", {
+			d: "M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z",
+			fill: "none",
+			stroke: "currentColor",
+			"stroke-width": "1.8",
+			"stroke-linejoin": "round"
+		}), u("circle", {
+			cx: "12",
+			cy: "12",
+			r: "3.2",
+			fill: "currentColor"
+		})]
+	});
+}
+function SpectateNotice() {
+	const job = watchJob.value;
+	if (!job || job.step === "delay") return null;
+	const done = FINAL.has(job.step);
+	const line = t(LINE[job.step]);
+	return u("div", {
+		class: "rlc-watch",
+		role: "status",
+		"aria-live": "polite",
+		"data-step": job.step,
+		children: [
+			u("span", {
+				class: "rlc-watch-icon",
+				children: u(EyeIcon, {})
+			}),
+			u("span", {
+				class: "rlc-watch-text",
+				children: [u("b", { children: [
+					t("spectate"),
+					" · ",
+					job.name
+				] }), u("small", { children: job.step === "waiting" && job.tries > 1 ? `${line} (${job.tries})` : line })]
+			}),
+			job.step === "lobby" ? u("button", {
+				type: "button",
+				class: "rlc-watch-act",
+				onClick: () => void leaveLobbyAndWatch(),
+				children: t("watchLeaveLobby")
+			}) : null,
+			u("button", {
+				type: "button",
+				class: "rlc-watch-x",
+				"aria-label": done ? t("close") : t("cancel"),
+				title: done ? t("close") : t("cancel"),
+				onClick: cancelWatch,
+				children: "✕"
+			})
+		]
+	});
+}
+var LINE;
+function init_SpectateNotice() {
+	return (init_SpectateNotice = __esmMin((() => {
+		init_i18n();
+		init_spectate();
+		init_jsxRuntime();
+		LINE = {
+			checking: "watchChecking",
+			waiting: "watchWaiting",
+			launching: "watchLaunching",
+			loading: "watchLoading",
+			delay: "watchDelay",
+			watching: "watchWatching",
+			ended: "watchEnded",
+			busy: "watchBusy",
+			lobby: "watchLobby",
+			already: "watchAlready",
+			closed: "watchClosed",
+			failed: "watchFailed"
+		};
 	})))();
 }
 
@@ -810,4 +1202,4 @@ function init_FriendTools() {
 	})))();
 }
 
-export { openParty as _, init_FriendTools as a, useBanner as b, roomChatOpen as c, FriendCard as d, PRESENCE_ORDER as f, isActive as g, init_FriendCard as h, StatusEditor as i, ChatDock as l, friendName as m, Folder as n, ContextChat as o, activityLine as p, FriendRequests as r, init_ContextChat as s, AddFriend as t, init_Chat as u, presenceOf as v, profileIcon as y };
+export { presenceOf as A, FriendCard as C, init_FriendCard as D, friendName as E, useBanner as M, isActive as O, watchSpectateEntry as S, activityLine as T, init_spectate as _, init_FriendTools as a, watchFriend as b, init_SpectateNotice as c, roomChatOpen as d, ChatDock as f, cancelWatch as g, canWatch as h, StatusEditor as i, profileIcon as j, openParty as k, ContextChat as l, SPECTATE as m, Folder as n, EyeIcon as o, init_Chat as p, FriendRequests as r, SpectateNotice as s, AddFriend as t, init_ContextChat as u, leaveSpectate as v, PRESENCE_ORDER as w, watchJob as x, spectatorSession as y };

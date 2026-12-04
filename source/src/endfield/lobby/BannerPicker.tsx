@@ -2,10 +2,11 @@ import { createPortal } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { two } from '../format';
 import { BANNER_ART, bannerPool, bannerUrl, ownBanner, setOwnBanner } from './banners';
+import { localRect, viewHeight, viewWidth } from '../../ui/geometry';
 
-type Place = { top?: number; bottom?: number; right: number };
+type Place = { top?: number; bottom?: number; right: number; max: number };
 
-const PANEL_H = 380;
+const PANEL_H = 430;
 const DIALOG = { role: 'dialog' } as Record<string, string>;
 
 export function BannerPicker() {
@@ -33,6 +34,9 @@ export function BannerPicker() {
     };
     document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('keydown', onKey, true);
+    const box = panel.current;
+    const chosen = box?.querySelector<HTMLElement>('.ef-bn-tile[aria-pressed="true"]');
+    if (box && chosen) box.scrollTop = Math.max(0, chosen.offsetTop - (box.clientHeight - chosen.offsetHeight) / 2);
     return () => {
       document.removeEventListener('pointerdown', onDown, true);
       document.removeEventListener('keydown', onKey, true);
@@ -41,9 +45,12 @@ export function BannerPicker() {
 
   const toggle = () => {
     if (open) return setPlace(null);
-    const r = button.current!.getBoundingClientRect();
-    const right = Math.max(8, window.innerWidth - r.right);
-    setPlace(window.innerHeight - r.bottom >= PANEL_H + 12 ? { top: r.bottom + 6, right } : { bottom: Math.max(8, window.innerHeight - r.top + 6), right });
+    const r = localRect(button.current!);
+    const right = Math.max(8, viewWidth() - r.right);
+    const below = viewHeight() - r.bottom - 14;
+    const above = r.top - 14;
+    const fit = (space: number) => Math.max(160, Math.min(PANEL_H, space));
+    setPlace(below >= PANEL_H || below >= above ? { top: r.bottom + 6, right, max: fit(below) } : { bottom: Math.max(8, viewHeight() - r.top + 6), right, max: fit(above) });
   };
 
   const current = ownBanner.value;
@@ -53,7 +60,7 @@ export function BannerPicker() {
       ref={panel}
       {...DIALOG}
       aria-label="Your banner"
-      style={{ top: place.top !== undefined ? `${place.top}px` : 'auto', bottom: place.bottom !== undefined ? `${place.bottom}px` : 'auto', right: `${place.right}px` }}
+      style={{ top: place.top !== undefined ? `${place.top}px` : 'auto', bottom: place.bottom !== undefined ? `${place.bottom}px` : 'auto', right: `${place.right}px`, maxHeight: `${place.max}px` }}
     >
       <p class="ef-wp-head">YOUR BANNER  //  ENDFIELD</p>
       <div class="ef-bn-grid">

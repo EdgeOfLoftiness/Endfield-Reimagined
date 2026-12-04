@@ -129,13 +129,14 @@ const shortDate = (iso: string) => new Date(iso).toLocaleDateString(locale(), { 
 
 const champHint = (item: StoreItem, champ: string | undefined): string => (champ && item.kind !== 'champion' && !fold(item.name).includes(fold(champ)) ? champ : '');
 
-export function Store({ lcu, purchase = openRiotPurchase, buyRp = openRiotRpPurchase }: { lcu: Lcu; purchase?: (item: PurchaseItem, done?: () => void) => 'dialog' | 'store'; buyRp?: () => Promise<'dialog' | 'store'> }) {
-  const [tab, setTab] = useState<Tab>('featured');
+export function Store({ lcu, champion, purchase = openRiotPurchase, buyRp = openRiotRpPurchase }: { lcu: Lcu; champion?: number; purchase?: (item: PurchaseItem, done?: () => void) => 'dialog' | 'store'; buyRp?: () => Promise<'dialog' | 'store'> }) {
+  const [tab, setTab] = useState<Tab>(champion ? 'champions' : 'featured');
   const [data, setData] = useState<Data | null>(null);
   const [open, setOpen] = useState<StoreItem | null>(null);
   const [preview, setPreview] = useState<StoreItem | null>(null);
   const [riot, setRiot] = useState(false);
   const [rev, setRev] = useState(0);
+  const wanted = useRef(champion);
   const reload = () => setRev((n) => n + 1);
 
   useEffect(() => {
@@ -143,7 +144,10 @@ export function Store({ lcu, purchase = openRiotPurchase, buyRp = openRiotRpPurc
     void load().then((d) => {
       if (!live) return;
       setData(d);
-      setOpen((o) => (o ? (d.items.find((i) => i.key === o.key) ?? o) : o));
+      const asked = wanted.current;
+      wanted.current = undefined;
+      const hit = asked ? d.items.find((i) => i.kind === 'champion' && i.championId === asked) : undefined;
+      setOpen((o) => hit ?? (o ? (d.items.find((i) => i.key === o.key) ?? o) : o));
     });
     return () => void (live = false);
   }, [rev]);

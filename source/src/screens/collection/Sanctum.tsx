@@ -4,6 +4,7 @@ import { request } from '../../lcu/request';
 import { Confirm } from '../../shell/overlays/Confirm';
 import { useAction } from '../../ui/useAction';
 import { useEscape } from '../../ui/useEscape';
+import { isVideo } from '../../ui/MediaBackground';
 import { Reveal } from '../../ui/Reveal';
 import { getJson } from '../profile/data';
 
@@ -187,7 +188,12 @@ export function Sanctum({ load = getJson, initialBanner = null }: { load?: Load;
 
   const skin = (b: SanctumBanner) => (Array.isArray(details) ? details : []).find((d) => d.item?.itemId === b.bannerSkin?.id);
   const name = (b: SanctumBanner) => skin(b)?.item?.name ?? '';
-  const art = banner.bannerBackgroundTexture || skin(banner)?.assets?.splashPath;
+  const still = (b: SanctumBanner) => {
+    const tex = b.bannerBackgroundTexture;
+    return tex && !isVideo(tex) ? tex : skin(b)?.assets?.splashPath || skin(b)?.assets?.tilePath;
+  };
+  const motion = banner.bannerBackgroundTexture && isVideo(banner.bannerBackgroundTexture) ? banner.bannerBackgroundTexture : null;
+  const art = still(banner);
   const left = banner.chasePityThreshold ? Math.max(0, banner.chasePityThreshold - (banner.pityCounter?.amount ?? 0)) : null;
   const end = banner.endDate ? endsIn(banner.endDate * 1000) : null;
   const sparks = wallet?.lol_blessing_token ?? 0;
@@ -197,6 +203,7 @@ export function Sanctum({ load = getJson, initialBanner = null }: { load?: Load;
   return (
     <div class="rlc-lt-sanctum">
       <div class="rlc-lt-hero" style={art ? { backgroundImage: `url("${art}")` } : undefined}>
+        {motion ? <HeroVideo key={motion} src={motion} poster={art} /> : null}
         <div class="rlc-lt-hero-in">
           <small class="rlc-lt-rarity" data-rarity="mythic">{t('lootTabSanctum')}</small>
           <h2>{name(banner)}</h2>
@@ -235,7 +242,7 @@ export function Sanctum({ load = getJson, initialBanner = null }: { load?: Load;
       {list.length > 1 ? (
         <div class="rlc-lt-banners">
           {list.map((b) => (
-            <button type="button" key={b.id} aria-pressed={b === banner} aria-label={name(b) || t('lootTabSanctum')} disabled={roll.pending} onClick={() => setChosen(b.id)} style={b.bannerBackgroundTexture ? { backgroundImage: `url("${b.bannerBackgroundTexture}")` } : undefined}>
+            <button type="button" key={b.id} aria-pressed={b === banner} aria-label={name(b) || t('lootTabSanctum')} disabled={roll.pending} onClick={() => setChosen(b.id)} style={still(b) ? { backgroundImage: `url("${still(b)}")` } : undefined}>
               <span>{name(b)}</span>
             </button>
           ))}
@@ -282,6 +289,16 @@ export function Sanctum({ load = getJson, initialBanner = null }: { load?: Load;
       {result ? <RollResults load={load} drops={result} onClose={() => setResult(null)} /> : null}
     </div>
   );
+}
+
+function HeroVideo({ src, poster }: { src: string; poster?: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    void ref.current?.play().catch(() => {});
+  }, [src]);
+  if (failed) return null;
+  return <video ref={ref} class="rlc-lt-hero-video" src={src} poster={poster} autoplay muted loop playsInline preload="auto" aria-hidden="true" onError={() => setFailed(true)} />;
 }
 
 function SparkPacks({ offer, rp, onPick, onClose }: { offer: { price: number; left: number }; rp: number; onPick: (q: number) => void; onClose: () => void }) {

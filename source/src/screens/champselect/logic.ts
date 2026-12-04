@@ -99,6 +99,8 @@ export function laneOpponent(enemies: Cell[], position: string, lanes: Record<st
 }
 
 export const BRAVERY = -3;
+export const NO_BAN = -1;
+export const NO_BAN_ICON = '/lol-game-data/assets/v1/champion-icons/-1.png';
 
 const ARENA_TRIO_QUEUES = [1740, 1750, 1751, 1753, 1756, 1759, 1762, 1765];
 export const arenaTeamSize = (queueId: number | null | undefined) => (ARENA_TRIO_QUEUES.includes(queueId ?? 0) ? 3 : 2);

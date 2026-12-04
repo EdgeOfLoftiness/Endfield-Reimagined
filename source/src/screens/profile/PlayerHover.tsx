@@ -5,6 +5,7 @@ import type { Lcu } from '../../lcu';
 import { crestUrl, statsOf, type Entry } from '../../ui/Rank';
 import { profileIcon, useBanner } from '../social/FriendCard';
 import { tierLabel } from './data';
+import { localRect, viewHeight, viewWidth } from '../../ui/geometry';
 
 export interface CardPlayer {
   puuid: string;
@@ -28,9 +29,9 @@ export function PlayerHover({ lcu, player, children }: { lcu: Lcu; player: CardP
   const show = (el: HTMLElement) => {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      const r = el.getBoundingClientRect();
-      const left = r.right + 12 + CARD_W <= window.innerWidth ? r.right + 12 : Math.max(8, r.left - CARD_W - 12);
-      const top = Math.min(Math.max(8, r.top - 24), window.innerHeight - CARD_H - 8);
+      const r = localRect(el);
+      const left = r.right + 12 + CARD_W <= viewWidth() ? r.right + 12 : Math.max(8, r.left - CARD_W - 12);
+      const top = Math.min(Math.max(8, r.top - 24), viewHeight() - CARD_H - 8);
       setAt({ left, top });
     }, HOVER_DELAY_MS);
   };

@@ -1,25 +1,34 @@
 import { createPortal } from 'preact';
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { useEscape } from '../../ui/useEscape';
+import { localRect, viewHeight, viewWidth } from '../../ui/geometry';
 
 export interface MenuItem {
   label: string;
   run: () => void;
 }
 
+interface Place {
+  top?: number;
+  bottom?: number;
+  left?: number;
+  right?: number;
+}
+
 const ITEM_H = 34;
+const MENU_W = 200;
 
 export function MemberMenu({ items, floating = false }: { items: MenuItem[]; floating?: boolean }) {
-  const [open, setOpen] = useState<{ top?: number; bottom?: number; right: number } | null>(null);
+  const [open, setOpen] = useState<Place | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const toggle = () => {
     if (open) return setOpen(null);
     if (!floating) return setOpen({ right: 0 });
-    const r = button.current!.getBoundingClientRect();
-    const right = window.innerWidth - r.right;
-    const below = window.innerHeight - r.bottom;
-    setOpen(below >= items.length * ITEM_H + 24 ? { top: r.bottom + 6, right } : { bottom: window.innerHeight - r.top + 6, right });
+    const r = localRect(button.current!);
+    const right = viewWidth() - r.right;
+    const below = viewHeight() - r.bottom;
+    setOpen(below >= items.length * ITEM_H + 24 ? { top: r.bottom + 6, right } : { bottom: viewHeight() - r.top + 6, right });
   };
   const list = open ? <MenuList items={items} close={() => setOpen(null)} place={floating ? open : null} /> : null;
   const root = floating ? document.getElementById('rlc-root') : null;
@@ -33,12 +42,45 @@ export function MemberMenu({ items, floating = false }: { items: MenuItem[]; flo
   );
 }
 
-function MenuList({ items, close, place }: { items: MenuItem[]; close: () => void; place: { top?: number; bottom?: number; right: number } | null }) {
+export function placeAt(x: number, y: number, count: number): Place {
+  const below = viewHeight() - y;
+  const right = viewWidth() - x;
+  return {
+    ...(below >= count * ITEM_H + 24 ? { top: y } : { bottom: viewHeight() - y }),
+    ...(right >= MENU_W ? { left: x } : { right: viewWidth() - x }),
+  };
+}
+
+export function ContextMenu({ items, at, onClose }: { items: MenuItem[]; at: { x: number; y: number }; onClose: () => void }) {
+  const list = <MenuList items={items} close={onClose} place={placeAt(at.x, at.y, items.length)} />;
+  const root = document.getElementById('rlc-root');
+  return root ? createPortal(list, root) : list;
+}
+
+const px = (v: number | undefined) => (v !== undefined ? `${v}px` : 'auto');
+
+let closeShown: (() => void) | null = null;
+
+function MenuList({ items, close, place }: { items: MenuItem[]; close: () => void; place: Place | null }) {
   useEscape(close);
-  const style = place ? { top: place.top !== undefined ? `${place.top}px` : 'auto', bottom: place.bottom !== undefined ? `${place.bottom}px` : 'auto', right: `${place.right}px` } : undefined;
+  useEffect(() => {
+    const previous = closeShown;
+    closeShown = close;
+    previous?.();
+    return () => void (closeShown === close && (closeShown = null));
+  }, []);
+  const style = place ? { top: px(place.top), bottom: px(place.bottom), left: px(place.left), right: px(place.right) } : undefined;
   return (
     <>
-      <div class="rlc-menu-backdrop" data-floating={place ? 'true' : undefined} onClick={close} />
+      <div
+        class="rlc-menu-backdrop"
+        data-floating={place ? 'true' : undefined}
+        onClick={close}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          close();
+        }}
+      />
       <div class="rlc-menu" role="menu" data-floating={place ? 'true' : undefined} style={style}>
         {items.map((item) => (
           <button

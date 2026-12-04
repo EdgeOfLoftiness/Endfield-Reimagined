@@ -63,15 +63,18 @@ test("openClientAction passes the action to the client's route and raises the ne
   expect(document.querySelector<HTMLElement>('.modal.old')!.style.zIndex).toBe('');
 });
 
-test('openClientAction turns the layer off when the client switches screens', () => {
+test('openClientAction keeps the layer on when the client switches screens and says how to see it', () => {
   vi.useFakeTimers();
   enabled.value = true;
+  window.Toast = { success: vi.fn(), error: vi.fn() };
   fakeClient(() => {
     document.querySelector<HTMLElement>('.screen-root')!.style.display = 'none';
   });
   openClientAction('lc_loot', {});
   vi.advanceTimersByTime(200);
-  expect(enabled.value).toBe(false);
+  expect(enabled.value).toBe(true);
+  expect(window.Toast.success).toHaveBeenCalledWith(expect.stringContaining('Ctrl+Shift+L'));
+  delete window.Toast;
 });
 
 test("openClientAction returns false without the client's route", () => {

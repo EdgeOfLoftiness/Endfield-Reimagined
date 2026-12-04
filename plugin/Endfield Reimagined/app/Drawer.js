@@ -1,11 +1,11 @@
 import { t as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n, r as locale } from "./i18n.js";
-import { c as A, d as T, l as F, m as init_hooks, n as u, p as d, t as init_jsxRuntime, v as W, x, y as init_preact } from "./vendor.js";
-import { G as init_storage, K as readSetting, q as writeSetting } from "./shell.js";
-import { d as roleOf, f as init_useDecoded, g as init_Rank, l as RoleIcon, m as Rank, p as useDecoded, u as init_RoleIcon, v as statsOf } from "./ui.js";
-import { i as init_data, n as getJson } from "./screens-profile.js";
-import { l as init_format, u as positionKey } from "./screens-lobby.js";
-import { d as flatActions, f as init_logic, u as displayedChampion } from "./screens-champselect.js";
+import { S as init_preact, f as T, h as init_hooks, l as A, m as d, n as u, t as init_jsxRuntime, u as F, w as x, x as W } from "./vendor.js";
+import { A as Rank, M as init_Rank, P as statsOf, _ as local, b as viewWidth, d as init_RoleIcon, f as roleOf, h as init_geometry, m as useDecoded, p as init_useDecoded, u as RoleIcon, v as localRect, y as viewHeight } from "./ui.js";
+import { i as getJson, o as init_data } from "./screens-profile.js";
+import { at as init_storage, ot as readSetting, st as writeSetting } from "./shell.js";
+import { d as init_format, f as positionKey } from "./screens-lobby.js";
+import { d as displayedChampion, f as flatActions, p as init_logic, t as NO_BAN_ICON } from "./screens-champselect.js";
 
 function summarize(games) {
 	let k = 0;
@@ -712,18 +712,18 @@ function orderChampions(order, mastery) {
 		default: return byName;
 	}
 }
-function ChampionGrid({ ids, champions, selected, onPick, lanes, favorites, initialLane, onFavorite, onHover, blocked, wanted, crowd, bravery, query = "", order = "name-asc", mastery = NO_MASTERY }) {
+function ChampionGrid({ ids, champions, selected, onPick, lanes, favorites, initialLane, onFavorite, onHover, blocked, wanted, crowd, bravery, none, query = "", order = "name-asc", mastery = NO_MASTERY }) {
 	const [lane, setLane] = d(initialLane);
 	const [menu, setMenu] = d(null);
 	const openMenu = (e, id) => {
 		e.preventDefault();
 		const from = e.currentTarget;
-		const r = from.getBoundingClientRect();
+		const r = localRect(from);
 		const mouse = e instanceof MouseEvent && (e.clientX || e.clientY);
 		setMenu({
 			id,
-			x: mouse ? e.clientX : r.left,
-			y: mouse ? e.clientY : r.bottom,
+			x: mouse ? local(e.clientX) : r.left,
+			y: mouse ? local(e.clientY) : r.bottom,
 			from
 		});
 	};
@@ -764,84 +764,108 @@ function ChampionGrid({ ids, champions, selected, onPick, lanes, favorites, init
 			u("div", {
 				class: "rlc-cs-grid",
 				onMouseLeave: () => onHover?.(null),
-				children: [bravery && !q ? u("div", {
-					class: "rlc-cs-tile",
-					"data-bravery": "true",
-					children: [u("button", {
-						type: "button",
-						class: "rlc-cs-champ",
-						"aria-label": t("csBravery"),
-						title: t("csBraveryHint"),
-						"aria-pressed": bravery.selected,
-						onMouseEnter: () => onHover?.(null),
-						onClick: bravery.onPick,
-						children: u("img", {
-							src: BRAVERY_ICON,
-							alt: ""
-						})
-					}), u("span", {
-						class: "rlc-cs-tile-name",
-						"aria-hidden": "true",
-						children: t("csBravery")
-					})]
-				}, "bravery") : null, list.map((c) => {
-					const state = blocked?.get(c.id);
-					const want = !state && wanted?.has(c.id);
-					const fan = !state && crowd?.has(c.id);
-					const note = state ? t(state === "banned" ? "csBanned" : "csPicked") : want ? t("csAllyWants") : fan ? t("csCrowdFavorite") : "";
-					const label = note ? `${c.name} · ${note}` : c.name;
-					return u("div", {
+				children: [
+					none && !q ? u("div", {
 						class: "rlc-cs-tile",
-						"data-state": state,
-						"data-wanted": want ? "true" : void 0,
-						children: [
-							u("button", {
-								type: "button",
-								class: "rlc-cs-champ",
-								"aria-label": label,
-								title: label,
-								"aria-pressed": c.id === selected,
-								disabled: !!state,
-								onMouseEnter: () => onHover?.(c.id),
-								onClick: () => onPick(c.id),
-								onContextMenu: (e) => openMenu(e, c.id),
-								onKeyDown: (e) => (e.key === "ContextMenu" || e.shiftKey && e.key === "F10") && openMenu(e, c.id),
-								children: [c.icon ? u("img", {
-									src: c.icon,
-									alt: "",
-									loading: "lazy",
-									decoding: "async"
-								}) : null, fan ? u("img", {
-									class: "rlc-cs-crowd",
-									src: CROWD_ICON,
-									alt: ""
-								}) : null]
-							}),
-							u("span", {
-								class: "rlc-cs-tile-name",
-								"aria-hidden": "true",
-								children: c.name
-							}),
-							byLane ? u("button", {
-								type: "button",
-								class: "rlc-cs-fav",
-								"aria-label": t("favorite"),
-								title: t("favorite"),
-								"aria-pressed": isFav(c.id),
-								onClick: () => onFavorite(c.id, byLane),
-								children: "★"
-							}) : (favorites.get(c.id)?.length ?? 0) > 0 ? u("span", {
-								class: "rlc-cs-fav-mark",
-								"aria-hidden": "true",
-								children: "★"
-							}) : null,
-							want ? u("span", {
-								class: "rlc-cs-want",
-								"aria-hidden": "true"
-							}) : null
-						]
-					}, c.id);
-				})]
+						"data-none": "true",
+						children: [u("button", {
+							type: "button",
+							class: "rlc-cs-champ",
+							"aria-label": t("csBanNone"),
+							title: t("csBanNone"),
+							"aria-pressed": none.selected,
+							onMouseEnter: () => onHover?.(null),
+							onClick: none.onPick,
+							children: u("img", {
+								src: NO_BAN_ICON,
+								alt: ""
+							})
+						}), u("span", {
+							class: "rlc-cs-tile-name",
+							"aria-hidden": "true",
+							children: t("csBanNone")
+						})]
+					}, "none") : null,
+					bravery && !q ? u("div", {
+						class: "rlc-cs-tile",
+						"data-bravery": "true",
+						children: [u("button", {
+							type: "button",
+							class: "rlc-cs-champ",
+							"aria-label": t("csBravery"),
+							title: t("csBraveryHint"),
+							"aria-pressed": bravery.selected,
+							onMouseEnter: () => onHover?.(null),
+							onClick: bravery.onPick,
+							children: u("img", {
+								src: BRAVERY_ICON,
+								alt: ""
+							})
+						}), u("span", {
+							class: "rlc-cs-tile-name",
+							"aria-hidden": "true",
+							children: t("csBravery")
+						})]
+					}, "bravery") : null,
+					list.map((c) => {
+						const state = blocked?.get(c.id);
+						const want = !state && wanted?.has(c.id);
+						const fan = !state && crowd?.has(c.id);
+						const note = state ? t(state === "banned" ? "csBanned" : "csPicked") : want ? t("csAllyWants") : fan ? t("csCrowdFavorite") : "";
+						const label = note ? `${c.name} · ${note}` : c.name;
+						return u("div", {
+							class: "rlc-cs-tile",
+							"data-state": state,
+							"data-wanted": want ? "true" : void 0,
+							children: [
+								u("button", {
+									type: "button",
+									class: "rlc-cs-champ",
+									"aria-label": label,
+									title: label,
+									"aria-pressed": c.id === selected,
+									disabled: !!state,
+									onMouseEnter: () => onHover?.(c.id),
+									onClick: () => onPick(c.id),
+									onContextMenu: (e) => openMenu(e, c.id),
+									onKeyDown: (e) => (e.key === "ContextMenu" || e.shiftKey && e.key === "F10") && openMenu(e, c.id),
+									children: [c.icon ? u("img", {
+										src: c.icon,
+										alt: "",
+										loading: "lazy",
+										decoding: "async"
+									}) : null, fan ? u("img", {
+										class: "rlc-cs-crowd",
+										src: CROWD_ICON,
+										alt: ""
+									}) : null]
+								}),
+								u("span", {
+									class: "rlc-cs-tile-name",
+									"aria-hidden": "true",
+									children: c.name
+								}),
+								byLane ? u("button", {
+									type: "button",
+									class: "rlc-cs-fav",
+									"aria-label": t("favorite"),
+									title: t("favorite"),
+									"aria-pressed": isFav(c.id),
+									onClick: () => onFavorite(c.id, byLane),
+									children: "★"
+								}) : (favorites.get(c.id)?.length ?? 0) > 0 ? u("span", {
+									class: "rlc-cs-fav-mark",
+									"aria-hidden": "true",
+									children: "★"
+								}) : null,
+								want ? u("span", {
+									class: "rlc-cs-want",
+									"aria-hidden": "true"
+								}) : null
+							]
+						}, c.id);
+					})
+				]
 			}),
 			menu ? u(FavMenu, {
 				name: champions.get(menu.id)?.name ?? "",
@@ -865,8 +889,8 @@ function FavMenu({ name, at, favorited, onToggle, onClose }) {
 	F(() => {
 		const el = ref.current;
 		setPos({
-			x: fit(at.x, el.offsetWidth, innerWidth),
-			y: fit(at.y, el.offsetHeight, innerHeight)
+			x: fit(at.x, el.offsetWidth, viewWidth()),
+			y: fit(at.y, el.offsetHeight, viewHeight())
 		});
 		el.querySelector("[role=\"menuitemcheckbox\"]")?.focus();
 	}, [at.x, at.y]);
@@ -932,7 +956,9 @@ function init_Drawer() {
 		init_RoleIcon();
 		init_data();
 		init_format();
+		init_logic();
 		init_Teams();
+		init_geometry();
 		init_jsxRuntime();
 		GRID_ORDER_KEY = "rlc.cs.gridOrder";
 		ORDERS = [

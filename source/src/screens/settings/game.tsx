@@ -1,9 +1,10 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { gameSettingInfo } from '../../endfield/gameSettings';
 import { t, type TextKey } from '../../i18n';
 import { request } from '../../lcu/request';
 import { getJson } from '../profile/data';
-import { pct, Range, Row, Seg, Switch } from './controls';
+import { Card, pct, Range, Row, Seg, Switch, VolumeRow } from './controls';
 
 type Schema = Record<string, Record<string, { default: unknown }>>;
 type Values = Record<string, Record<string, unknown>>;
@@ -14,7 +15,7 @@ export interface GameData {
   chat: Record<string, unknown> | null;
   input: Input | null;
 }
-export type GameArea = 'sound' | 'notif' | 'chat' | 'game' | 'keys';
+export type GameArea = 'gaudio' | 'controls' | 'hud' | 'gchat' | 'graphics' | 'keys';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -47,14 +48,39 @@ const named = (prefix: string, key: string) => t(`${prefix}${key}` as TextKey) |
 const settingInfo = gameSettingInfo;
 
 export const fieldLabel = (key: string) => settingInfo(key)?.name || named('stGk_', key);
-export const sectionLabel = (cat: string) => named('stGs_', cat);
+const GROUPS: Array<[GameArea, TextKey, string[]]> = [
+  ['gaudio', 'stGg_audio', ['EnableAudio', 'ThemeMusic']],
+  ['gaudio', 'stGg_volume', ['MasterVolume', 'MasterMute', 'MusicVolume', 'MusicMute', 'SfxVolume', 'SfxMute', 'AnnouncerVolume', 'AnnouncerMute', 'VoiceVolume', 'VoiceMute', 'PlayerVoiceVolume', 'PlayerVoiceMute', 'PingsVolume', 'PingsMute', 'NotificationsVolume', 'NotificationsMute', 'AmbienceVolume', 'AmbienceMute']],
+  ['controls', 'stGg_mouse', ['GameMouseSpeed', 'CursorScale', 'CursorOverride', 'ShowCursorLocator', 'OSXMouseAcceleration', 'BindSysKeys']],
+  ['controls', 'stGg_camera', ['CameraLockMode', 'MapScrollSpeed', 'KeyboardScrollSpeed', 'MiddleClickDragScrollEnabled', 'ScrollSmoothingEnabled', 'SnapCameraOnRespawn']],
+  ['controls', 'stGg_attack', ['Movement Mode', 'AutoAcquireTarget', 'EnableTargetedAttackMove', 'TargetChampionsOnlyAsToggle', 'PredictMovement']],
+  ['controls', 'stGg_cast', ['SmartCastOnKeyRelease', 'SmartCastWithIndicator_CastWhenNewSpellSelected', 'ClampCastTargetLocationWithinMaxRange', 'DisableHudSpellClick']],
+  ['hud', 'stGg_layout', ['GlobalScale', 'ShowTeamFramesOnLeft', 'MirroredScoreboard', 'AutoDisplayTarget', 'ObjectiveVoteScale', 'EternalsMilestoneDisplayMode']],
+  ['hud', 'stGg_minimap', ['MinimapScale', 'FlipMiniMap', 'MinimapMoveSelf', 'MinimapEnableAllTimers', 'ShowNeutralCamps', 'ShowOffScreenPointsOfInterest', 'RecommendJunglePaths']],
+  ['hud', 'stGg_names', ['DrawHealthBars', 'ShowSummonerNames', 'ShowSummonerNamesInScoreboard', 'HidePlayerNames', 'RelativeTeamColors']],
+  ['hud', 'stGg_spells', ['NumericCooldownFormat', 'ShowSpellCosts', 'ShowSpellRecommendations', 'ShowAttackRadius', 'ShowTurretRangeIndicators', 'EnableLineMissileVis']],
+  ['hud', 'stGg_combat', []],
+  ['hud', 'stGg_alerts', ['FlashScreenWhenDamaged', 'FlashScreenWhenStunned', 'LossOfControlEnabled', 'ShowSlows']],
+  ['gchat', 'stGg_chat', ['ChatChannelVisibility', 'ChatScale', 'ShowAlliedChat', 'ShowAllChannelChat', 'ShowTimestamps']],
+  ['gchat', 'stGg_emotes', ['EmotePopupUIDisplayMode', 'EmoteSize', 'HideEnemySummonerEmotes', 'HideReciprocityFist']],
+  ['gchat', 'stGg_voice', ['ShowVoiceChatHalos', 'ShowVoicePanelWithScoreboard']],
+  ['graphics', 'stGg_window', ['WindowMode', 'WaitForVerticalSync']],
+  ['graphics', 'stGg_effects', ['HideEyeCandy', 'ShowGodray', 'EnableHUDAnimations']],
+  ['hud', 'stGg_other', []],
+  ['controls', 'stGg_other', []],
+];
+const BY_CATEGORY: Record<string, [GameArea, TextKey]> = {
+  Volume: ['gaudio', 'stGg_volume'],
+  FloatingText: ['hud', 'stGg_combat'],
+  LossOfControl: ['hud', 'stGg_alerts'],
+  Voice: ['gchat', 'stGg_voice'],
+  Performance: ['graphics', 'stGg_effects'],
+  HUD: ['hud', 'stGg_other'],
+};
 
-const CHAT_HUD = new Set(['ShowAlliedChat', 'ShowAllChannelChat', 'ShowTimestamps', 'ChatScale', 'ChatChannelVisibility', 'HideEnemySummonerEmotes', 'HideReciprocityFist', 'EmotePopupUIDisplayMode', 'EmoteSize']);
-export function areaOf(cat: string, key: string): GameArea {
-  if (cat === 'Volume') return 'sound';
-  if (cat === 'FloatingText' || cat === 'LossOfControl') return 'notif';
-  if (cat === 'Voice' || CHAT_HUD.has(key)) return 'chat';
-  return 'game';
+export function placeOf(cat: string, key: string): [GameArea, TextKey] {
+  const group = GROUPS.find(([, , keys]) => keys.includes(key));
+  return group ? [group[0], group[1]] : (BY_CATEGORY[cat] ?? ['controls', 'stGg_other']);
 }
 
 const ENUMS: Record<string, TextKey[]> = { WindowMode: ['stWin0', 'stWin1', 'stWin2'] };
@@ -85,50 +111,22 @@ export function formatBind(raw: unknown): string {
   return alts.length ? alts.join(' / ') : t('stUnbound');
 }
 
-function fieldsOf(data: GameData, area: GameArea): Array<[string, Array<[string, unknown]>]> {
+type Field = [cat: string, key: string, def: unknown];
+
+export function sectionsOf(data: GameData, area: GameArea): Array<[TextKey, Field[]]> {
   if (!data.schema) return [];
-  return Object.entries(data.schema)
-    .map(([cat, fields]): [string, Array<[string, unknown]>] => [cat, Object.entries(fields ?? {}).filter(([key]) => areaOf(cat, key) === area).map(([key, def]) => [key, def?.default])])
-    .filter(([, list]) => list.length);
-}
-
-export function searchNames(data: GameData): Array<[GameArea, string]> {
-  const out: Array<[GameArea, string]> = [];
-  for (const area of ['sound', 'notif', 'chat', 'game'] as const) for (const [, list] of fieldsOf(data, area)) for (const [key] of list) out.push([area, fieldLabel(key)]);
-  for (const area of ['notif', 'chat'] as const) for (const r of CHAT_ROWS[area]) out.push([area, t(r.name)]);
-  for (const evt of BINDS) out.push(['keys', bindLabel(evt)]);
-  return out;
-}
-
-export function gamePeeks(data: GameData, area: GameArea): string[] {
-  if (area === 'keys') {
-    const q = Object.values(data.input?.Quickbinds ?? {});
-    return data.input ? [`${t('stQuickcast')} ${q.filter((v) => v === true).length}/${q.length}`] : [t('stPeekLoading')];
-  }
-  if (!data.schema) return [t('stPeekLoading')];
-  const peeks: string[] = [];
-  if (area === 'game') {
-    const mode = data.values.General?.WindowMode ?? data.schema.General?.WindowMode?.default;
-    const label = ENUMS.WindowMode![Number(mode)];
-    if (label) peeks.push(t(label));
-  }
-  let on = 0;
-  let total = 0;
-  for (const [cat, list] of fieldsOf(data, area))
-    for (const [key, def] of list)
-      if (typeof def === 'boolean') {
-        total++;
-        if ((data.values[cat]?.[key] ?? def) === true) on++;
-      }
-  if (area === 'notif' || area === 'chat')
-    for (const r of CHAT_ROWS[area])
-      if (data.chat && typeof data.chat[r.key] === 'boolean') {
-        total++;
-        if ((data.chat[r.key] === true) !== !!r.invert) on++;
-      }
-  if (total) peeks.push(`${on}/${total} ${t('stPeekOn')}`);
-  else if (area === 'sound') peeks.push(sectionLabel('Volume'));
-  return peeks;
+  const out = new Map<TextKey, Field[]>();
+  for (const [g, section] of GROUPS) if (g === area && !out.has(section)) out.set(section, []);
+  for (const [cat, fields] of Object.entries(data.schema))
+    for (const [key, def] of Object.entries(fields ?? {})) {
+      const [a, section] = placeOf(cat, key);
+      if (a === area) out.get(section)?.push([cat, key, def?.default]);
+    }
+  const rank = (key: string) => {
+    const group = GROUPS.find(([, , keys]) => keys.includes(key));
+    return group ? group[2].indexOf(key) : 999;
+  };
+  return [...out.entries()].filter(([, list]) => list.length).map(([section, list]) => [section, list.map((f, i) => [f, i] as const).sort((x, y) => rank(x[0][1]) - rank(y[0][1]) || x[1] - y[1]).map(([f]) => f)]);
 }
 
 function revert(el: HTMLInputElement, previous: unknown) {
@@ -151,14 +149,19 @@ export function GameFields({ data, setData, area }: { data: GameData; setData: (
   };
   return (
     <>
-      {fieldsOf(data, area).map(([cat, list]) => (
-        <section key={cat} class="rlc-st-card">
-          <h3>{sectionLabel(cat)}</h3>
-          {list.map(([key, def]) => {
+      {sectionsOf(data, area).map(([section, list]) => (
+        <Card key={section} title={t(section)} data-card={section}>
+          {list.map(([cat, key, def]) => {
             const name = fieldLabel(key);
             const info = settingInfo(key);
             const current = values[cat]?.[key] ?? def;
             const dataKey = `${cat}.${key}`;
+            const muteKey = key.endsWith('Volume') ? `${key.slice(0, -6)}Mute` : null;
+            if (key.endsWith('Mute') && typeof schema[cat]?.[`${key.slice(0, -4)}Volume`]?.default === 'number') return null;
+            if (muteKey && typeof def === 'number' && typeof schema[cat]?.[muteKey]?.default === 'boolean') {
+              const muted = (values[cat]?.[muteKey] ?? schema[cat]![muteKey]!.default) === true;
+              return <VolumeRow key={key} name={name} desc={info?.desc} dataKey={dataKey} muted={muted} value={Number(current)} max={def > 1 || Number(current) > 1 ? 100 : 1} onMute={(m) => void save(cat, muteKey, m)} onChange={(v, el) => void save(cat, key, v, el)} />;
+            }
             if (typeof def === 'boolean')
               return (
                 <Row key={key} name={name} desc={info?.desc}>
@@ -211,16 +214,16 @@ export function GameFields({ data, setData, area }: { data: GameData; setData: (
               </Row>
             );
           })}
-        </section>
+        </Card>
       ))}
     </>
   );
 }
 
-export function ChatRows({ data, setData, area }: { data: GameData; setData: (fn: (d: GameData) => GameData) => void; area: 'notif' | 'chat' }) {
+export function ChatRows({ data, setData, area, title, children }: { data: GameData; setData: (fn: (d: GameData) => GameData) => void; area: 'notif' | 'chat'; title: string; children?: ComponentChildren }) {
   const chat = data.chat;
   const rows = CHAT_ROWS[area].filter((r) => chat && typeof chat[r.key] === 'boolean');
-  if (!chat || !rows.length) return null;
+  if (!chat || !rows.length) return children ? <Card title={title}>{children}</Card> : null;
   const save = async (key: string, value: boolean, el: HTMLInputElement, invert: boolean) => {
     const previous = chat[key];
     try {
@@ -231,8 +234,7 @@ export function ChatRows({ data, setData, area }: { data: GameData; setData: (fn
     }
   };
   return (
-    <section class="rlc-st-card">
-      <h3>{t('stInClient')}</h3>
+    <Card title={title}>
       {rows.map((r) => (
         <Row key={r.key} name={t(r.name)} desc={r.desc ? t(r.desc) : undefined}>
           <input
@@ -246,7 +248,8 @@ export function ChatRows({ data, setData, area }: { data: GameData; setData: (fn
           />
         </Row>
       ))}
-    </section>
+      {children}
+    </Card>
   );
 }
 
@@ -267,8 +270,7 @@ export function KeysArea({ data, setData }: { data: GameData; setData: (fn: (d: 
   return (
     <>
       {quick.length ? (
-        <section class="rlc-st-card">
-          <h3>{t('stQuickcast')}</h3>
+        <Card title={t('stQuickcast')}>
           <p class="rlc-muted">{t('stQuickcastDesc')}</p>
           {quick.map(([key, on]) => {
             const evt = key.replace(/smart$/, '');
@@ -280,17 +282,16 @@ export function KeysArea({ data, setData }: { data: GameData; setData: (fn: (d: 
               </Row>
             );
           })}
-        </section>
+        </Card>
       ) : null}
-      <section class="rlc-st-card">
-        <h3>{t('stBinds')}</h3>
+      <Card title={t('stBinds')}>
         <p class="rlc-muted">{t('stBindsNote')}</p>
         {BINDS.filter((evt) => bind(evt) !== undefined).map((evt) => (
           <Row key={evt} name={bindLabel(evt)}>
             <span class="rlc-st-key">{formatBind(bind(evt))}</span>
           </Row>
         ))}
-      </section>
+      </Card>
     </>
   );
 }

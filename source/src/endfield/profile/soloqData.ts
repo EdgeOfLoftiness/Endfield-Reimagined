@@ -10,6 +10,8 @@ const REMAKE_SECONDS = 300;
 
 export interface SoloGame {
   id: number;
+  platform: string;
+  version: string;
   created: number;
   minutes: number;
   win: boolean;
@@ -41,7 +43,14 @@ export interface SoloGame {
   wardKills: number;
   controlWards: number;
   turrets: number;
+  perks: Record<string, number>;
 }
+
+const perksOf = (stats: Record<string, unknown>) => {
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(stats)) if (/^perk\d(Var\d)?$/.test(k) && typeof v === 'number') out[k] = v;
+  return out;
+};
 
 export function soloGames(games: Game[], puuid: string): SoloGame[] {
   return games
@@ -51,6 +60,8 @@ export function soloGames(games: Game[], puuid: string): SoloGame[] {
       if (!p) return null;
       return {
         id: g.gameId,
+        platform: g.platformId ?? '',
+        version: g.gameVersion ?? '',
         created: g.gameCreation,
         minutes: Math.max(1, g.gameDuration / 60),
         win: p.stats.win === true,
@@ -82,6 +93,7 @@ export function soloGames(games: Game[], puuid: string): SoloGame[] {
         wardKills: num(p, 'wardsKilled'),
         controlWards: num(p, 'visionWardsBoughtInGame'),
         turrets: num(p, 'turretKills'),
+        perks: perksOf(p.stats as Record<string, unknown>),
       };
     })
     .filter((g): g is SoloGame => g !== null)
@@ -399,7 +411,7 @@ export interface LadderPoint {
 }
 
 const pointLabel = (t: { tier: string; division: number | null; lp: number | null }) =>
-  `${t.tier}${APEX.includes(t.tier) || !t.division ? '' : ` ${ROMAN[t.division]}`} · ${t.lp ?? 0} LP`;
+  `${t.tier}${APEX.includes(t.tier) || !t.division ? '' : ` ${ROMAN[t.division]}`}${t.lp === null ? '' : ` · ${t.lp} LP`}`;
 
 export function lpSeries(games: OpggGame[]): LadderPoint[] {
   return games

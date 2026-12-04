@@ -1,7 +1,7 @@
 
 $R .rlc-postgame[data-result=win]  { --rlc-pg-tone: var(--ef-gold); }
 $R .rlc-postgame[data-result=loss] { --rlc-pg-tone: #e2556b; }
-$R .rlc-postgame {
+$R .rlc-postgame, $R .rlc-md {
   --ef-pg-blue: var(--rlc-color-teamBlueLine, #6f9cc4);
   --ef-pg-red:  var(--rlc-color-teamRedLine, #e0709a);
 }
@@ -23,7 +23,7 @@ $R .rlc-pg-bg::after {
 
 $R .rlc-pg-scroll { display: flex; flex-direction: column; }
 $R .rlc-pg-scroll > * { flex-shrink: 0; }
-$R .rlc-pg-head { order: 0; position: relative; min-height: 46vh; }
+$R .rlc-pg-head { order: 0; position: relative; min-height: 46cqh; }
 $R .rlc-pg-scroll > .ef-pg-report { order: 1; margin-bottom: 26px; }
 $R .rlc-pg-detail { order: 2; }
 
@@ -32,7 +32,7 @@ $R .rlc-pg-head::before {
   position: absolute;
   z-index: -1;
   right: 340px;
-  top: -6vh;
+  top: -6cqh;
   color: transparent;
   -webkit-text-stroke: 1px rgba(239, 225, 214, .07);
   font: 900 150px/1 var(--ef-wide);
@@ -46,7 +46,7 @@ $R .rlc-pg-result {
   font-stretch: 116%;
   font-weight: 800;
   letter-spacing: -.01em;
-  font-size: clamp(64px, 9vw, 132px);
+  font-size: clamp(64px, 9cqw, 132px);
   line-height: .9;
   margin: 0 0 -4px -3px;
   text-shadow: 0 6px 32px rgba(10, 10, 26, .7);

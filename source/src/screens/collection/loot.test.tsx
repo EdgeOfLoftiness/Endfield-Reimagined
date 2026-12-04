@@ -4,7 +4,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { setLocale } from '../../i18n';
 import type { Lcu } from '../../lcu';
 import { fakeLcu, ready } from '../../test/fixtures';
-import { actionLabel, Loot, lootGroup, lootName, lootStrings, rarityLabel, revealItems } from './Loot';
+import { actionLabel, championToBuy, Loot, lootGroup, lootName, lootStrings, rarityLabel, revealItems } from './Loot';
+import { storeRequest } from '../../shell/nav';
 
 let root: HTMLElement;
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -372,4 +373,62 @@ test('Loot can open straight on the Sanctum tab', async () => {
   expect(root.querySelector('.rlc-lt-tabs button[aria-pressed="true"]')!.textContent).toBe('Sanctum');
   expect(root.querySelector('.rlc-lt-sanctum')).not.toBeNull();
   expect(root.querySelector('.rlc-lt-craft')).toBeNull();
+});
+
+function shardFetch() {
+  fetchMock.mockImplementation(async (url: string) => {
+    if (url === `/lol-loot/v1/player-loot/${VIEGO}/context-menu`)
+      return new Response(
+        JSON.stringify([
+          { name: 'SKIN_RENTAL_upgrade', actionType: 'UPGRADE', recipeContextMenuAction: 'Unlock', enabled: true, essenceQuantity: -1050, essenceType: 'CURRENCY_cosmetic', requiredOthers: '' },
+          { name: 'SKIN_RENTAL_disenchant', actionType: 'DISENCHANT', recipeContextMenuAction: 'Disenchant', enabled: true, essenceQuantity: 270, essenceType: 'CURRENCY_cosmetic', requiredOthers: '' },
+          { name: 'SKIN_RENTAL_purchase_champion', actionType: 'purchase_champion', recipeContextMenuAction: 'Purchase Champion', enabled: true, essenceQuantity: 0, essenceType: '', requiredOthers: '' },
+        ]),
+        { status: 200 },
+      );
+    return new Response('[]', { status: 200 });
+  });
+}
+const withOrange = (count: number) => LOOT.map((l) => (l.lootId === 'CURRENCY_cosmetic' ? { ...l, count } : l.lootId === VIEGO ? { ...l, parentStoreItemId: 234, storeItemId: 234010, parentItemStatus: 'NONE' } : l));
+
+test('unlock: with less Orange Essence than it costs the button is off and says how much is missing', async () => {
+  shardFetch();
+  mount(withOrange(754));
+  await openViego();
+  const actions = root.querySelector('.rlc-lt-actions')!;
+  const unlock = button(actions, 'Unlock (−1050 OE)');
+  expect(unlock.disabled).toBe(true);
+  expect(unlock.title).toBe('Not enough Orange Essence: you have 754, it costs 1,050.');
+  expect(actions.querySelector('.rlc-lt-short')!.textContent).toBe('Not enough Orange Essence: you have 754, it costs 1,050.');
+  expect(button(actions, 'Disenchant (+270 OE)').disabled).toBe(false);
+  act(() => unlock.click());
+  expect(dialogs()).toHaveLength(0);
+});
+
+test('unlock: with enough Orange Essence the button works as before', async () => {
+  shardFetch();
+  mount(withOrange(1050));
+  await openViego();
+  const actions = root.querySelector('.rlc-lt-actions')!;
+  expect(button(actions, 'Unlock (−1050 OE)').disabled).toBe(false);
+  expect(actions.querySelector('.rlc-lt-short')).toBeNull();
+});
+
+test('purchase champion: opens the store on the champion of the shard, never a craft', async () => {
+  shardFetch();
+  mount(withOrange(754));
+  await openViego();
+  const buy = button(root.querySelector('.rlc-lt-actions')!, 'Purchase champion');
+  expect(buy.disabled).toBe(false);
+  act(() => buy.click());
+  expect(storeRequest.value).toBe(234);
+  expect(dialogs()).toHaveLength(0);
+  expect(crafts()).toHaveLength(0);
+  storeRequest.value = null;
+});
+
+test('championToBuy: the parent store id, or the champion of the skin id', () => {
+  expect(championToBuy({ parentStoreItemId: 234, storeItemId: 234010 })).toBe(234);
+  expect(championToBuy({ parentStoreItemId: -1, storeItemId: 98001 })).toBe(98);
+  expect(championToBuy({ parentStoreItemId: 0, storeItemId: 0 })).toBeNull();
 });

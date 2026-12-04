@@ -6,7 +6,7 @@ import type { Lcu } from '../../lcu';
 import { fakeLcu, queue, ready } from '../../test/fixtures';
 import { relativeDay } from './data';
 import { goldLead } from './matchStats';
-import { Profile, RankedCards } from './Profile';
+import { Profile } from './Profile';
 import { profileRequest } from '../../shell/nav';
 import { HOVER_DELAY_MS } from './PlayerHover';
 
@@ -154,7 +154,7 @@ test('history: Esc, clicking the tab again or switching tabs lowers the sheet', 
   act(() => tab('Ranked').click());
   const sheet = root.querySelector('.rlc-pf-sheet')!;
   expect(sheet.getAttribute('aria-label')).toBe('Ranked');
-  expect(sheet.querySelectorAll('.rlc-rk-card')).toHaveLength(4);
+  expect(sheet.querySelectorAll('.ef-rk-plate')).toHaveLength(2);
   expect(root.querySelector('.rlc-pf-showcase .rlc-pf-name')).not.toBeNull();
   esc();
   expect(root.querySelector('.rlc-pf-sheet')).toBeNull();
@@ -253,28 +253,20 @@ test('scoreboard: champion icons, spells, runes and the 7 item slots (the 7th is
   expect(row.textContent).toContain('31,000');
 });
 
-test('ranked: one card per queue with a rank, main queues first; TFT (own client) and unranked queues are left out; Classic Rift by description', async () => {
+test('ranked: Solo/Duo and Flex plates, then the other ranked queues; TFT (own client) is left out; Classic Rift by description', async () => {
   mount();
   await settle();
   act(() => tab('Ranked').click());
   await settle();
-  const cards = [...root.querySelectorAll('.rlc-rk-card')];
-  expect(cards.map((c) => c.querySelector('small')!.textContent)).toEqual(['Solo/Duo', 'Flex', 'Ranked 5x5', 'Classic 5x5']);
-  expect(cards[0]!.textContent).toContain('Gold II');
-  expect(cards[0]!.textContent).toContain('48 LP');
-  expect(cards[0]!.textContent).toContain('Previous season: Gold IV');
-  expect(cards[0]!.textContent).toContain('54% win rate');
-  expect(cards[0]!.textContent).toContain('Peak: Platinum IV');
-  expect(cards[1]!.textContent).not.toContain('Peak');
-  expect(cards[0]!.querySelector<HTMLElement>('.rlc-rk-lp i')!.style.width).toBe('48%');
-  expect(cards[3]!.textContent).toContain('Silver II');
-  expect(cards[3]!.textContent).toContain('2 placement games left');
-});
-
-test('ranked: no rank in any queue shows only "Unranked"', () => {
-  act(() => render(<RankedCards ranked={{ queueMap: { RANKED_SOLO_5x5: { tier: '', division: 'NA', provisionalGamesRemaining: 5 } } }} queues={[]} />, root));
-  expect(root.querySelectorAll('.rlc-rk-card')).toHaveLength(0);
-  expect(root.textContent).toBe('Unranked');
+  const plates = [...root.querySelectorAll('.ef-rk-plate')];
+  expect(plates.map((c) => c.getAttribute('data-queue'))).toEqual(['RANKED_SOLO_5x5', 'RANKED_FLEX_SR']);
+  expect(plates[0]!.querySelector('.ef-rk-head')!.textContent).toBe('Gold II48 LP');
+  expect([...plates[0]!.querySelectorAll('dd')].map((d) => d.textContent)).toEqual(['Platinum IV', 'Gold IV', '—']);
+  expect(plates[0]!.querySelector('.ef-rk-wl')!.textContent).toBe('54W46L54%');
+  expect(plates[0]!.querySelector<HTMLElement>('.ef-rk-lpbar i')!.style.width).toBe('48%');
+  expect(plates[1]!.querySelector('.ef-rk-head')!.textContent).toBe('Silver I12 LP');
+  const others = [...root.querySelectorAll('.ef-rk-other')].map((li) => li.textContent);
+  expect(others).toEqual(['Ranked 5x5Bronze III20 LP · 2W 2L', 'Classic 5x5Silver II5 LP · 1W 0L · 2 placement games left']);
 });
 
 test('SoloQ is the fifth tab and opens the Solo/Duo stats with the ranked entry of the profile', async () => {
@@ -364,6 +356,20 @@ async function openDetail(over: { lobby?: boolean } = {}) {
   await settle();
   return lcu;
 }
+test('match detail: a Field report tab shows the post-game report from the side of the profile player', async () => {
+  await openDetail();
+  expect([...root.querySelectorAll('.rlc-md .rlc-tabs-text button')].map((b) => b.textContent)).toEqual(['Scoreboard', 'Stats', 'Charts', 'Field report']);
+  act(() => btn('Field report').click());
+  await settle();
+  await settle();
+  const report = root.querySelector<HTMLElement>('.rlc-md .ef-md-report')!;
+  expect(report.dataset.state).toBe('ready');
+  expect(report.dataset.source).toBe('game');
+  expect(report.querySelector('.ef-pgr-head h3')!.textContent).toBe('FIELD REPORT COMBAT ANALYSIS');
+  expect([...report.querySelectorAll<HTMLElement>('.ef-pgr-panel')].map((p) => p.dataset.kind)).toEqual(['gold', 'duel', 'runes', 'spread', 'share']);
+  expect(fetchMock.mock.calls.filter((c) => c[0] === '/lol-match-history/v1/game-timelines/1').length).toBeGreaterThan(0);
+});
+
 const nameCell = (name: string) => [...root.querySelectorAll('.rlc-md-name')].find((td) => td.textContent?.includes(name))!;
 const floatingMenu = () => root.querySelector(':scope > .rlc-menu[data-floating]');
 
@@ -407,18 +413,12 @@ test('history: hovering a name shows the profile background, Riot ID and rank wi
   expect(root.querySelector('.rlc-pcard')).toBeNull();
 });
 
-test('the back button of the detail stays stuck at the top while the scoreboard scrolls', async () => {
+test('the back button and the detail tabs share a bar stuck at the top: back on the left, tabs on the right', async () => {
   await openDetail();
-  const back = root.querySelector('.rlc-md > .rlc-md-back')!;
-  expect(back.textContent).toBe('‹ Match history');
+  const bar = root.querySelector('.rlc-md > .rlc-md-top')!;
+  expect(bar.querySelector(':scope > .rlc-md-back')!.textContent).toBe('‹ Match history');
+  expect([...bar.querySelectorAll(':scope > .rlc-md-tabs button')].map((b) => b.textContent)).toEqual(['Scoreboard', 'Stats', 'Charts', 'Field report']);
+  expect(bar.nextElementSibling!.classList.contains('rlc-md-result')).toBe(true);
   const css = (await import('node:fs')).readFileSync('src/ui/css/profile.css', 'utf8');
-  expect(css).toMatch(/\.rlc-md > \.rlc-md-back \{[^}]*position: sticky; top: 0;/);
-});
-
-test('ranked: the bundled 2019 crest (already cropped) fits whole', () => {
-  const ranked = { queueMap: { RANKED_SOLO_5x5: { tier: 'PLATINUM', division: 'I' } } };
-  act(() => render(<RankedCards ranked={ranked} queues={[]} />, root));
-  const emblem = root.querySelector<HTMLElement>('.rlc-rk-emblem')!;
-  expect(emblem.getAttribute('data-tight')).toBe('true');
-  expect(emblem.style.backgroundImage).toContain('endfield/img/oldranks/assets/full%20crests/platinum.webp');
+  expect(css).toMatch(/\.rlc-md > \.rlc-md-top \{[^}]*position: sticky; top: 0;[^}]*justify-content: space-between;/);
 });

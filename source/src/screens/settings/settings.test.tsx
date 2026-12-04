@@ -15,7 +15,15 @@ let root: HTMLElement;
 let fetchMock: ReturnType<typeof vi.fn>;
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 0))));
 const btn = (text: string, scope: ParentNode = root) => [...scope.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === text || b.getAttribute('aria-label') === text);
-const area = (id: string) => act(() => root.querySelector<HTMLButtonElement>(`.rlc-st-tile[data-area="${id}"]`)!.click());
+const area = (id: string) => act(() => root.querySelector<HTMLButtonElement>(`.rlc-st-navitem[data-area="${id}"]`)!.click());
+const section = (id: string) => root.querySelector<HTMLElement>(`.rlc-st-area[data-area="${id}"]`)!;
+const mute = (name: string) => root.querySelector<HTMLButtonElement>(`button.rlc-st-mute[aria-label$=": ${name}"]`)!;
+const typeSearch = (v: string) =>
+  act(() => {
+    const search = root.querySelector<HTMLInputElement>('.rlc-st-search')!;
+    search.value = v;
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+  });
 const sw = (label: string) => root.querySelector<HTMLInputElement>(`input[role="switch"][aria-label="${label}"]`)!;
 const store = new Map<string, unknown>();
 const chatSettings = { friendRequestToastsDisabled: false, messageNotificationsEnabled: false, chatGroupOffline: true, chatFilterDisabled: true, chatWindow: { width: 530 } };
@@ -31,7 +39,7 @@ beforeEach(() => {
   root = document.body.appendChild(document.createElement('div'));
   fetchMock = vi.fn(async (url: string) => {
     if (url === '/lol-game-settings/v1/game-settings-schema')
-      return new Response(JSON.stringify({ General: { EnableAudio: { default: true }, CursorScale: { default: 0.5 }, GameMouseSpeed: { default: 10 }, CoolCount: { default: 3 }, WindowMode: { default: 0 }, ShowCoolThing: { default: true } }, Volume: { MusicVolume: { default: 0.75 } }, FloatingText: { Gold_Enabled: { default: true } } }), { status: 200 });
+      return new Response(JSON.stringify({ General: { EnableAudio: { default: true }, CursorScale: { default: 0.5 }, GameMouseSpeed: { default: 10 }, CoolCount: { default: 3 }, WindowMode: { default: 0 }, ShowCoolThing: { default: true } }, Volume: { MusicVolume: { default: 0.75 }, MusicMute: { default: false } }, FloatingText: { Gold_Enabled: { default: true } } }), { status: 200 });
     if (url === '/lol-game-settings/v1/game-settings') return new Response(JSON.stringify({ General: { EnableAudio: false, CursorScale: 0.7, WindowMode: 2 } }), { status: 200 });
     if (url === '/lol-chat/v1/settings') return new Response(JSON.stringify(chatSettings), { status: 200 });
     if (url === '/lol-game-settings/v1/input-settings') return new Response(JSON.stringify({ GameEvents: { evtCastSpell1: '[q]', evtOpenShop: '[Ctrl][p],[<Unbound>]' }, Quickbinds: { evtCastSpell1smart: true } }), { status: 200 });
@@ -62,48 +70,68 @@ test('preferences: known values only', () => {
   expect(sanitizePrefs({ readyCheckStyle: 'band' }).readyCheckStyle).toBe('band');
 });
 
-test('home: one tile per area with name, purpose and state summary', async () => {
-  bg.background.value = { ...bg.DEFAULT_BG, dim: 0.35 };
+test('layout: a side index with Client and In game groups; every setting is on one page, in order', async () => {
   mount();
   await settle();
-  const tiles = [...root.querySelectorAll<HTMLElement>('.rlc-st-tile')];
-  expect(tiles.map((x) => x.dataset.area)).toEqual(['look', 'anim', 'sound', 'plug', 'general', 'notif', 'chat', 'game', 'keys']);
-  const tags = (id: string) => [...root.querySelectorAll(`.rlc-st-tile[data-area="${id}"] .rlc-st-tag`)].map((x) => x.textContent);
-  expect(tags('look')).toEqual(['Glass', 'Dim 35%']);
-  expect(tags('sound')).toEqual(expect.arrayContaining(['Clicks 60%']));
-  expect(tags('plug')).toEqual(['OP.GG runes', 'Matchup']);
-  expect(tags('anim')).toEqual(['Full', 'Video on']);
-  expect(tags('game')).toEqual(['Borderless', '1/2 on']);
-  expect(tags('keys')).toEqual(['Quick cast 1/1']);
+  const groups = [...root.querySelectorAll<HTMLElement>('.rlc-st-navgroup')].map((g) => [g.querySelector('p')!.textContent, [...g.querySelectorAll<HTMLElement>('.rlc-st-navitem')].map((b) => b.dataset.area)]);
+  expect(groups).toEqual([
+    ['Client', ['sound', 'look', 'anim', 'notif', 'voice', 'privacy', 'blocked', 'plug', 'general']],
+    ['In game', ['gaudio', 'controls', 'hud', 'gchat', 'graphics', 'keys', 'replays']],
+  ]);
+  expect([...root.querySelectorAll<HTMLElement>('.rlc-st-main > .rlc-st-area')].map((a) => a.dataset.area)).toEqual(['sound', 'look', 'anim', 'notif', 'voice', 'privacy', 'blocked', 'plug', 'general', 'gaudio', 'controls', 'hud', 'gchat', 'graphics', 'keys', 'replays']);
+  expect(section('controls').querySelector('.rlc-st-areahead h2')!.textContent).toBe('Controls');
+  expect(section('controls').querySelector('.rlc-st-areahead p')!.textContent).toBe('Mouse, camera, attacks and casting');
+  expect(root.querySelector('.rlc-st-navitem[aria-current="true"]')!.getAttribute('data-area')).toBe('sound');
+  area('graphics');
+  expect(root.querySelector('.rlc-st-navitem[aria-current="true"]')!.getAttribute('data-area')).toBe('graphics');
+  expect(sw('Click sounds')).toBeNull();
+  expect(sw('Friend request alerts')).not.toBeNull();
 });
 
-test('open an area and go back home', () => {
-  mount();
-  area('anim');
-  expect(root.querySelector('.rlc-st-tile')).toBeNull();
-  expect(root.querySelector('.rlc-st-head h2')!.textContent).toBe('Animations');
-  act(() => btn('Back')!.click());
-  expect(root.querySelectorAll('.rlc-st-tile')).toHaveLength(9);
-});
-
-test('search filters tiles and finds the setting by name, opening the area on it', async () => {
+test('game settings are sorted by what they do: mouse, window, volumes and the rest under their own titles', async () => {
   mount();
   await settle();
+  const titles = (id: string) => [...section(id).querySelectorAll('.rlc-st-card > h3')].map((h) => h.textContent);
+  expect(titles('controls')).toEqual(['Mouse and cursor', 'Other']);
+  expect(titles('graphics')).toEqual(['Window']);
+  expect(titles('gaudio')).toEqual(['Game sound', 'Volumes']);
+  expect(titles('hud')).toEqual(['Combat text']);
+  expect(section('controls').querySelector('[data-key="General.GameMouseSpeed"]')).not.toBeNull();
+  expect(section('graphics').querySelector('[data-key="General.WindowMode"]')).not.toBeNull();
+});
+
+test('search: typing filters every area down to the matching settings, highlights the match and Escape clears it', async () => {
+  mount();
+  await settle();
+  typeSearch('mouse speed');
+  expect(root.querySelector('.rlc-st-panels')!.getAttribute('data-searching')).toBe('true');
+  const lines = () => [...root.querySelectorAll<HTMLElement>('.rlc-st-line')].map((l) => l.dataset.name);
+  expect(lines()).toEqual(['Mouse speed']);
+  expect(root.querySelector('.rlc-st-line mark')!.textContent).toBe('Mouse speed');
+  await settle();
+  expect(root.querySelector('.rlc-st-results')!.textContent).toBe('1 settings match');
+  const empty = (el: Element) => el.hasAttribute('data-empty');
+  expect(empty(section('controls'))).toBe(false);
+  expect(empty(section('graphics'))).toBe(true);
+  expect(empty(section('controls').querySelector('[data-key="General.GameMouseSpeed"]')!.closest('.rlc-st-card')!)).toBe(false);
+  expect([...section('controls').querySelectorAll('.rlc-st-card')].filter((c) => !empty(c))).toHaveLength(1);
+  typeSearch('volumes');
+  expect(lines()).toEqual(['Game audio', 'Music']);
+  typeSearch('cool');
+  expect(lines()).toEqual(['Cool count', 'Cool thing']);
+  typeSearch('controls');
+  expect(lines()).toEqual(expect.arrayContaining(['Mouse speed', 'Cursor size']));
+  typeSearch('xyz-nothing');
+  expect(lines()).toEqual([]);
+  await settle();
+  expect(root.querySelector('.rlc-st-results')!.textContent).toBe('Nothing found');
   const search = root.querySelector<HTMLInputElement>('.rlc-st-search')!;
-  const type = (v: string) =>
-    act(() => {
-      search.value = v;
-      search.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-  type('click');
-  expect([...root.querySelectorAll<HTMLElement>('.rlc-st-tile')].map((x) => x.dataset.area)).toEqual(['sound']);
-  type('xyz-nothing');
-  expect(root.querySelector('.rlc-st-tile')).toBeNull();
-  type('mouse speed');
-  act(() => root.querySelector<HTMLButtonElement>('.rlc-st-hit')!.click());
-  expect(root.querySelector('.rlc-st-head h2')!.textContent).toBe('Game');
-  await settle();
-  expect(root.querySelector<HTMLElement>('.rlc-st-line[data-hit="true"]')!.dataset.name).toBe('Mouse speed');
+  act(() => void search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  expect(search.value).toBe('');
+  expect(root.querySelector('.rlc-st-panels')!.hasAttribute('data-searching')).toBe(false);
+  expect(lines().length).toBeGreaterThan(20);
+  act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true })));
+  expect(document.activeElement).toBe(search);
 });
 
 test('animations: transitions, video and animations write to the preferences', () => {
@@ -128,17 +156,52 @@ test('animations: transitions, video and animations write to the preferences', (
   readyCheckPreview.value = false;
 });
 
-test('sound: switches and volumes write to the preferences', () => {
+test('sound: one click mutes the click sounds; the slider sets their volume', () => {
   mount();
   area('sound');
-  act(() => sw('Click sounds').click());
-  const clickVol = root.querySelector<HTMLInputElement>('input[type="range"][aria-label="Click volume"]')!;
+  expect(mute('Click sounds').getAttribute('aria-pressed')).toBe('false');
+  act(() => mute('Click sounds').click());
+  expect(prefs.value.clicks).toBe(false);
+  expect(mute('Click sounds').getAttribute('aria-pressed')).toBe('true');
+  expect(section('sound').textContent).toContain('Muted');
+  const clickVol = root.querySelector<HTMLInputElement>('input[type="range"][data-key="clickVolume"]')!;
   act(() => {
     clickVol.value = '0.2';
     clickVol.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  expect(prefs.value).toMatchObject({ clicks: false, clickVolume: 0.2 });
+  expect(prefs.value.clickVolume).toBe(0.2);
   expect((store.get('rlc.prefs') as { clickVolume: number }).clickVolume).toBe(0.2);
+});
+
+test('sound: the client audio card shows the Riot client settings (music muted, master 2%) and writes each change back to the client', async () => {
+  const lcu = fakeLcu({ audioSettings: signal({ status: 'ready', data: { schemaVersion: 5, data: { masterSoundEnabled: true, masterVolume: 2, musicEnabled: false, clientAmbienceMusicEnabled: true } } }) as never });
+  act(() => render(<Settings lcu={lcu} themes={fakeThemes(signal(glass), [{ name: 'glass', label: 'Glass' }], vi.fn())} />, root));
+  const card = root.querySelector('[data-card="client-audio"]')!;
+  expect(card.querySelector('h3')!.textContent).toBe('Client audio');
+  expect(mute('Background music').getAttribute('aria-pressed')).toBe('true');
+  expect(mute('Master volume').getAttribute('aria-pressed')).toBe('false');
+  const range = (key: string) => card.querySelector<HTMLInputElement>(`input[type="range"][data-key="${key}"]`)!;
+  expect(range('masterVolume').value).toBe('0.02');
+  expect(card.textContent).toContain('2%');
+  const patches = () => fetchMock.mock.calls.filter(([u, i]) => u === '/lol-settings/v1/local/lol-audio' && (i as RequestInit | undefined)?.method === 'PATCH').map(([, i]) => JSON.parse(String((i as RequestInit).body)));
+  act(() => mute('Background music').click());
+  expect(patches().at(-1)).toEqual({ schemaVersion: 5, data: { musicEnabled: true, clientAmbienceMusicEnabled: true } });
+  act(() => {
+    range('musicVolume').value = '0.35';
+    range('musicVolume').dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  expect(patches()).toHaveLength(1);
+  act(() => void range('musicVolume').dispatchEvent(new Event('change', { bubbles: true })));
+  expect(patches().slice(-2)).toEqual([{ schemaVersion: 5, data: { musicVolume: 35 } }, { schemaVersion: 5, data: { musicEnabled: true, clientAmbienceMusicEnabled: true } }]);
+  act(() => mute('Master volume').click());
+  expect(patches().at(-1)).toEqual({ schemaVersion: 5, data: { masterSoundEnabled: false } });
+  await settle();
+});
+
+test('switches say ON or OFF in the stylesheet', async () => {
+  const css = (await import('node:fs')).readFileSync('src/ui/css/settings.css', 'utf8');
+  expect(css).toMatch(/\.rlc-st-switch::before \{ content: 'OFF'/);
+  expect(css).toMatch(/\.rlc-st-switch:checked::before \{ content: 'ON'/);
 });
 
 test('plugins: each switch writes its preference; splashes warns that others see it', () => {
@@ -156,7 +219,7 @@ test('general: startup choice as buttons', () => {
   expect(prefs.value).toMatchObject({ openOnStart: false });
 });
 
-test('general: the all game modes switch writes the preference and shows on the tile', () => {
+test('general: the all game modes switch writes the preference', () => {
   expect(sanitizePrefs({}).allModes).toBe(false);
   expect(sanitizePrefs({ allModes: 'yes' }).allModes).toBe(false);
   mount();
@@ -164,8 +227,6 @@ test('general: the all game modes switch writes the preference and shows on the 
   expect(sw('All game modes').checked).toBe(false);
   act(() => sw('All game modes').click());
   expect(prefs.value.allModes).toBe(true);
-  act(() => btn('Back')?.click());
-  expect([...root.querySelectorAll('.rlc-st-tile[data-area="general"] .rlc-st-tag')].map((x) => x.textContent)).toContain('All modes');
   act(() => {
     prefs.value = { ...prefs.value, allModes: false };
   });
@@ -210,14 +271,12 @@ test('Endfield Reimagined: appearance has no transparent side bars or background
 
 test('game: readable names, never the schema key', async () => {
   mount();
-  area('game');
   await settle();
-  const text = root.querySelector('.rlc-st-detail')!.textContent!;
+  const text = section('controls').textContent! + section('gaudio').textContent!;
   expect(text).toContain('Game audio');
-  expect(text).toContain('General');
   expect(text).toContain('Cool thing');
+  expect(text).toContain('Mouse speed');
   for (const raw of ['EnableAudio', 'General.', 'GameMouseSpeed', 'ShowCoolThing']) expect(text).not.toContain(raw);
-  expect(text).not.toContain('Music');
   expect(humanize('EnableHUDAnimations')).toBe('Hud animations');
   expect(humanize('Damage_Enabled')).toBe('Damage');
   expect(humanize('evtCastSpell1')).toBe('Cast spell1');
@@ -225,7 +284,6 @@ test('game: readable names, never the schema key', async () => {
 
 test('game: window mode as named buttons', async () => {
   mount();
-  area('game');
   await settle();
   const group = root.querySelector('[role="group"][data-key="General.WindowMode"]')!;
   expect(btn('Borderless', group)!.getAttribute('aria-pressed')).toBe('true');
@@ -237,7 +295,6 @@ test('game: window mode as named buttons', async () => {
 
 test('game: form generated from the schema, with the current values; changing saves', async () => {
   mount();
-  area('game');
   await settle();
   const audio = root.querySelector<HTMLInputElement>('input[type="checkbox"][data-key="General.EnableAudio"]')!;
   expect(audio.checked).toBe(false);
@@ -250,7 +307,6 @@ test('game: form generated from the schema, with the current values; changing sa
 
 test('game: an empty number does not save; an integer field saves an integer', async () => {
   mount();
-  area('game');
   await settle();
   const speed = root.querySelector<HTMLInputElement>('input[data-key="General.CoolCount"]')!;
   const change = (v: string) =>
@@ -269,7 +325,6 @@ test('game: an empty number does not save; an integer field saves an integer', a
 
 test('game: a write rejected by the LCU puts the box back to its previous value', async () => {
   mount();
-  area('game');
   await settle();
   fetchMock.mockImplementation(async () => new Response(JSON.stringify({ message: 'no' }), { status: 500 }));
   const audio = root.querySelector<HTMLInputElement>('input[type="checkbox"][data-key="General.EnableAudio"]')!;
@@ -293,11 +348,16 @@ test('notifications: friend request alert writes the opposite to chat, along wit
   expect(JSON.parse(put[1].body)).toMatchObject({ friendRequestToastsDisabled: true, chatWindow: { width: 530 } });
 });
 
-test('sound: in-game volume goes in the sound area', async () => {
+test('in-game audio: each channel is one row; its speaker button mutes it with one click', async () => {
   mount();
-  area('sound');
   await settle();
-  expect(root.querySelector('input[type="range"][data-key="Volume.MusicVolume"]')).not.toBeNull();
+  const audio = section('gaudio');
+  expect(audio.querySelector('input[type="range"][data-key="Volume.MusicVolume"]')).not.toBeNull();
+  expect(audio.querySelector('input[data-key="Volume.MusicMute"]')).toBeNull();
+  act(() => mute('Music').click());
+  await settle();
+  const patch = fetchMock.mock.calls.find((c) => c[0] === '/lol-game-settings/v1/game-settings' && c[1]?.method === 'PATCH')!;
+  expect(JSON.parse(patch[1].body)).toEqual({ Volume: { MusicMute: true } });
 });
 
 test('shortcuts: readable keys and quick cast writes', async () => {

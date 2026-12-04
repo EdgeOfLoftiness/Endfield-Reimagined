@@ -16,6 +16,7 @@ test('every gameflow phase has a screen of ours', () => {
 test('an unknown phase gets the unknown-phase screen', () => {
   expect(at('NewPhase')).toBe('unknown');
   expect(at('CheckedIntoTournament')).toBe('unknown');
+  expect(at('FailedToLaunch')).toBe('ingame');
 });
 
 test('a loading, unavailable or empty store has no screen', () => {

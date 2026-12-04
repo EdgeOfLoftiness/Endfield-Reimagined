@@ -1,6 +1,6 @@
 import { t as __esmMin } from "./rolldown-runtime.js";
-import { C as init_Rewards, S as choiceOf } from "./shell.js";
 import { l as init_request, u as request } from "./lcu.js";
+import { A as init_Rewards, k as choiceOf } from "./shell.js";
 
 function pendingChoices(grants) {
 	const map = new Map();

@@ -1,9 +1,10 @@
 import { t as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n } from "./i18n.js";
-import { c as A, d as T, l as F, m as init_hooks, n as u, p as d, t as init_jsxRuntime } from "./vendor.js";
-import { H as init_prefs, I as homeIframe, L as init_sound, M as init_layer, N as setEnabled, U as prefs, W as setPrefs } from "./shell.js";
-import { C as Button, S as init_Crossfade, b as useEscape, w as init_Button, x as Crossfade, y as init_useEscape } from "./ui.js";
-import { i as init_data, n as getJson } from "./screens-profile.js";
+import { f as T, h as init_hooks, l as A, m as d, n as u, t as init_jsxRuntime, u as F } from "./vendor.js";
+import { C as Button, O as init_useEscape, S as init_Crossfade, h as init_geometry, k as useEscape, v as localRect, w as init_Button, x as Crossfade } from "./ui.js";
+import { i as getJson, o as init_data } from "./screens-profile.js";
+import { B as init_Deck, z as Deck } from "./endfield.js";
+import { J as homeIframe, U as Safe, W as init_Boundary, X as init_sound, it as setPrefs, nt as init_prefs, rt as prefs } from "./shell.js";
 import { n as liftModal, t as init_purchase } from "./screens-store.js";
 
 function setNavigationApi(api) {
@@ -46,7 +47,7 @@ function openClientAction(type, payload, doc = document) {
 			liftModal(doc, "[data-rlc-lift]");
 		} else if (home && getComputedStyle(home).display === "none") {
 			clearInterval(id);
-			setEnabled(false);
+			window.Toast?.success(t("riotScreenHint"));
 		} else if (Date.now() - started > 3e3) clearInterval(id);
 	}, 100);
 	return true;
@@ -54,7 +55,7 @@ function openClientAction(type, payload, doc = document) {
 var nav, MODALS, HOME_SCREEN;
 function init_riotFrame() {
 	return (init_riotFrame = __esmMin((() => {
-		init_layer();
+		init_i18n();
 		init_purchase();
 		nav = null;
 		MODALS = "#lol-uikit-layer-manager .modal";
@@ -201,7 +202,7 @@ function shortPatch(version) {
 function patchNotesUrl(locale) {
 	return `https://www.leagueoflegends.com/${/^[a-z]{2}_[A-Z]{2}$/.test(locale ?? "") ? locale.toLowerCase().replace("_", "-") : "en-us"}/news/tags/patch-notes/`;
 }
-function Home({ version, locale, onPlay, onStore, onEvents, onLoot, open = (url) => window.open(url, "_blank"), load = getJson }) {
+function Home({ version, locale, onPlay, onStore, onEvents, onLoot, onProfile, lcu, open = (url) => window.open(url, "_blank"), load = getJson }) {
 	const patch = shortPatch(version);
 	const openNotes = () => {
 		try {
@@ -219,10 +220,11 @@ function Home({ version, locale, onPlay, onStore, onEvents, onLoot, open = (url)
 		return open(l.url);
 	};
 	const bare = prefs.value.homeBare;
+	const deck = !!lcu && prefs.value.homeView === "deck";
 	const eye = T(null);
 	useEyeGlide(eye, bare);
 	const toggle = (e) => {
-		eyeFrom = e.currentTarget.getBoundingClientRect();
+		eyeFrom = localRect(e.currentTarget);
 		setPrefs({ homeBare: !bare });
 	};
 	if (bare) return u("section", {
@@ -243,8 +245,13 @@ function Home({ version, locale, onPlay, onStore, onEvents, onLoot, open = (url)
 	});
 	return u("section", {
 		class: "rlc-home",
+		"data-view": lcu ? prefs.value.homeView : void 0,
 		children: [
-			u(Featured, {
+			deck && lcu ? u(Safe, { children: u(Deck, {
+				lcu,
+				onProfile,
+				onEvents
+			}) }) : u(Featured, {
 				load,
 				locale,
 				onLink: follow
@@ -259,19 +266,33 @@ function Home({ version, locale, onPlay, onStore, onEvents, onLoot, open = (url)
 			}),
 			u("div", {
 				class: "rlc-home-patch",
-				children: [u("button", {
-					ref: eye,
-					type: "button",
-					class: "rlc-home-bare",
-					"aria-label": t("homeBareOn"),
-					title: t("homeBareOn"),
-					onClick: toggle,
-					children: u(EyeIcon, {})
-				}), u(Button, {
-					variant: "pill",
-					onClick: openNotes,
-					children: [patch ? u("strong", { children: ["Patch ", patch] }) : null, t("patchNotes")]
-				})]
+				children: [
+					lcu ? u("div", {
+						class: "rlc-home-views",
+						role: "group",
+						"aria-label": t("homeView"),
+						children: [["deck", "homeDeck"], ["bulletin", "homeBulletin"]].map(([v, k]) => u("button", {
+							type: "button",
+							"aria-pressed": prefs.value.homeView === v,
+							onClick: () => setPrefs({ homeView: v }),
+							children: t(k)
+						}, v))
+					}) : null,
+					u("button", {
+						ref: eye,
+						type: "button",
+						class: "rlc-home-bare",
+						"aria-label": t("homeBareOn"),
+						title: t("homeBareOn"),
+						onClick: toggle,
+						children: u(EyeIcon, {})
+					}),
+					u(Button, {
+						variant: "pill",
+						onClick: openNotes,
+						children: [patch ? u("strong", { children: ["Patch ", patch] }) : null, t("patchNotes")]
+					})
+				]
 			})
 		]
 	});
@@ -530,7 +551,7 @@ function useEyeGlide(eye, bare) {
 		eyeFrom = null;
 		const el = eye.current;
 		if (!from || !el || prefs.value.motion === "off" || typeof el.animate !== "function") return;
-		const to = el.getBoundingClientRect();
+		const to = localRect(el);
 		const dx = from.left - to.left;
 		const dy = from.top - to.top;
 		if (!dx && !dy) return;
@@ -550,6 +571,7 @@ var AUTOPLAY_MS, EMPTY, eyeFrom, EYE_GLIDE_MS;
 function init_Home() {
 	return (init_Home = __esmMin((() => {
 		init_hooks();
+		init_Deck();
 		init_i18n();
 		init_prefs();
 		init_sound();
@@ -559,6 +581,8 @@ function init_Home() {
 		init_data();
 		init_riotFrame();
 		init_featured();
+		init_Boundary();
+		init_geometry();
 		init_jsxRuntime();
 		AUTOPLAY_MS = 8e3;
 		EMPTY = {

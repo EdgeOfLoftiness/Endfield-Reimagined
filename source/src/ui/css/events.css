@@ -61,7 +61,7 @@
 #rlc-root .rlc-ev-lock { position: absolute; top: 4px; right: 4px; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
 
 #rlc-root .rlc-ev-choice { max-width: min(720px, 90%); }
-#rlc-root .rlc-ev-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; max-height: 50vh; overflow-y: auto; }
+#rlc-root .rlc-ev-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; max-height: 50cqh; overflow-y: auto; }
 #rlc-root .rlc-ev-option { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--rlc-color-border); border-radius: var(--rlc-radius-sm); background: var(--rlc-color-surface); color: var(--rlc-color-text); font: inherit; font-size: 13px; cursor: pointer; }
 #rlc-root .rlc-ev-option img { width: 88px; height: 88px; object-fit: contain; }
 #rlc-root .rlc-ev-option[aria-pressed='true'] { border: 2px solid var(--rlc-color-accent); background: var(--rlc-color-glassCardHover, rgba(255, 255, 255, 0.2)); }

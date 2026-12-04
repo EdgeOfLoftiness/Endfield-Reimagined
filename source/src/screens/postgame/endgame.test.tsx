@@ -49,6 +49,41 @@ test('game: Reconnect shows Reconnect and calls the LCU', () => {
   expect(calls('/lol-gameflow/v1/reconnect')).toHaveLength(1);
 });
 
+test('game: while spectating, every phase (loading, in progress, closed, waiting for stats) has Quit spectating, like the QUIT button of the client', async () => {
+  for (const phase of ['GameStart', 'InProgress', 'Reconnect', 'WaitingForStats'] as const) {
+    fetchMock.mockClear();
+    act(() => render(<InGame lcu={withValues({ gameflowPhase: ready(phase), gameflowSession: ready(gameflow), spectating: ready(true) })} />, root));
+    expect(root.querySelector('.rlc-ingame')!.getAttribute('data-spectating')).toBe('true');
+    act(() => btn('Quit spectating')!.click());
+    await settle();
+    expect(calls('/lol-gameflow/v1/spectate/quit')).toHaveLength(1);
+  }
+  expect(root.textContent).toContain('Loading results');
+  act(() => render(<InGame lcu={withValues({ gameflowPhase: ready('GameStart'), gameflowSession: ready(gameflow), spectating: ready(true) })} />, root));
+  expect(root.textContent).toContain('Loading the spectator');
+  act(() => render(<InGame lcu={withValues({ gameflowPhase: ready('Reconnect'), gameflowSession: ready(gameflow), spectating: ready(true) })} />, root));
+  expect(root.textContent).toContain('The spectator closed');
+  expect(btn('Reconnect')).toBeDefined();
+});
+
+test('game: a spectator game is recognised by its observer address too, even before the client flags it', () => {
+  const observer = { ...gameflow, gameClient: { serverIp: '', serverPort: 0, observerServerIp: '1.2.3.4', observerServerPort: 80, running: true, visible: false } };
+  act(() => render(<InGame lcu={withValues({ gameflowPhase: ready('GameStart'), gameflowSession: ready(observer) })} />, root));
+  expect(btn('Quit spectating')).toBeDefined();
+  const player = { ...gameflow, gameClient: { serverIp: '5.6.7.8', serverPort: 5000, observerServerIp: '1.2.3.4', observerServerPort: 80, running: true, visible: false } };
+  act(() => render(<InGame lcu={withValues({ gameflowPhase: ready('InProgress'), gameflowSession: ready(player) })} />, root));
+  expect(btn('Quit spectating')).toBeUndefined();
+});
+
+test('game: a game that failed to launch says so and Back acknowledges it, instead of an unknown screen with no way out', async () => {
+  act(() => render(<InGame lcu={withValues({ gameflowPhase: ready('FailedToLaunch'), gameflowSession: ready(gameflow), spectating: ready(true) })} />, root));
+  expect(root.textContent).toContain("The game couldn't start");
+  expect(btn('Quit spectating')).toBeUndefined();
+  act(() => btn('Back')!.click());
+  await settle();
+  expect(calls('/lol-gameflow/v1/ack-failed-to-launch')).toHaveLength(1);
+});
+
 const ally = (over = {}) => ({ puuid: 'p1', summonerName: '', championName: 'Ahri', championId: 103, skinSplashPath: '/s/ahri.jpg', role: '', botPlayer: false, ...over });
 
 test('honor: allies and enemies; each click spends a vote; with no votes left, the ballot is sent', async () => {

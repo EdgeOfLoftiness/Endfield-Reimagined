@@ -8,12 +8,15 @@ import { activityLine, FriendCard, friendName, isActive, PRESENCE_ORDER, presenc
 import { AddFriend, Folder, FriendRequests, StatusEditor } from '../screens/social/FriendTools';
 import { friendDrag } from '../screens/lobby/InviteFriends';
 import { MemberMenu } from '../screens/lobby/MemberMenu';
+import { canWatch } from '../screens/social/spectate';
+import { EyeIcon } from '../screens/social/SpectateNotice';
 import { getJson } from '../screens/profile/data';
 import { useAction } from '../ui/useAction';
 import { useDecoded } from '../ui/useDecoded';
 import { useEscape } from '../ui/useEscape';
 import { Confirm } from './overlays/Confirm';
 import { prefs, setPrefs } from './prefs';
+import { localRect } from '../ui/geometry';
 
 export { friendName, presenceOf, profileIcon, type Presence } from '../screens/social/FriendCard';
 
@@ -57,12 +60,13 @@ interface Props {
   onFriend?: (f: Friend) => void;
   onProfile?: () => void;
   menuFor?: (f: Friend) => ComponentChildren;
+  onWatch?: (f: Friend) => void;
   chatOpen?: boolean;
   chatUnread?: number;
   onChat?: () => void;
 }
 
-export function RightColumn({ lcu, open: wanted, onOpen, onClose, onFriend, onProfile, menuFor, chatOpen = false, chatUnread = 0, onChat }: Props) {
+export function RightColumn({ lcu, open: wanted, onOpen, onClose, onFriend, onProfile, menuFor, onWatch, chatOpen = false, chatUnread = 0, onChat }: Props) {
   const champ = lcu.gameflowPhase.value.data === 'ChampSelect';
   const pinned = prefs.value.socialPinned && !champ;
   const locked = champ || (chatOpen && !pinned);
@@ -75,8 +79,8 @@ export function RightColumn({ lcu, open: wanted, onOpen, onClose, onFriend, onPr
   const [editing, setEditing] = useState<FolderEdit | null>(null);
   const aside = useRef<HTMLElement>(null);
   const showCard = (f: Friend, row: HTMLElement) => {
-    const box = aside.current!.getBoundingClientRect();
-    const top = row.getBoundingClientRect().top - box.top;
+    const box = localRect(aside.current!);
+    const top = localRect(row).top - box.top;
     setHover({ friend: f, top: Math.max(8, Math.min(top, box.height - CARD_ROOM)) });
   };
   const hovered = hover && open ? friends.find((f) => f.id === hover.friend.id) : undefined;
@@ -135,7 +139,7 @@ export function RightColumn({ lcu, open: wanted, onOpen, onClose, onFriend, onPr
             {open ? (
               <>
                 <FriendRequests lcu={lcu} />
-                <FriendFolders lcu={lcu} friends={friends} groups={lcu.friendGroups.value.data ?? []} query={query} avatar={avatar} onFriend={onFriend} menuFor={menuFor} onHover={showCard} onLeave={() => setHover(null)} onEdit={setEditing} />
+                <FriendFolders lcu={lcu} friends={friends} groups={lcu.friendGroups.value.data ?? []} query={query} avatar={avatar} onFriend={onFriend} menuFor={menuFor} onWatch={onWatch} onHover={showCard} onLeave={() => setHover(null)} onEdit={setEditing} />
               </>
             ) : (
               friends
@@ -176,12 +180,13 @@ interface FolderProps {
   avatar: (f: Friend) => ComponentChildren;
   onFriend?: (f: Friend) => void;
   menuFor?: (f: Friend) => ComponentChildren;
+  onWatch?: (f: Friend) => void;
   onHover: (f: Friend, row: HTMLElement) => void;
   onLeave: () => void;
   onEdit: (edit: FolderEdit) => void;
 }
 
-function FriendFolders({ lcu, friends, groups, query, avatar, onFriend, menuFor, onHover, onLeave, onEdit }: FolderProps) {
+function FriendFolders({ lcu, friends, groups, query, avatar, onFriend, menuFor, onWatch, onHover, onLeave, onEdit }: FolderProps) {
   const q = query.trim().toLowerCase();
   const shown = q ? friends.filter((f) => friendName(f).toLowerCase().includes(q)) : friends;
   const folders = [...groups];
@@ -212,6 +217,11 @@ function FriendFolders({ lcu, friends, groups, query, avatar, onFriend, menuFor,
             <span class="rlc-rc-fname">{friendName(f)}</span>
             <small>{activityLine(lcu, f)}</small>
           </button>
+          {onWatch && canWatch(f) ? (
+            <button type="button" class="rlc-rc-watch" aria-label={`${t('spectate')} · ${friendName(f)}`} title={t('spectate')} onClick={() => onWatch(f)}>
+              <EyeIcon />
+            </button>
+          ) : null}
           {menuFor?.(f)}
         </div>
         <button type="button" class="rlc-rc-cell rlc-rc-avatar" data-group={p} aria-label={friendName(f)} tabIndex={-1} onClick={() => onFriend?.(f)}>

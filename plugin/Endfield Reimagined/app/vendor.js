@@ -212,7 +212,7 @@ function E$2(t, i, r, u, f, o, e, l, c, a) {
 		if (a = "template" == j ? t.content : t, o = "textarea" == j && null != S.defaultValue ? null : o && _$3.call(a.childNodes), !l && o) for (x = {}, s = 0; s < t.attributes.length; s++) x[(g = t.attributes[s]).name] = g.value;
 		for (s in x) g = x[s], "dangerouslySetInnerHTML" == s ? p = g : "children" == s || s in S || "value" == s && "defaultValue" in S || "checked" == s && "defaultChecked" in S || N(t, s, null, g, f);
 		for (s in $ = 1 & r.__u, S) g = S[s], "children" == s ? y = g : "dangerouslySetInnerHTML" == s ? h = g : "value" == s ? k = g : "checked" == s ? m = g : l && "function" != typeof g || !(x[s] !== g || $ && null != g) || N(t, s, g, x[s], f);
-		h ? (l || p && (h.__html == p.__html || h.__html == t.innerHTML) || (t.innerHTML = h.__html), i.__k = []) : (p && (t.textContent = ""), ("foreignObject" == j || "http://www.w3.org/1998/Math/MathML" == f && w$2.test(j)) && (f = "http://www.w3.org/1999/xhtml"), I(a, d$3(y) ? y : [y], i, r, u, f, o, e, o ? o[0] : r.__k && C$1(r, 0), l, c), o && o.some(b$3)), l && "textarea" != j || (s = "value", "progress" == j && null == k ? t.removeAttribute(s) : null == k || k === t[s] && ("progress" != j || k) || N(t, s, k, x[s], f), s = "checked", null != m && m != t[s] && N(t, s, m, x[s], f));
+		h ? (l || p && (h.__html == p.__html || h.__html == t.innerHTML) || (t.innerHTML = h.__html), i.__k = []) : (p && (t.textContent = ""), ("foreignObject" == j || "http://www.w3.org/1998/Math/MathML" == f && w$3.test(j)) && (f = "http://www.w3.org/1999/xhtml"), I(a, d$3(y) ? y : [y], i, r, u, f, o, e, o ? o[0] : r.__k && C$1(r, 0), l, c), o && o.some(b$3)), l && "textarea" != j || (s = "value", "progress" == j && null == k ? t.removeAttribute(s) : null == k || k === t[s] && ("progress" != j || k) || N(t, s, k, x[s], f), s = "checked", null != m && m != t[s] && N(t, s, m, x[s], f));
 	} else x === S || l && t.data == S || (t.data = S);
 	return t;
 }
@@ -243,6 +243,27 @@ function K(t, i) {
 	var r, u, f, o;
 	n$1.__ && n$1.__(t, i), 9 == i.nodeType && (i = i.documentElement), u = (r = t && 32 & t.__u) ? null : i.__k, i.__k = M(x$2, { children: [t] }), f = [], o = [], z$1(i, i.__k, u || v$2, v$2, i.namespaceURI, u ? null : i.firstChild ? _$3.call(i.childNodes) : null, f, u ? u.__e : i.firstChild, r, o), D$1(f, i.__k, o), i.__k.props.children = null;
 }
+function R(n) {
+	function t(n) {
+		var i, r;
+		return this.getChildContext || (i = new Set(), (r = {})[t.__c] = this, this.getChildContext = function() {
+			return r;
+		}, this.shouldComponentUpdate = function(n) {
+			this.props.value != n.value && i.forEach(function(n) {
+				n.__g |= 4, L(n);
+			});
+		}, this.sub = function(n) {
+			i.add(n);
+			var t = n.componentWillUnmount;
+			n.componentWillUnmount = function() {
+				i.delete(n), t && t.call(n);
+			};
+		}), n.children;
+	}
+	return t.__c = "__cC" + p$3++, t.__ = n, t.Provider = (t.Consumer = function(n, t) {
+		return n.children(t);
+	}).contextType = t, t;
+}
 function U(n) {
 	return n.children;
 }
@@ -252,7 +273,7 @@ function W(n, t) {
 		children: n
 	});
 }
-var n$1, t$2, i$2, r$2, u$3, f$3, o$3, e$2, l$3, c$2, a$2, s$2, h$3, p$3, v$2, y$3, w$2, d$3, _$3, g$3;
+var n$1, t$2, i$2, r$2, u$3, f$3, o$3, e$2, l$3, c$2, a$2, s$2, h$3, p$3, v$2, y$3, w$3, d$3, _$3, g$3;
 function init_preact() {
 	return (init_preact = __esmMin((() => {
 		;
@@ -271,7 +292,7 @@ function init_preact() {
 		;
 		v$2 = {};
 		y$3 = [];
-		w$2 = /^m(i|n|o|s|text|space)$/;
+		w$3 = /^m(i|n|o|s|text|space)$/;
 		d$3 = Array.isArray;
 		_$3 = y$3.slice;
 		g$3 = Object.assign;
@@ -348,6 +369,10 @@ function T(n) {
 function b$2(n, r) {
 	var u = y$2(t$1++, 7);
 	return E$1(u.__H, r) && (u.__ = n(), u.__H = r), u.__;
+}
+function w$2(n) {
+	var u = r$1.context[n.__c], i = y$2(t$1++, 9);
+	return i.c = n, u ? (i.__ ?? (i.__ = !0, u.sub(r$1)), u.props.value) : n.__;
 }
 function P() {
 	var n = y$2(t$1++, 11);
@@ -945,6 +970,16 @@ function useSignal(i, n) {
 		return y$1(i, n);
 	}, []);
 }
+function useComputed(i, n) {
+	var r = T(i);
+	r.current = i;
+	h.__$f |= 4;
+	return b$2(function() {
+		return g$1(function() {
+			return r.current();
+		}, n);
+	}, []);
+}
 function x() {
 	n(function() {
 		var i;
@@ -1159,4 +1194,4 @@ function init_jsxRuntime() {
 	})))();
 }
 
-export { S$1 as _, init_signals_core_module as a, k$1 as b, A as c, T as d, b$2 as f, K as g, $ as h, g$1 as i, F$1 as l, init_hooks as m, u as n, j as o, d$2 as p, init_signals_module as r, y$1 as s, init_jsxRuntime as t, P as u, W as v, x$2 as x, init_preact as y };
+export { k$1 as C, init_preact as S, $ as _, g$1 as a, S$1 as b, y$1 as c, P as d, T as f, w$2 as g, init_hooks as h, useComputed as i, A as l, d$2 as m, u as n, init_signals_core_module as o, b$2 as p, init_signals_module as r, j as s, init_jsxRuntime as t, F$1 as u, K as v, x$2 as w, W as x, R as y };

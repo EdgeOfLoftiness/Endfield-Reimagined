@@ -90,6 +90,27 @@ test('expanded: client folders with online/total, offline in the Offline folder 
   expect(names()).toEqual(['Mom', 'Playing', 'Phone', 'Disc', 'Off']);
 });
 
+test('friends in a game that can be watched get an eye button to spectate; right click still opens the friend menu', () => {
+  const watched: string[] = [];
+  const lcu = withValues({
+    chatMe: ready(me),
+    friendGroups: ready([{ id: 0, name: '**Default', priority: 4 }]),
+    friends: ready([
+      friend({ gameName: 'Live', availability: 'dnd', groupId: 0, lol: { gameStatus: 'inGame', isObservable: 'ALL', spectatorKey: 'k' } as never }),
+      friend({ gameName: 'Hidden', availability: 'dnd', groupId: 0, lol: { gameStatus: 'inGame', isObservable: 'NONE', spectatorKey: 'k' } as never }),
+      friend({ gameName: 'Picking', availability: 'dnd', groupId: 0, lol: { gameStatus: 'championSelect' } as never }),
+    ]),
+  });
+  const menu = vi.fn();
+  act(() => render(<RightColumn lcu={lcu} open onOpen={noop} onClose={noop} onWatch={(f) => watched.push(f.gameName)} menuFor={() => <button type="button" class="rlc-col-menu" onClick={menu} />} />, root));
+  const eyes = [...root.querySelectorAll<HTMLButtonElement>('.rlc-rc-watch')];
+  expect(eyes.map((b) => b.getAttribute('aria-label'))).toEqual(['Spectate · Live']);
+  act(() => eyes[0]!.click());
+  expect(watched).toEqual(['Live']);
+  act(() => void root.querySelector('.rlc-rc-friend')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
+  expect(menu).toHaveBeenCalledTimes(1);
+});
+
 test('search filters across all folders and opens those with results', () => {
   const lcu = withValues({
     chatMe: ready(me),

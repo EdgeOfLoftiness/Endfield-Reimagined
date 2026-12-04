@@ -13,9 +13,11 @@ import { rankedQueueOf } from '../../ui/Rank';
 import { useAction } from '../../ui/useAction';
 import { BotPicker, useBots } from './BotPicker';
 import { formatClock, useClock } from './format';
+import { leaveLobby } from './leave';
 import { FRIEND_DRAG, InviteFriends } from './InviteFriends';
 import { Invites } from './Invites';
-import { MemberMenu } from './MemberMenu';
+import { MemberMenu, type MenuItem } from './MemberMenu';
+import { openProfile } from '../../shell/nav';
 import { arenaTeams, Column, Invited, Stage, type Participant } from './Stage';
 import { arenaTeamSize } from '../champselect/logic';
 import { QuickPlayEditor, quickPlayProblem, SlotStrip } from './QuickPlay';
@@ -23,9 +25,12 @@ import type { Champion } from '../../data/gamedata';
 import { roseFindMatchHover } from '../../plugins/rose';
 import { ME, useBanners, useNames, type Seat } from '../../endfield/lobby/banners';
 import { LobbyTools } from '../../endfield/lobby/LobbyTools';
+import { MusicTool } from '../../endfield/lobby/MusicTool';
+import type { AudioDoc } from '../../shell/sound';
 import { BannerPicker } from '../../endfield/lobby/BannerPicker';
 import { PlatePeek } from '../../endfield/lobby/PlatePeek';
 import { useFlip } from '../../endfield/lobby/useFlip';
+import { Safe } from '../../shell/Boundary';
 
 const MEMBERS = '/lol-lobby/v2/lobby/members';
 
@@ -59,6 +64,8 @@ export function Lobby({ lcu, onModes }: { lcu: Lcu; onModes: () => void }) {
     return () => void (live = false);
   }, [quickPlay]);
   const [kicking, setKicking] = useState<Participant | null>(null);
+  const [blocking, setBlocking] = useState<Participant | null>(null);
+  const [requested, setRequested] = useState<Set<string>>(() => new Set());
   const bots = useBots(lcu.lobby.value.data?.gameConfig.isCustom === true, lcu.game);
   const switchTeam = useAction((team: number) => request('POST', `/lol-lobby/v2/lobby/team/TEAM${team === 100 ? 1 : 2}`));
   const moveTo = useAction((subteamIndex: number, intraSubteamPosition: number) => request('PUT', '/lol-lobby/v2/lobby/subteamData', { subteamIndex, intraSubteamPosition }));
@@ -71,8 +78,14 @@ export function Lobby({ lcu, onModes }: { lcu: Lcu; onModes: () => void }) {
   if (!data)
     return (
       <section class="rlc-lobby" ref={section} data-ef-tools="">
-        <LobbyTools canInvite={false} inviteLabel={t('invite')} onInvite={() => {}} />
-        <PlatePeek lobby={section} />
+        <LobbyTools canInvite={false} inviteLabel={t('invite')} onInvite={() => {}}>
+          <Safe>
+            <MusicTool doc={lcu.audioSettings.value.data as AudioDoc | null} />
+          </Safe>
+        </LobbyTools>
+        <Safe>
+          <PlatePeek lobby={section} />
+        </Safe>
       </section>
     );
 
@@ -82,22 +95,34 @@ export function Lobby({ lcu, onModes }: { lcu: Lcu; onModes: () => void }) {
   const canInvite = leader || local.allowedInviteOthers;
   const isLocal = (m: Participant) => m.summonerId === local.summonerId;
 
-  const memberMenu = (m: Participant, team: number = m.teamId) =>
-    leader && m.isBot ? (
-      <MemberMenu
-        items={[{ label: t('removeBot'), run: () => void request('DELETE', `/lol-lobby/v1/lobby/custom/bots/${encodeURIComponent(m.summonerInternalName || 'bot')}/${encodeURIComponent(m.botUuid)}/${team}`).catch(() => {}) }]}
-      />
-    ) : leader && !isLocal(m) ? (
-      <MemberMenu
-        items={[
-          { label: t('promote'), run: () => void request('POST', `${MEMBERS}/${m.summonerId}/promote`).catch(() => {}) },
-          m.allowedInviteOthers
-            ? { label: t('revokeInvite'), run: () => void request('POST', `${MEMBERS}/${m.summonerId}/revoke-invite`).catch(() => {}) }
-            : { label: t('grantInvite'), run: () => void request('POST', `${MEMBERS}/${m.summonerId}/grant-invite`).catch(() => {}) },
-          { label: t('kick'), run: () => setKicking(m) },
-        ]}
-      />
-    ) : null;
+  const searching = lcu.search.value.data?.isCurrentlyInQueue === true;
+  const friends = new Set((lcu.friends.value.data ?? []).map((f) => f.puuid));
+  const nameOf = (m: Participant) => m.summonerName || names.get(m.puuid) || '';
+  const befriend = (m: Participant) =>
+    void request('POST', '/lol-chat/v2/friend-requests', { direction: 'out', puuid: m.puuid })
+      .then(() => {
+        setRequested((s) => new Set(s).add(m.puuid));
+        window.Toast?.success(t('pgFriendSent'));
+      })
+      .catch(() => {});
+  const actionsFor = (m: Participant, team: number = m.teamId): MenuItem[] => {
+    if (m.isBot) return leader ? [{ label: t('removeBot'), run: () => void request('DELETE', `/lol-lobby/v1/lobby/custom/bots/${encodeURIComponent(m.summonerInternalName || 'bot')}/${encodeURIComponent(m.botUuid)}/${team}`).catch(() => {}) }] : [];
+    if (isLocal(m)) return [];
+    const friend = friends.has(m.puuid) || requested.has(m.puuid) ? [] : [{ label: t('sendFriendRequest'), run: () => befriend(m) }];
+    const profile = { label: t('viewProfile'), run: () => openProfile(m.puuid) };
+    if (leader && !searching)
+      return [
+        { label: t('promote'), run: () => void request('POST', `${MEMBERS}/${m.summonerId}/promote`).catch(() => {}) },
+        { label: t('kick'), run: () => setKicking(m) },
+        ...friend,
+        m.allowedInviteOthers
+          ? { label: t('revokeInvite'), run: () => void request('POST', `${MEMBERS}/${m.summonerId}/revoke-invite`).catch(() => {}) }
+          : { label: t('grantInvite'), run: () => void request('POST', `${MEMBERS}/${m.summonerId}/grant-invite`).catch(() => {}) },
+        profile,
+      ];
+    return [...friend, { label: t('blockPlayer'), run: () => setBlocking(m) }, profile];
+  };
+  const memberMenu = (m: Participant, team: number = m.teamId) => (leader && !isLocal(m) ? <MemberMenu items={actionsFor(m, team)} /> : null);
 
   const inviteSlot =
     leader || local.allowedInviteOthers ? (
@@ -126,8 +151,9 @@ export function Lobby({ lcu, onModes }: { lcu: Lcu; onModes: () => void }) {
       editPositions={m ? isLocal(m) : false}
       rankQueue={rankedQueueOf(config.queueId)}
       menu={m ? (isLocal(m) && banners.has(m.puuid || m.botUuid) ? <BannerPicker /> : memberMenu(m, team)) : null}
+      actions={m ? actionsFor(m, team) : undefined}
       empty={empty}
-      searching={lcu.search.value.data?.isCurrentlyInQueue === true}
+      searching={searching}
       slots={quickPlay && m && !m.isBot ? <SlotStrip slots={m.playerSlots} champions={champions} onEdit={isLocal(m) ? (i) => setPanel({ qp: i }) : undefined} /> : undefined}
     />
   );
@@ -281,12 +307,21 @@ export function Lobby({ lcu, onModes }: { lcu: Lcu; onModes: () => void }) {
     >
       {stage}
       {bar}
-      {panel === 'invite' ? <InviteFriends friends={lcu.friends.value.data ?? []} exclude={new Set(data.members.map((m) => m.puuid))} onClose={() => setPanel(null)} /> : null}
+      {panel === 'invite' ? (
+        <InviteFriends
+          friends={lcu.friends.value.data ?? []}
+          groups={lcu.friendGroups.value.data ?? []}
+          me={lcu.chatMe.value.data}
+          memberIds={data.members.map((m) => m.summonerId)}
+          exclude={new Set(data.members.map((m) => m.puuid))}
+          onClose={() => setPanel(null)}
+        />
+      ) : null}
       {panel && typeof panel === 'object' && 'qp' in panel ? <QuickPlayEditor lcu={lcu} slots={local.playerSlots} queueId={config.queueId} summonerId={local.summonerId} initial={panel.qp} scarce={data.scarcePositions} onClose={() => setPanel(null)} /> : null}
       {panel && typeof panel === 'object' && 'botTeam' in panel ? <BotPicker bots={bots} teamId={panel.botTeam} onClose={() => setPanel(null)} /> : null}
       {kicking ? (
         <Confirm
-          message={`${t('kickConfirm')} ${kicking.summonerName}`}
+          message={`${t('kickConfirm')} ${nameOf(kicking)}`}
           confirmLabel={t('kick')}
           onConfirm={() => {
             void request('POST', `${MEMBERS}/${kicking.summonerId}/kick`).catch(() => {});
@@ -295,8 +330,25 @@ export function Lobby({ lcu, onModes }: { lcu: Lcu; onModes: () => void }) {
           onCancel={() => setKicking(null)}
         />
       ) : null}
-      <LobbyTools canInvite={toolInvite} inviteLabel={t('invite')} onInvite={() => setPanel('invite')} />
-      <PlatePeek lobby={section} />
+      {blocking ? (
+        <Confirm
+          message={`${t('blockConfirm')} ${nameOf(blocking)}`}
+          confirmLabel={t('blockPlayer')}
+          onConfirm={() => {
+            void request('POST', '/lol-chat/v1/blocked-players', { summonerId: blocking.summonerId, puuid: blocking.puuid }).catch(() => {});
+            setBlocking(null);
+          }}
+          onCancel={() => setBlocking(null)}
+        />
+      ) : null}
+      <LobbyTools canInvite={toolInvite} inviteLabel={t('invite')} onInvite={() => setPanel('invite')}>
+        <Safe>
+          <MusicTool doc={lcu.audioSettings.value.data as AudioDoc | null} />
+        </Safe>
+      </LobbyTools>
+      <Safe>
+        <PlatePeek lobby={section} />
+      </Safe>
     </section>
   );
 }
@@ -321,7 +373,7 @@ interface BarProps {
 }
 
 export function LobbyBar({ lcu, title, subtitle, onTitle, leader, partyType, start, children }: BarProps) {
-  const leave = useAction(() => request('DELETE', '/lol-lobby/v2/lobby'));
+  const leave = useAction(() => leaveLobby(lcu));
   const begin = useAction((path: string) => request('POST', path));
   const cancel = useAction(() => request('DELETE', '/lol-lobby/v2/lobby/matchmaking/search'));
   const party = useAction((type: string) => request('PUT', '/lol-lobby/v2/lobby/partyType', type));

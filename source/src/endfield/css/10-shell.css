@@ -144,9 +144,52 @@ $R .rlc-rc-tool:hover, $R .rlc-rc-chatbtn:hover { border-color: var(--ef-accent)
 $R .rlc-rc-tool[aria-pressed=true], $R .rlc-rc-chatbtn[aria-pressed=true] { background: var(--ef-hatch-dark), var(--ef-signal); color: var(--ef-fg); }
 $R .rlc-rc-badge { border-radius: 0; background: var(--ef-signal); color: var(--ef-fg); }
 $R .rlc-rc-friend:hover { background: var(--ef-signal-soft); box-shadow: inset 2px 0 0 var(--ef-accent); }
+$R .rlc-rc-watch { border-radius: 0; border-color: var(--ef-border-strong); background: rgba(10, 10, 26, .8); color: var(--ef-accent); }
+$R .rlc-rc-watch:hover { border-color: var(--ef-accent); background: rgba(10, 10, 26, .8); color: var(--ef-fg); }
 $R .rlc-rc-name { letter-spacing: -.01em; }
 $R .rlc-rc-search { background: rgba(10, 10, 26, .7); }
 
 $R .rlc-winbtns .rlc-winbtn, $R .rlc-windowbar .rlc-winbtn { border-radius: 0; }
 $R .rlc-winbtns .rlc-winbtn:hover { background: var(--ef-surface-hover); }
 $R .rlc-winbtns .rlc-winbtn[data-kind=close]:hover { background: var(--ef-signal); color: var(--ef-fg); }
+
+$R .rlc-watch {
+  border-radius: 0;
+  border: 1px solid var(--ef-border-strong);
+  background: linear-gradient(var(--ef-signal), var(--ef-signal)) left top / 3px 100% no-repeat, rgba(11, 20, 38, .96);
+  backdrop-filter: none;
+}
+$R .rlc-watch-icon { color: var(--ef-accent); }
+$R .rlc-watch[data-step='ended'] .rlc-watch-icon, $R .rlc-watch[data-step='busy'] .rlc-watch-icon, $R .rlc-watch[data-step='closed'] .rlc-watch-icon, $R .rlc-watch[data-step='failed'] .rlc-watch-icon { color: var(--ef-fg-subtle); }
+$R .rlc-watch-text b {
+  font-family: var(--ef-wide);
+  font-stretch: 112%;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ef-fg);
+}
+$R .rlc-watch-text small { color: var(--ef-fg-muted); }
+$R .rlc-watch-x { border-radius: 0; border-color: var(--ef-border-strong); }
+$R .rlc-watch-x:hover { background: var(--ef-signal); color: var(--ef-fg); }
+$R .rlc-watch-act { border-radius: 0; border-color: var(--ef-signal); font-family: var(--ef-wide); font-stretch: 112%; letter-spacing: .08em; }
+$R .rlc-watch-act:hover { background: var(--ef-signal); color: var(--ef-fg); }
+
+$R .rlc-health {
+  border-radius: 0;
+  border-color: var(--ef-border-strong);
+  background: linear-gradient(var(--ef-gold), var(--ef-gold)) left top / 3px 100% no-repeat, rgba(11, 20, 38, .97);
+}
+$R .rlc-health[data-level=stuck] { background: linear-gradient(var(--ef-signal), var(--ef-signal)) left top / 3px 100% no-repeat, rgba(11, 20, 38, .97); }
+$R .rlc-health[data-level=ok] { background: linear-gradient(var(--ef-slate-lt), var(--ef-slate-lt)) left top / 3px 100% no-repeat, rgba(11, 20, 38, .97); }
+$R .rlc-health b { font-family: var(--ef-wide); font-stretch: 112%; font-weight: 800; letter-spacing: .08em; color: var(--ef-fg); }
+$R .rlc-health[data-level=stuck] b { color: var(--ef-accent); }
+$R .rlc-health-parts li { border-radius: 0; border-color: var(--ef-border); background: rgba(10, 10, 26, .55); }
+$R .rlc-health-parts li[data-ok=false] { border-color: var(--ef-gold); }
+$R .rlc-health-parts small { font-family: var(--ef-wide); color: var(--ef-fg-subtle); }
+$R .rlc-health-parts li[data-ok=true] span { color: var(--ef-slate-lt); }
+$R .rlc-health-parts li[data-ok=false] span { color: var(--ef-gold); }
+$R .rlc-health-text, $R .rlc-health-head time, $R .rlc-health > small { color: var(--ef-fg-muted); }
+$R .rlc-health-btn, $R .rlc-health-x { border-radius: 0; border-color: var(--ef-border-strong); font-family: var(--ef-wide); font-stretch: 112%; letter-spacing: .06em; }
+$R .rlc-health-btn[data-danger=true]:hover { background: var(--ef-signal); color: var(--ef-fg); }

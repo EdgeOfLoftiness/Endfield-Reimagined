@@ -1,11 +1,10 @@
 import { t as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n, r as locale } from "./i18n.js";
-import { c as A, d as T, f as b, m as init_hooks, n as u, p as d, t as init_jsxRuntime, x, y as init_preact } from "./vendor.js";
+import { S as init_preact, f as T, h as init_hooks, l as A, m as d, n as u, p as b, t as init_jsxRuntime, w as x } from "./vendor.js";
 import { a as supports, l as init_request, r as init_capabilities, u as request } from "./lcu.js";
-import { E as useAction, S as init_Crossfade, T as init_useAction, b as useEscape, x as Crossfade, y as init_useEscape } from "./ui.js";
-import { i as init_data$1, n as getJson } from "./screens-profile.js";
+import { D as init_SkinPreview, F as init_useAction, I as useAction, O as init_useEscape, S as init_Crossfade, T as SkinPreview, k as useEscape, x as Crossfade } from "./ui.js";
+import { i as getJson, o as init_data$1 } from "./screens-profile.js";
 import { i as openRiotRpPurchase, r as openRiotPurchase, t as init_purchase } from "./screens-store.js";
-import { n as init_SkinPreview, t as SkinPreview } from "./SkinPreview.js";
 import { n as init_PillMenu, t as PillMenu } from "./PillMenu.js";
 
 function Wallet({ lcu, show, onBuyRp }) {
@@ -335,20 +334,24 @@ async function load() {
 		})) : null
 	};
 }
-function Store({ lcu, purchase = openRiotPurchase, buyRp = openRiotRpPurchase }) {
-	const [tab, setTab] = d("featured");
+function Store({ lcu, champion, purchase = openRiotPurchase, buyRp = openRiotRpPurchase }) {
+	const [tab, setTab] = d(champion ? "champions" : "featured");
 	const [data, setData] = d(null);
 	const [open, setOpen] = d(null);
 	const [preview, setPreview] = d(null);
 	const [riot, setRiot] = d(false);
 	const [rev, setRev] = d(0);
+	const wanted = T(champion);
 	const reload = () => setRev((n) => n + 1);
 	A(() => {
 		let live = true;
 		load().then((d) => {
 			if (!live) return;
 			setData(d);
-			setOpen((o) => o ? d.items.find((i) => i.key === o.key) ?? o : o);
+			const asked = wanted.current;
+			wanted.current = void 0;
+			const hit = asked ? d.items.find((i) => i.kind === "champion" && i.championId === asked) : void 0;
+			setOpen((o) => hit ?? (o ? d.items.find((i) => i.key === o.key) ?? o : o));
 		});
 		return () => void (live = false);
 	}, [rev]);

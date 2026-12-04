@@ -412,3 +412,13 @@ test("purchase window: the modal is raised; Riot's layer manager keeps the riotN
     vi.useRealTimers();
   }
 });
+
+test('opened for a champion (Purchase champion from loot): Champions tab with that champion in the drawer, ready to buy', async () => {
+  const purchase = vi.fn((_item: unknown): 'dialog' | 'store' => 'dialog');
+  act(() => render(<Store lcu={fakeLcu()} champion={266} purchase={purchase} />, root));
+  await flush();
+  expect(root.querySelector('.rlc-tabs-text button[aria-current="page"]')!.textContent).toBe('Champions');
+  expect(root.querySelector('.rlc-sto-drawer h2')!.textContent).toBe('Aatrox');
+  act(() => root.querySelector<HTMLButtonElement>('.rlc-sto-cta')!.click());
+  expect(purchase).toHaveBeenCalledWith(expect.objectContaining({ itemId: 266, inventoryType: 'CHAMPION' }), expect.any(Function));
+});

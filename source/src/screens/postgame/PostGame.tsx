@@ -14,6 +14,7 @@ import { Board, icon, useFetched, useIcons, type Icons } from '../profile/Profil
 import { MatchCharts } from '../profile/MatchCharts';
 import { Loader } from '../../ui/Loader';
 import { FieldReport } from '../../endfield/postgame/FieldReport';
+import { Safe } from '../../shell/Boundary';
 
 const KEYS: Record<string, string> = {
   kills: 'CHAMPIONS_KILLED', deaths: 'NUM_DEATHS', assists: 'ASSISTS', totalMinionsKilled: 'MINIONS_KILLED', neutralMinionsKilled: 'NEUTRAL_MINIONS_KILLED',
@@ -168,7 +169,9 @@ export function PostGame({ lcu }: { lcu: Lcu }) {
             )}
           </div>
         ) : null}
-        <FieldReport />
+        <Safe>
+          <FieldReport />
+        </Safe>
       </div>
       {reporting && eog?.gameId ? (
         <ReportDialog

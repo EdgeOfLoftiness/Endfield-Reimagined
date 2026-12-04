@@ -9,9 +9,11 @@ import { fakeLcu, fakeThemes, friend as friendFixture, invitation, leader as lea
 import { background } from '../theme/background';
 import { DEFAULT_BG } from '../theme/background';
 import { App, RIOT_ROOT_ID } from './App';
+import { RECOVERY, Safe } from './Boundary';
 import { enabled, hideRiot, syncLayer } from './layer';
 import { DEFAULT_PREFS, prefs } from './prefs';
 import { liteAuto } from './perf';
+import { FakeContext } from '../test/fakeAudio';
 
 const glass: ResolvedTheme = { name: 'glass', label: 'Glass', tokens: { 'color.bg': '#0b1020' }, transition: 'wipe', backgrounds: { default: { theme: 'glass', path: '/fe/x/a.jpg' } } };
 const editorial: ResolvedTheme = { name: 'editorial', label: 'Editorial', tokens: { 'color.bg': '#0e0e10' }, transition: 'fade', backgrounds: { default: { theme: 'editorial', path: '' } } };
@@ -33,7 +35,9 @@ const short = () => new Promise((r) => setTimeout(r, 0));
 const dom = signal(0);
 const mount = (extra: Partial<Parameters<typeof App>[0]> = {}) => render(<App root={root} lcu={lcu} themes={themes} base="https://plugins/ReimaginedLC/" focused={focused} dom={dom} {...extra} />, root);
 
+const SLOW = { ...RECOVERY };
 beforeEach(() => {
+  Object.assign(RECOVERY, { delays: [0, 0, 0], widgetDelays: [0, 0, 0], screenHoldMs: 0 });
   setLocale('en_US');
   delete window.DataStore;
   window.Toast = { success: vi.fn(), error: vi.fn() };
@@ -51,6 +55,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  Object.assign(RECOVERY, SLOW);
   render(null, root);
   root.remove();
   riot.remove();
@@ -102,11 +107,19 @@ test('with hideRiot off the Riot interface is not hidden', async () => {
   expect(riot.style.visibility).toBe('');
 });
 
-test('a still-unknown phase (store loading) hides the layer and gives the Riot interface back; going back to None shows it again', async () => {
+test('a phase that stops answering keeps the last screen for a moment (no flash of Riot); if it stays unknown Riot comes back, and None shows it again', async () => {
+  RECOVERY.screenHoldMs = 60;
   enabled.value = true;
   mount();
   await flush();
   phase.value = { status: 'loading', data: null };
+  await flush();
+  expect(root.dataset.visible).toBe('true');
+  expect(riot.style.visibility).toBe('hidden');
+  phase.value = ready('None');
+  await flush();
+  phase.value = { status: 'unavailable', data: null };
+  await new Promise((r) => setTimeout(r, 120));
   await flush();
   expect(root.dataset.visible).toBe('false');
   expect(root.querySelector('.rlc-app')).toBeNull();
@@ -147,11 +160,11 @@ test('no "Original client" button in the menu: the layer only turns off via the 
   expect(enabled.value).toBe(true);
 });
 
-test('a screen that throws while rendering shows the notice in it; menu and layer carry on', async () => {
+test('a screen that keeps throwing while rendering shows the notice in it after retrying; menu and layer carry on', async () => {
   enabled.value = true;
   const noise = vi.spyOn(console, 'error').mockImplementation(() => {});
   mount({ screens: { home: () => { throw new Error('broke'); } } });
-  await flush();
+  await vi.waitFor(() => expect(root.querySelector('.rlc-screen .rlc-lazy[data-failed="true"]')).not.toBeNull());
   expect(enabled.value).toBe(true);
   expect(root.dataset.visible).toBe('true');
   expect(root.querySelector('.rlc-screen .rlc-lazy[data-failed="true"]')).not.toBeNull();
@@ -168,11 +181,12 @@ test('without the Riot root element the layer works the same way', async () => {
   expect(root.dataset.visible).toBe('true');
 });
 
-test('leaving the None phase for a state with no screen: the layer disappears and Riot comes back immediately, without waiting for the frame', async () => {
+test('once the hold runs out with no screen, Riot comes back without waiting for the frame', async () => {
   enabled.value = true;
   mount();
   await flush();
   phase.value = { status: 'loading', data: null };
+  await short();
   await short();
   expect(root.dataset.visible).toBe('false');
   expect(riot.style.visibility).toBe('');
@@ -188,13 +202,12 @@ test('turning the layer off while it is showing gives Riot back immediately', as
   expect(riot.style.visibility).toBe('');
 });
 
-test('a champ select that throws gives Riot back immediately and also removes the bar and the background', async () => {
+test('a champ select that keeps throwing gives Riot back after retrying and also removes the bar and the background', async () => {
   enabled.value = true;
   phase.value = ready('ChampSelect');
   const noise = vi.spyOn(console, 'error').mockImplementation(() => {});
   mount({ screens: { home: () => <div />, champselect: () => { throw new Error('broke'); } } });
-  await short();
-  expect(root.dataset.visible).toBe('false');
+  await vi.waitFor(() => expect(root.dataset.visible).toBe('false'));
   expect(riot.style.visibility).toBe('');
   expect(root.querySelector('.rlc-rail')).toBeNull();
   expect(root.querySelector('.rlc-bg')).toBeNull();
@@ -316,8 +329,7 @@ test('an exception in the ready check overlay turns the layer off and gives Riot
     throw new Error('broke');
   };
   mount({ screens: { home: () => <div />, lobby: LobbyStub }, readyCheckOverlay: Broken });
-  await flush();
-  expect(enabled.value).toBe(false);
+  await vi.waitFor(() => expect(enabled.value).toBe(false));
   expect(riot.style.visibility).toBe('');
   vi.mocked(console.error).mockRestore();
 });
@@ -456,7 +468,7 @@ test('TerminatedInError shows the home screen and warns once', async () => {
   expect(window.Toast!.error).toHaveBeenCalledWith('The game ended with an error');
 });
 
-test('ChampSelect shows the selection; with the session unavailable, the original client', async () => {
+test('ChampSelect shows the selection; with the session unavailable for longer than the hold, the original client', async () => {
   enabled.value = true;
   phase.value = ready('ChampSelect');
   lcu.champSelect.value = ready(sessionFixture());
@@ -465,8 +477,7 @@ test('ChampSelect shows the selection; with the session unavailable, the origina
   await shows('.rlc-champselect');
   expect(riot.style.visibility).toBe('hidden');
   lcu.champSelect.value = { status: 'unavailable', data: null };
-  await flush();
-  expect(root.dataset.visible).toBe('false');
+  await vi.waitFor(() => expect(root.dataset.visible).toBe('false'));
   expect(riot.style.visibility).toBe('');
 });
 
@@ -478,10 +489,50 @@ test("an exception in champ select turns the layer off and gives Riot's selectio
     throw new Error('broke');
   };
   mount({ screens: { home: () => <div />, champselect: Broken } });
-  await flush();
-  expect(enabled.value).toBe(false);
+  await vi.waitFor(() => expect(enabled.value).toBe(false));
   expect(riot.style.visibility).toBe('');
   vi.mocked(console.error).mockRestore();
+});
+
+test('a champ select error that clears up by itself recovers in place: the layer stays on and no warning shows', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  enabled.value = true;
+  phase.value = ready('ChampSelect');
+  let fails = 2;
+  const Flaky = () => {
+    if (fails-- > 0) throw new Error('half-updated session');
+    return <section class="rlc-champselect ok" />;
+  };
+  mount({ screens: { home: () => <div />, champselect: Flaky } });
+  await shows('.rlc-champselect.ok');
+  expect(enabled.value).toBe(true);
+  expect(window.Toast!.error).not.toHaveBeenCalled();
+  vi.mocked(console.error).mockRestore();
+});
+
+test('a broken widget only hides itself and comes back on its own or when its key changes', async () => {
+  const noise = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const box = document.body.appendChild(document.createElement('div'));
+  let fails = 1;
+  const Widget = () => {
+    if (fails-- > 0) throw new Error('widget');
+    return <p class="w">ok</p>;
+  };
+  render(<div><Safe><Widget /></Safe><p class="next">next</p></div>, box);
+  expect(box.querySelector('.next')).not.toBeNull();
+  await vi.waitFor(() => expect(box.querySelector('.w')).not.toBeNull());
+  fails = 9;
+  const Again = ({ k }: { k: number }) => <Safe reset={k}><Widget key={k} /></Safe>;
+  render(<Again k={1} />, box);
+  await flush();
+  await flush();
+  expect(box.querySelector('.w')).toBeNull();
+  fails = 0;
+  render(<Again k={2} />, box);
+  await vi.waitFor(() => expect(box.querySelector('.w')).not.toBeNull());
+  render(null, box);
+  box.remove();
+  noise.mockRestore();
 });
 
 test('game, honor and post-game have screens of ours and the rail marks the current screen', async () => {
@@ -593,6 +644,35 @@ test('the room chat shows in the lobby from the room id', async () => {
   expect(root.querySelector('.rlc-ctx')).not.toBeNull();
 });
 
+test('the room chat hides while the modes screen is open and comes back when it closes', async () => {
+  enabled.value = true;
+  phase.value = ready('Lobby');
+  lcu.lobby.value = ready({ ...lobbyFixture([leaderFixture()]), multiUserChatId: 'room-1' });
+  lcu.conversations.value = ready([{ id: 'room-1@lol-lobby.pvp.net', unreadMessageCount: 0, type: 'customGame' }] as never);
+  mount();
+  await flush();
+  expect(root.querySelector('.rlc-ctx')!.getAttribute('data-hidden')).toBeNull();
+  root.querySelector<HTMLButtonElement>('.rlc-rail-item[aria-label="Play"]')!.click();
+  await flush();
+  expect(root.querySelector('.rlc-modes')).not.toBeNull();
+  expect(root.querySelector('.rlc-ctx')!.getAttribute('data-hidden')).toBe('true');
+  root.querySelector<HTMLButtonElement>('.rlc-rail-item[aria-label="Play"]')!.click();
+  await flush();
+  expect(root.querySelector('.rlc-ctx')!.getAttribute('data-hidden')).toBeNull();
+});
+
+test('the champ select room chat is not joined while waiting to spectate someone else’s game', async () => {
+  enabled.value = true;
+  phase.value = ready('ChampSelect');
+  const chatDetails = { multiUserChatId: 'cs-room', multiUserChatPassword: 'pw', mucJwtDto: null };
+  lcu.champSelect.value = ready({ id: 's', localPlayerCellId: -1, isSpectating: true, myTeam: [], theirTeam: [], actions: [], chatDetails, timer: { phase: 'GAME_STARTING', adjustedTimeLeftInPhase: 60000, totalTimeInPhase: 60000, internalNowInEpochMs: 0, isInfinite: false } } as never);
+  lcu.conversations.value = ready([{ id: 'cs-room', unreadMessageCount: 0, type: 'championSelect' }] as never);
+  mount();
+  await flush();
+  expect(root.querySelector('.rlc-app')!.getAttribute('data-screen')).toBe('champselect');
+  expect(root.querySelector('.rlc-ctx')).toBeNull();
+});
+
 test('custom background: the chosen splash replaces the theme background on the home screen, with dimming', async () => {
   enabled.value = true;
   lcu.game = { ...lcu.game, splash: async (id) => (id === 103001 ? '/s/103001.jpg' : null) };
@@ -629,58 +709,62 @@ test('preferences: transitions go to data-motion and a disabled video does not p
   expect(play).not.toHaveBeenCalled();
 });
 
-const homeMusic = () => {
-  const made: HTMLAudioElement[] = [];
-  const Real = window.Audio;
-  vi.stubGlobal('Audio', function (src?: string) {
-    const a = new Real(src);
-    if (src?.includes('music-ac-home-main')) made.push(a);
-    return a;
-  });
-  const playing = () => made.filter((a) => (HTMLMediaElement.prototype.play as unknown as ReturnType<typeof vi.fn>).mock.contexts.includes(a) && !(HTMLMediaElement.prototype.pause as unknown as ReturnType<typeof vi.fn>).mock.contexts.includes(a));
-  return { made, playing };
+const music = () => {
+  FakeContext.made = [];
+  vi.stubGlobal('AudioContext', FakeContext);
+  const real = globalThis.fetch;
+  vi.stubGlobal('fetch', vi.fn(async (u: string, init?: RequestInit) => (String(u).endsWith('background-loop.ogg') ? new Response(new ArrayBuffer(8)) : real(u, init))));
+  const ctx = () => FakeContext.made.at(-1);
+  const level = () => ctx()?.gain.gain.value ?? 0;
+  return { ctx, level };
 };
 const clientAudio = (over: Record<string, unknown> = {}) => signal(ready({ schemaVersion: 5, data: { masterSoundEnabled: true, musicEnabled: true, clientAmbienceMusicEnabled: true, musicVolume: 40, ...over } })) as Lcu['audioSettings'];
 
-test("home screen music: plays only on Home, at the client's volume; stops when leaving and when unfocused", async () => {
+test("background music: the Endfield loop plays on every screen at the client's music volume, drops to a fifth unfocused, stops in champ select and is released in game", async () => {
   enabled.value = true;
   prefs.value = { ...DEFAULT_PREFS, video: false };
   lcu = fakeLcu({ gameflowPhase: phase, audioSettings: clientAudio() });
-  const music = homeMusic();
+  const m = music();
   mount();
-  await flush();
-  expect(music.playing()).toHaveLength(1);
-  expect(music.playing()[0]!.volume).toBeCloseTo(0.4);
-  expect(music.playing()[0]!.loop).toBe(true);
+  await vi.waitFor(() => expect(m.ctx()?.sources).toHaveLength(1));
+  await vi.waitFor(() => expect(m.level()).toBeCloseTo(0.4));
+  expect(m.ctx()!.options).toEqual({ sampleRate: 32000 });
+  expect(m.ctx()!.sources[0]!.loop).toBe(true);
+  expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).endsWith('endfield/audio/background-loop.ogg'))).toBe(true);
   focused.value = false;
-  await flush();
-  expect(music.playing()).toHaveLength(0);
+  await vi.waitFor(() => expect(m.level()).toBeCloseTo(0.08));
+  expect(m.ctx()!.suspend).not.toHaveBeenCalled();
   focused.value = true;
-  await flush();
+  await vi.waitFor(() => expect(m.level()).toBeCloseTo(0.4));
   root.querySelector<HTMLButtonElement>('.rlc-rail-item[aria-label="Profile"]')!.click();
   await shows('.rlc-app[data-screen="profile"]');
   await flush();
-  expect(music.playing()).toHaveLength(0);
+  expect(m.level()).toBeCloseTo(0.4);
+  expect(FakeContext.made).toHaveLength(1);
+  const first = m.ctx()!;
+  phase.value = ready('ChampSelect');
+  await vi.waitFor(() => expect(m.level()).toBe(0));
+  await vi.waitFor(() => expect(first.suspend).toHaveBeenCalled(), { timeout: 3000 });
+  phase.value = ready('InProgress');
+  await vi.waitFor(() => expect(first.close).toHaveBeenCalled(), { timeout: 3000 });
   vi.unstubAllGlobals();
 });
 
-test('home screen music: with the client music off it does not play; turning it on in the client starts it without reloading', async () => {
+test('background music: with the client music off nothing loads; turning it on starts it and volume changes apply without reloading', async () => {
   enabled.value = true;
   prefs.value = { ...DEFAULT_PREFS, video: false };
   const audio = clientAudio({ clientAmbienceMusicEnabled: false });
   lcu = fakeLcu({ gameflowPhase: phase, audioSettings: audio });
-  const music = homeMusic();
+  const m = music();
   mount();
   await flush();
-  expect(music.playing()).toHaveLength(0);
+  expect(FakeContext.made).toHaveLength(0);
   audio.value = clientAudio({ musicVolume: 20 }).value;
-  await flush();
-  expect(music.playing()).toHaveLength(1);
-  expect(music.playing()[0]!.volume).toBeCloseTo(0.2);
+  await vi.waitFor(() => expect(m.level()).toBeCloseTo(0.2));
   audio.value = clientAudio({ musicVolume: 60 }).value;
-  await flush();
-  expect(music.made).toHaveLength(1);
-  expect(music.made[0]!.volume).toBeCloseTo(0.6);
+  await vi.waitFor(() => expect(m.level()).toBeCloseTo(0.6));
+  expect(FakeContext.made).toHaveLength(1);
+  expect(m.ctx()!.sources).toHaveLength(1);
   vi.unstubAllGlobals();
 });
 
@@ -712,21 +796,20 @@ test("button clicks follow the client's effects: pref volume times the effects c
   vi.unstubAllGlobals();
 });
 
-test('home screen music: a framed tab (Riot site, like Worlds) silences the music, as in the client', async () => {
+test('background music: a framed tab (Riot site, like Worlds) pauses the music, as in the client', async () => {
   enabled.value = true;
-  prefs.value = { ...DEFAULT_PREFS, video: false };
+  prefs.value = { ...DEFAULT_PREFS, video: false, homeView: 'bulletin' };
   lcu = fakeLcu({ gameflowPhase: phase, audioSettings: clientAudio() });
   const nav = { data: [{ title: 'ARAM: Mayhem', action: { type: 'lc_home_tab', payload: { tabId: 'aram' } } }, { title: 'Worlds', action: { type: 'iframed', payload: { url: 'https://embed.example/worlds' } } }] };
-  vi.stubGlobal('fetch', vi.fn(async (u: string) => new Response(JSON.stringify(String(u).includes('client-nav') ? nav : {}), { status: 200 })));
-  const music = homeMusic();
+  const m = music();
+  vi.stubGlobal('fetch', vi.fn(async (u: string) => (String(u).endsWith('background-loop.ogg') ? new Response(new ArrayBuffer(8)) : new Response(JSON.stringify(String(u).includes('client-nav') ? nav : {}), { status: 200 }))));
   mount();
   await shows('.rlc-feat-tabs button');
-  await flush();
-  expect(music.playing()).toHaveLength(1);
+  await vi.waitFor(() => expect(m.level()).toBeCloseTo(0.4));
   [...root.querySelectorAll<HTMLButtonElement>('.rlc-feat-tabs button')].find((b) => b.textContent === 'Worlds')!.click();
-  await vi.waitFor(() => expect(music.playing()).toHaveLength(0));
+  await vi.waitFor(() => expect(m.level()).toBe(0));
   [...root.querySelectorAll<HTMLButtonElement>('.rlc-feat-tabs button')].find((b) => b.textContent === 'ARAM: Mayhem')!.click();
-  await vi.waitFor(() => expect(music.playing()).toHaveLength(1));
+  await vi.waitFor(() => expect(m.level()).toBeCloseTo(0.4));
   vi.unstubAllGlobals();
 });
 
@@ -930,8 +1013,7 @@ test('an error inside a screen stays in it (notice and Try again); the layer sta
   const box = document.body.appendChild(document.createElement('div'));
   const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
   r(h(ScreenBoundary, null, h(Bad, null)), box);
-  await flush();
-  expect(box.querySelector('.rlc-lazy[data-failed="true"]')!.textContent).toContain('Try again');
+  await vi.waitFor(() => expect(box.querySelector('.rlc-lazy[data-failed="true"]')!.textContent).toContain('Try again'));
   boom = false;
   box.querySelector<HTMLButtonElement>('.rlc-lazy button')!.click();
   await flush();
@@ -1023,3 +1105,40 @@ test('Move to folder: an existing folder moves directly; a new name creates the 
   expect(fetchMock.mock.calls.some((c) => c[0] === '/lol-chat/v1/friend-groups' && c[1]?.method === 'POST' && JSON.parse(String(c[1].body)).name === 'Clash')).toBe(true);
   expect(puts()).toEqual([{ groupId: 1 }, { groupId: 7 }]);
 });
+
+test('home opens on the command deck; its profile link opens your own profile', async () => {
+  const ranked = { queueMap: { RANKED_SOLO_5x5: { tier: 'GOLD', division: 'II', leaguePoints: 10, wins: 1, losses: 1 } } };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (u: string) => {
+      const url = String(u);
+      const body = url.includes('current-ranked-stats') ? ranked : url.includes('missions') || url.includes('champion-summary') ? [] : {};
+      return new Response(JSON.stringify(body), { status: 200 });
+    }),
+  );
+  enabled.value = true;
+  lcu = fakeLcu({ currentSummoner: signal({ status: 'ready', data: { puuid: 'me', gameName: 'Hins', tagLine: 'LAS', summonerLevel: 30 } }) as Lcu['currentSummoner'] });
+  mount();
+  await shows('.ef-deck-rank .ef-deck-link');
+  expect(root.querySelector('.ef-deck-id h1')!.textContent).toBe('Hins#LAS');
+  root.querySelector<HTMLButtonElement>('.ef-deck-rank .ef-deck-link')!.click();
+  await vi.waitFor(() => expect(root.querySelector('.rlc-app')!.getAttribute('data-screen')).toBe('profile'));
+  vi.unstubAllGlobals();
+});
+
+test('the rail has Field ops right before Settings and it opens the ops view on the remembered tab', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', { status: 200 })));
+  prefs.value = { ...DEFAULT_PREFS, opsTab: 'radio' };
+  enabled.value = true;
+  mount();
+  await flush();
+  const labels = [...root.querySelectorAll('.rlc-rail-item')].map((b) => b.getAttribute('aria-label'));
+  expect(labels.slice(-2)).toEqual(['Field ops', 'Settings']);
+  root.querySelector<HTMLButtonElement>('.rlc-rail-item[aria-label="Field ops"]')!.click();
+  await shows('.ef-ops');
+  expect(root.querySelector('.rlc-app')!.getAttribute('data-screen')).toBe('ops');
+  expect(root.querySelector('.ef-ops')!.getAttribute('data-tab')).toBe('radio');
+  expect(root.querySelector('.rlc-rail-item[aria-label="Field ops"] svg')).not.toBeNull();
+  vi.unstubAllGlobals();
+});
+

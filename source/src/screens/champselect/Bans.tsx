@@ -3,6 +3,7 @@ import { t } from '../../i18n';
 import type { Champion } from '../../data/gamedata';
 import type { Revealed } from './fx';
 import type { BanSlot } from './logic';
+import { localRect } from '../../ui/geometry';
 
 export function BanStrip({ slots, champions, flying }: { slots: { mine: BanSlot[]; theirs: BanSlot[] }; champions: Map<number, Champion>; flying: Revealed[] | null }) {
   if (!slots.mine.length && !slots.theirs.length) return null;
@@ -51,8 +52,9 @@ export function BanReveal({ bans, champions, groups }: { bans: Revealed[]; champ
     if (step < 3) return;
     const screen = box.current?.closest('.rlc-champselect');
     for (const el of box.current?.querySelectorAll<HTMLElement>('.rlc-cs-rv') ?? []) {
-      const to = screen?.querySelector(groups ? `[data-ban-cell="${el.dataset.cell}"]` : `.rlc-cs-banstrip .rlc-cs-bans[data-side="${el.dataset.side}"] [data-slot="${el.dataset.slot}"]`)?.getBoundingClientRect();
-      const from = el.getBoundingClientRect();
+      const target = screen?.querySelector(groups ? `[data-ban-cell="${el.dataset.cell}"]` : `.rlc-cs-banstrip .rlc-cs-bans[data-side="${el.dataset.side}"] [data-slot="${el.dataset.slot}"]`);
+      const to = target ? localRect(target) : null;
+      const from = localRect(el);
       if (to?.width && from.width) el.style.transform = `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width})`;
     }
   }, [step]);

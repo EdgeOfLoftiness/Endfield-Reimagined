@@ -1,11 +1,11 @@
 import { useState } from 'preact/hooks';
 import { big, champIcon, clock, dec, int, isNum, pct, signed } from '../format';
-import { avg, csAt, POS_LABEL, rank, S, type Player, type Timeline } from './model';
+import { avg, csAt, lessIsBetterTaken, POS_LABEL, rank, S, type Player, type Position, type Timeline } from './model';
 
 type Metric = (p: Player) => number | null | undefined;
 
-function Place({ all, me, f }: { all: Player[]; me: Player; f: Metric }) {
-  const r = rank(all, f, me);
+function Place({ all, me, f, low }: { all: Player[]; me: Player; f: Metric; low?: boolean }) {
+  const r = rank(all, f, me, low);
   return r ? (
     <em class="ef-pgr-rank" data-rank={r <= 3 ? String(r) : 'n'}>
       {`#${r}`}
@@ -63,11 +63,17 @@ export function ConvPanel({ me, all }: { me: Player; all: Player[] }) {
       </small>
     ) : null;
   const mitigated = isNum(mit) && mit > 0;
+  const heal = S(me, 'totalHeal');
+  const ally = S(me, 'totalHealsOnTeammates');
+  const healRows: Array<[string, number | undefined, (v: number) => string]> =
+    isNum(heal) && isNum(ally)
+      ? [['SELF HEAL', Math.max(0, heal - ally), big], ...(ally > 0 ? ([['ALLY HEAL', ally, big]] as Array<[string, number | undefined, (v: number) => string]>) : [])]
+      : [['ALL HEAL', heal, big]];
   const extra = withValue<[string, number | undefined, (v: number) => string]>([
-    ['DMG / MIN', me.m.dpm, (v) => int.format(Math.round(v))],
     ['DMG / LIFE', me.m.perLife, big],
-    ['HEALED', S(me, 'totalHeal'), big],
+    ...healRows,
     ['TIME DEAD', S(me, 'totalTimeSpentDead'), clock],
+    ['DMG / MIN', me.m.dpm, (v) => int.format(Math.round(v))],
   ]).slice(0, 3);
   return (
     <section class="ef-pgr-panel" data-kind="conv">
@@ -211,17 +217,26 @@ function Face({ p, side }: { p: Player; side: 'me' | 'opp' }) {
   );
 }
 
+const DUEL_ROWS: Array<[string, Metric, (v: number) => string]> = [
+  ['DAMAGE', (p) => S(p, 'totalDamageDealtToChampions'), big],
+  ['DMG TAKEN', (p) => S(p, 'totalDamageTaken'), big],
+  ['GOLD', (p) => S(p, 'goldEarned'), big],
+  ['CS', (p) => p.m.cs, (v) => int.format(v)],
+  ['VISION', (p) => S(p, 'visionScore'), (v) => int.format(v)],
+  ['KDA', (p) => p.m.kda, (v) => dec(v, 2)],
+];
+const SUPPORT_DUEL_ROWS: Array<[string, Metric, (v: number) => string]> = [
+  ['VISION', (p) => S(p, 'visionScore'), (v) => int.format(v)],
+  ['WARDS PLACED', (p) => S(p, 'wardsPlaced'), (v) => int.format(v)],
+  ['WARDS CLEARED', (p) => S(p, 'wardsKilled'), (v) => int.format(v)],
+  ['KILL PART.', (p) => p.m.kp, (v) => pct(v)],
+  ['CC TIME', (p) => S(p, 'timeCCingOthers'), (v) => `${int.format(v)}s`],
+  ['ASSISTS', (p) => S(p, 'assists'), (v) => int.format(v)],
+];
+
 export function DuelPanel({ me, opp, timeline }: { me: Player; opp: Player; timeline: Timeline | null }) {
-  const rows = (
-    [
-      ['DAMAGE', (p) => S(p, 'totalDamageDealtToChampions'), big],
-      ['DMG TAKEN', (p) => S(p, 'totalDamageTaken'), big],
-      ['GOLD', (p) => S(p, 'goldEarned'), big],
-      ['CS', (p) => p.m.cs, (v) => int.format(v)],
-      ['VISION', (p) => S(p, 'visionScore'), (v) => int.format(v)],
-      ['KDA', (p) => p.m.kda, (v) => dec(v, 2)],
-    ] as Array<[string, Metric, (v: number) => string]>
-  ).map(([label, f, fmt]) => {
+  const support = me.pos === 'UTILITY';
+  const rows = (support ? SUPPORT_DUEL_ROWS : DUEL_ROWS).map(([label, f, fmt]) => {
     const a = f(me);
     const b = f(opp);
     if (!isNum(a) || !isNum(b) || a + b <= 0) return null;
@@ -255,7 +270,7 @@ export function DuelPanel({ me, opp, timeline }: { me: Player; opp: Player; time
         <p class="ef-pgr-at">
           <b>{`@${minute}:00`}</b>
           {chip('GOLD', (a.totalGold ?? 0) - (b.totalGold ?? 0))}
-          {chip('CS', (a.minionsKilled ?? 0) + (a.jungleMinionsKilled ?? 0) - ((b.minionsKilled ?? 0) + (b.jungleMinionsKilled ?? 0)))}
+          {support ? null : chip('CS', (a.minionsKilled ?? 0) + (a.jungleMinionsKilled ?? 0) - ((b.minionsKilled ?? 0) + (b.jungleMinionsKilled ?? 0)))}
           {chip('XP', (a.xp ?? 0) - (b.xp ?? 0))}
         </p>
       );
@@ -306,28 +321,51 @@ export function ImpactPanel({ me, all, why }: { me: Player; all: Player[]; why: 
   );
 }
 
+type SpreadRow = [string, Metric, (v: number) => string, ((pos: Position | null) => boolean)?];
+
+const TAKEN: Metric = (p) => p.m.tpm;
+const CHAMP_TAKEN: Metric = (p) => p.m.tpmChamps;
+
+const SPREAD_ROWS: SpreadRow[] = [
+  ['DMG / MIN', (p) => p.m.dpm, (v) => int.format(Math.round(v))],
+  ['TAKEN / MIN', TAKEN, (v) => int.format(Math.round(v)), lessIsBetterTaken],
+  ['GOLD / MIN', (p) => p.m.gpm, (v) => int.format(Math.round(v))],
+  ['CS / MIN', (p) => p.m.cspm, (v) => dec(v, 1)],
+  ['KILL PART.', (p) => p.m.kp, (v) => pct(v)],
+  ['VISION / MIN', (p) => p.m.vspm, (v) => dec(v, 2)],
+  ['DMG / GOLD', (p) => p.m.dpg, (v) => dec(v, 2)],
+  ['CC SCORE', (p) => p.m.cc, (v) => int.format(v)],
+  ['OBJ. DAMAGE', (p) => p.m.obj, big],
+];
+const SUPPORT_SPREAD_ROWS: SpreadRow[] = [
+  ['VISION / MIN', (p) => p.m.vspm, (v) => dec(v, 2)],
+  ['KILL PART.', (p) => p.m.kp, (v) => pct(v)],
+  ['WARDS / MIN', (p) => p.m.wpm, (v) => dec(v, 2)],
+  ['CC SCORE', (p) => p.m.cc, (v) => int.format(v)],
+  ['TAKEN / MIN', TAKEN, (v) => int.format(Math.round(v))],
+  ['DMG / MIN', (p) => p.m.dpm, (v) => int.format(Math.round(v))],
+  ['GOLD / MIN', (p) => p.m.gpm, (v) => int.format(Math.round(v))],
+  ['OBJ. DAMAGE', (p) => p.m.obj, big],
+];
+
 export function SpreadPanel({ me, opp, all }: { me: Player; opp: Player | null; all: Player[] }) {
   const order = [...all].sort((a, b) => Number(a === me) - Number(b === me) || Number(a === opp) - Number(b === opp));
-  const rows = (
-    [
-      ['DMG / MIN', (p) => p.m.dpm, (v) => int.format(Math.round(v))],
-      ['TAKEN / MIN', (p) => p.m.tpm, (v) => int.format(Math.round(v))],
-      ['GOLD / MIN', (p) => p.m.gpm, (v) => int.format(Math.round(v))],
-      ['CS / MIN', (p) => p.m.cspm, (v) => dec(v, 1)],
-      ['KILL PART.', (p) => p.m.kp, (v) => pct(v)],
-      ['VISION / MIN', (p) => p.m.vspm, (v) => dec(v, 2)],
-      ['DMG / GOLD', (p) => p.m.dpg, (v) => dec(v, 2)],
-      ['CC SCORE', (p) => p.m.cc, (v) => int.format(v)],
-      ['OBJ. DAMAGE', (p) => p.m.obj, big],
-    ] as Array<[string, Metric, (v: number) => string]>
-  ).map(([label, f, fmt]) => {
+  const champTaken = all.every((p) => isNum(p.m.tpmChamps));
+  const rows = (me.pos === 'UTILITY' ? SUPPORT_SPREAD_ROWS : SPREAD_ROWS).map(([label, rowMetric, fmt, lowFor]) => {
+    const champs = rowMetric === TAKEN && champTaken;
+    const f = champs ? CHAMP_TAKEN : rowMetric;
     const vals = all.map(f);
     if (!vals.some((v) => isNum(v) && v > 0)) return null;
     const max = Math.max(...vals.filter(isNum));
     const mine = f(me);
+    const low = !!lowFor?.(me.pos);
     return (
-      <li key={label}>
-        <span>{label}</span>
+      <li key={label} data-low={low ? '' : undefined} data-champs={champs ? '' : undefined}>
+        <span>
+          {label}
+          {champs ? <small>FROM CHAMPS</small> : null}
+          {low ? <small>LESS = BETTER</small> : null}
+        </span>
         <div class="ef-pgr-strip">
           {order.map((p, i) => {
             const v = f(p);
@@ -339,14 +377,14 @@ export function SpreadPanel({ me, opp, all }: { me: Player; opp: Player | null; 
                 data-team={String(side)}
                 data-me={p === me ? '' : undefined}
                 data-opp={p !== me && p === opp ? '' : undefined}
-                style={{ left: `${((v / max) * 100).toFixed(2)}%` }}
+                style={{ left: `${((low ? 1 - v / max : v / max) * 100).toFixed(2)}%` }}
                 title={`${who(p)}: ${fmt(v)}`}
               />
             );
           })}
         </div>
         <b>{isNum(mine) ? fmt(mine) : '—'}</b>
-        <Place all={all} me={me} f={f} />
+        <Place all={all} me={me} f={f} low={low} />
       </li>
     );
   });
@@ -355,7 +393,7 @@ export function SpreadPanel({ me, opp, all }: { me: Player; opp: Player | null; 
   return (
     <section class="ef-pgr-panel" data-kind="spread">
       <h4>
-        LOBBY SPREAD <small>EVERY PLAYER ON ONE SCALE · RIGHT = HIGHEST</small>
+        LOBBY SPREAD <small>EVERY PLAYER ON ONE SCALE · RIGHT = BETTER</small>
       </h4>
       <ul class="ef-pgr-spread">{rows}</ul>
       <ul class="ef-pgr-legend" data-kind="dots">

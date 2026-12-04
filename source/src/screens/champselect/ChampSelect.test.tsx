@@ -13,6 +13,9 @@ import { BENCH_COOLDOWN_MS, BENCH_SLOTS, flipAt, forgetDeal } from './Swaps';
 import { FLY_MS } from './aramFx';
 import { DODGE_PATH } from '../../plugins/dodge';
 import { setPrefs } from '../../shell/prefs';
+import { resetWalls } from '../../endfield/walls';
+import { cancelWatch, spectateEntry, watchJob, watchSpectateEntry } from '../social/spectate';
+import { assignLanes, laneRows, STALE_MS } from './SpectateWait';
 
 vi.mock('./scene/riftScene', () => ({ mountRift: () => ({ update() {}, dispose() {} }) }));
 vi.mock('./scene/abyssScene', () => ({ mountAbyss: () => ({ update() {}, dispose() {} }) }));
@@ -129,10 +132,34 @@ test('on my turn to ban: grid with bannable champions only, Ban button, click hi
   setup(banTurn());
   await settle();
   const names = [...root.querySelectorAll('.rlc-cs-champ')].map((c) => c.getAttribute('aria-label'));
-  expect(names).toEqual(['Ahri', 'Yasuo']);
+  expect(names).toEqual(['No ban', 'Ahri', 'Yasuo']);
   expect(root.querySelector('.rlc-cs-phase')!.textContent).toBe('Ban a champion');
   act(() => btn('Yasuo')!.click());
   expect(JSON.parse(call('/lol-champ-select/v1/session/actions/0')[0]![1].body)).toEqual({ championId: 157 });
+});
+
+test('No ban, first in the ban grid like the official client: marking it turns Ban into No ban and locks the ban with no champion', async () => {
+  setup(banTurn());
+  await settle();
+  const none = root.querySelector<HTMLButtonElement>('.rlc-cs-tile[data-none] .rlc-cs-champ')!;
+  expect(none.querySelector('img')!.getAttribute('src')).toBe('/lol-game-data/assets/v1/champion-icons/-1.png');
+  expect(none.getAttribute('aria-pressed')).toBe('false');
+  act(() => none.click());
+  expect(call('/lol-champ-select/v1/session/actions/0')).toHaveLength(0);
+  expect(none.getAttribute('aria-pressed')).toBe('true');
+  const lock = root.querySelector<HTMLButtonElement>('.rlc-cs-lock')!;
+  expect([lock.textContent, lock.disabled]).toEqual(['No ban', false]);
+  act(() => lock.click());
+  expect(JSON.parse(call('/lol-champ-select/v1/session/actions/0')[0]![1].body)).toEqual({ championId: -1, completed: true });
+  act(() => btn('Yasuo')!.click());
+  expect(none.getAttribute('aria-pressed')).toBe('false');
+  expect(root.querySelector('.rlc-cs-lock')!.textContent).toBe('Ban');
+});
+
+test('No ban only shows while banning', async () => {
+  setup(pickTurn(103));
+  await settle();
+  expect(root.querySelector('.rlc-cs-tile[data-none]')).toBeNull();
 });
 
 test('Ban/Confirm only enables with an allowed highlighted champion and sends completed', async () => {
@@ -225,15 +252,20 @@ test('sort by mastery (highest/lowest first) and by name (A to Z / Z to A); the 
   }
 });
 
-test('your pick turn: a wave comes in from the edges with every second of the clock; none when it is not your pick', async () => {
+test('your pick turn: a pulse comes in from the whole contour with every second of the clock, behind the teams, the grid and the bar; none when it is not your pick', async () => {
   vi.useFakeTimers();
   setup(pickTurn());
-  const first = root.querySelector('.rlc-cs-wave');
-  expect(first).not.toBeNull();
+  const wave = root.querySelector('.rlc-cs-wave')!;
+  expect(wave).not.toBeNull();
+  expect(wave.querySelectorAll('.rlc-cs-wave-edge')).toHaveLength(1);
+  expect(wave.querySelectorAll('.rlc-cs-wave-ring')).toHaveLength(2);
+  for (const ui of ['.rlc-cs-side', '.rlc-cs-center', '.rlc-cs-bar']) expect(wave.compareDocumentPosition(root.querySelector(ui)!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const css = (await import('node:fs')).readFileSync('src/endfield/css/70-champselect.css', 'utf8');
+  expect(css).toMatch(/\$R \.rlc-cs-wave \{[^}]*z-index: 0;/);
+  const ring = wave.querySelector('.rlc-cs-wave-ring');
   act(() => void vi.advanceTimersByTime(1000));
-  const next = root.querySelector('.rlc-cs-wave');
-  expect(next).not.toBeNull();
-  expect(next).not.toBe(first);
+  expect(root.querySelector('.rlc-cs-wave')).toBe(wave);
+  expect(wave.querySelector('.rlc-cs-wave-ring')).not.toBe(ring);
   render(null, root);
   setup(banTurn());
   expect(root.querySelector('.rlc-cs-wave')).toBeNull();
@@ -525,7 +557,7 @@ test('runes: the bar shows the current page and the Runes button opens the edito
   await settle();
   expect(root.querySelector('.rlc-cs-page-name')!.textContent).toBe('Middle');
   expect(root.querySelector('select[aria-label="Rune pages"]')).toBeNull();
-  act(() => btn('Runes')!.click());
+  act(() => btn('Edit rune pages')!.click());
   await settle();
   expect(root.querySelector('.rlc-champselect > .rlc-re[data-mode="overlay"]')).not.toBeNull();
   act(() => btn('Rune pages')!.click());
@@ -536,6 +568,57 @@ test('runes: the bar shows the current page and the Runes button opens the edito
   expect(init).toEqual({ method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '2' });
   act(() => btn('Close')!.click());
   expect(root.querySelector('.rlc-re')).toBeNull();
+});
+
+test('runes: the editor sits under the clock, so the timer and the bar stay in sight, and it closes by itself when the game starts', async () => {
+  const lcu = fakeLcu();
+  lcu.game = { ...lcu.game, champions: async () => CHAMPS, spells: async () => SPELLS, splash: async () => null };
+  const at = (phase: string) => ({ ...lockedMe(), timer: { phase, adjustedTimeLeftInPhase: 20000, totalTimeInPhase: 30000, internalNowInEpochMs: Date.now(), isInfinite: false } });
+  lcu.champSelect.value = ready(at('FINALIZATION') as never);
+  lcu.gameflowSession.value = ready({ gameData: { queue: { gameMode: 'CLASSIC' } } } as never);
+  lcu.perkPages.value = ready([{ id: 1, name: 'Middle', isValid: true, current: true }] as never);
+  lcu.currentPerkPage.value = ready({ id: 1, name: 'Middle' } as never);
+  act(() => render(<ChampSelect lcu={lcu} />, root));
+  await settle();
+  act(() => btn('Edit rune pages')!.click());
+  await settle();
+  expect(root.querySelector('.rlc-champselect')!.getAttribute('data-runes')).toBe('quick');
+  expect(root.querySelector('.rlc-cs-center .rlc-re')).toBeNull();
+  expect(root.querySelector('.rlc-champselect > .rlc-re[data-mode="overlay"]')).not.toBeNull();
+  expect(root.querySelector<HTMLElement>('.rlc-champselect')!.style.getPropertyValue('--cs-head-h')).toMatch(/^[0-9]+px$/);
+  expect(root.querySelector('.rlc-cs-head .rlc-cs-timer')!.textContent).toBe('20');
+  expect(root.querySelector('.rlc-cs-bar')).not.toBeNull();
+  act(() => void (lcu.champSelect.value = ready(at('GAME_STARTING') as never)));
+  await settle();
+  expect(root.querySelector('.rlc-re')).toBeNull();
+  expect(root.querySelector('.rlc-champselect')!.hasAttribute('data-runes')).toBe(false);
+});
+
+test('runes: the bar has one button for the recommended pages and another to edit your own, like the client', async () => {
+  setupLoadout();
+  await settle();
+  act(() => btn('Recommended runes')!.click());
+  await settle();
+  expect(root.querySelector('.rlc-re')!.getAttribute('data-tab')).toBe('recommender');
+  act(() => btn('Close')!.click());
+  act(() => btn('Edit rune pages')!.click());
+  await settle();
+  expect(root.querySelector('.rlc-re')!.getAttribute('data-tab')).toBe('editor');
+});
+
+test('a champ select session that stops answering for a moment keeps the last selection on screen instead of emptying it', async () => {
+  const lcu = fakeLcu();
+  lcu.game = { ...lcu.game, champions: async () => CHAMPS, spells: async () => SPELLS, splash: async () => null };
+  lcu.champSelect.value = ready(lockedMe() as never);
+  act(() => render(<ChampSelect lcu={lcu} />, root));
+  await settle();
+  expect(root.querySelector('.rlc-cs-bar')).not.toBeNull();
+  act(() => void (lcu.champSelect.value = { status: 'unavailable', data: null }));
+  await settle();
+  expect(root.querySelector('.rlc-cs-bar')).not.toBeNull();
+  act(() => void (lcu.champSelect.value = { status: 'ready', data: null }));
+  await settle();
+  expect(root.querySelector('.rlc-cs-bar')).toBeNull();
 });
 
 test('received swap: card with Accept and Decline', async () => {
@@ -822,14 +905,17 @@ test('ward: lists the owned ones, marks the equipped one and swaps through the a
   expect(btn('Ward: Default Ward')).not.toBeUndefined();
 });
 
-test('rune editor in champion select: background with the chosen skin', async () => {
+test('rune editor in champion select: an Endfield wallpaper behind it with its artist, not the skin', async () => {
+  resetWalls();
+  fetchMock.mockImplementation(async (url: string) => (url.endsWith('walls/lista.json') ? Response.json([{ file: 'endfield-21.jpg', artist: 'Ann', luma: 0.8 }]) : new Response(null, { status: 204 })));
   setupLoadout({ champSelect: ready(lockedMe({ selectedSkinId: 103005 })) });
   await settle();
-  act(() => btn('Runes')!.click());
+  act(() => btn('Edit rune pages')!.click());
   await vi.waitFor(async () => {
     await settle();
-    expect(root.querySelector<HTMLElement>('.rlc-re-art-splash .rlc-xfade-layer:last-child')?.style.backgroundImage).toBe('url("/splash/103005.jpg")');
+    expect(root.querySelector<HTMLElement>('.rlc-re-art-splash .rlc-xfade-layer:last-child')?.style.backgroundImage).toBe('url("themes/endfield-nocturno/walls/endfield-21.jpg")');
   });
+  expect(root.querySelector('.rlc-re-credit')!.textContent).toBe('ART Ann');
 });
 
 const mapsOk = (maps: unknown[]) =>
@@ -1777,4 +1863,158 @@ test('Arena in preparation: skin carousel and spells, no runes', async () => {
   expect(screen().getAttribute('data-stage')).toBe('skin');
   expect(root.querySelectorAll('.rlc-cs-spell-slots .rlc-cs-spell-slot')).toHaveLength(2);
   expect(root.querySelector('.rlc-cs-runes')).toBeNull();
+});
+
+const rowsOf = (scope: ParentNode) =>
+  [...scope.querySelectorAll('.rlc-spec-row')].map((r) => [r.querySelector('[data-side="blue"] .rlc-spec-who b')?.textContent ?? '', r.querySelector('.rlc-spec-lane small')!.textContent, r.querySelector('[data-side="red"] .rlc-spec-who b')?.textContent ?? '']);
+
+const watched = () =>
+  session({
+    localPlayerCellId: -1,
+    isSpectating: true,
+    timer: { phase: 'GAME_STARTING', adjustedTimeLeftInPhase: 95000, totalTimeInPhase: 180000, internalNowInEpochMs: 0, isInfinite: false },
+    myTeam: [cell({ cellId: 0, championId: 103, gameName: 'Blue1' }), cell({ cellId: 1, championId: 157, gameName: 'Blue2' })],
+    theirTeam: [cell({ cellId: 5, championId: 266, team: 2, gameName: 'Red1' }), cell({ cellId: 6, championId: 0, team: 2, gameName: 'Red2' })],
+  } as never);
+
+test('spectator delay: instead of a champ select of someone else, a wait screen with a countdown, both teams (champions only) and Leave', async () => {
+  vi.useFakeTimers();
+  watchJob.value = { id: 'f1', name: 'Elaina', step: 'delay', tries: 0 };
+  const lcu = setup(watched(), { gameflowPhase: ready('ChampSelect') });
+  await act(() => vi.advanceTimersByTimeAsync(0).then(() => {}));
+  const wait = root.querySelector('.rlc-spec')!;
+  expect(wait).not.toBeNull();
+  expect(root.querySelector('.rlc-cs-cell')).toBeNull();
+  expect(wait.textContent).toContain('Spectate · Elaina');
+  expect(wait.textContent).toContain('Waiting for the spectator delay');
+  expect(wait.querySelector('.rlc-spec-clock')!.textContent).toBe('Opens in1:35');
+  expect(rowsOf(wait)).toEqual([['Ahri', 'VS', 'Aatrox'], ['Yasuo', 'VS', '—']]);
+  expect(wait.textContent).not.toMatch(/Blue1|Red1/);
+  await act(() => vi.advanceTimersByTimeAsync(5000).then(() => {}));
+  expect(wait.querySelector('.rlc-spec-clock time')!.textContent).toBe('1:30');
+  expect(fetchMock).not.toHaveBeenCalledWith('/lol-gameflow/v1/spectate/quit', expect.anything());
+  fetchMock.mockImplementation(async (url: string) => {
+    if (url === '/lol-gameflow/v1/spectate/quit') lcu.gameflowPhase.value = ready('None');
+    return new Response(null, { status: 204 });
+  });
+  await act(() => void btn('Leave')!.click());
+  await act(() => vi.advanceTimersByTimeAsync(0).then(() => {}));
+  expect(call('/lol-gameflow/v1/spectate/quit')).toHaveLength(1);
+  expect(call('/lol-lobby/v1/lobby/custom/cancel-champ-select')).toHaveLength(0);
+  expect(call('/lol-lobby-team-builder/champ-select/v1/session/quit')).toHaveLength(0);
+  expect(watchJob.value).toBeNull();
+});
+
+test('spectator delay: if the client keeps the wait, Leave says so instead of hanging; a wait far past its time says it too', async () => {
+  vi.useFakeTimers();
+  setup(watched(), { gameflowPhase: ready('ChampSelect') });
+  await act(() => vi.advanceTimersByTimeAsync(0).then(() => {}));
+  await act(() => void btn('Leave')!.click());
+  await act(() => vi.advanceTimersByTimeAsync(10_000).then(() => {}));
+  expect(call('/lol-gameflow/v1/spectate/quit')).toHaveLength(1);
+  expect(call('/lol-lobby/v1/lobby/custom/cancel-champ-select')).toHaveLength(1);
+  expect(root.querySelector('.rlc-spec-note')!.textContent).toContain("doesn't let you leave");
+  expect(btn('Leave')!.disabled).toBe(false);
+  render(null, root);
+  setup(watched(), { gameflowPhase: ready('ChampSelect') });
+  await act(() => vi.advanceTimersByTimeAsync(95_000 + STALE_MS + 1000).then(() => {}));
+  expect(root.querySelector('.rlc-spec-note')!.textContent).toContain('longer than usual');
+  cancelWatch();
+});
+
+test('spectator delay: if the friend’s game has ended meanwhile, the wait screen says the spectator may not open', () => {
+  watchJob.value = { id: 'f1@pvp.net', name: 'Elaina', step: 'delay', tries: 0 };
+  setup(watched(), { gameflowPhase: ready('ChampSelect'), friends: ready([{ id: 'f1@pvp.net', gameName: 'Elaina', availability: 'chat', lol: { gameStatus: 'outOfGame' } }]) });
+  expect(root.querySelector('.rlc-spec-note')!.textContent).toContain('has ended');
+  cancelWatch();
+});
+
+test('a champ select without you in it while our spectate is loading also shows the wait screen; your own champ select never does', () => {
+  watchJob.value = { id: 'f1', name: 'Elaina', step: 'loading', tries: 0 };
+  setup(session({ localPlayerCellId: -1, myTeam: [cell({ cellId: 0, championId: 103 })] }));
+  expect(root.querySelector('.rlc-spec')).not.toBeNull();
+  render(null, root);
+  cancelWatch();
+  setup(session({ myTeam: [cell({ cellId: 0 })] }));
+  expect(root.querySelector('.rlc-spec')).toBeNull();
+  cancelWatch();
+});
+
+test('a champ select entered straight from home is the spectator delay: the waiting room from the first frame, no 3D map, even with a local cell and no spectating flag', () => {
+  const lcu = fakeLcu();
+  const stop = watchSpectateEntry(lcu);
+  lcu.gameflowPhase.value = ready('ChampSelect');
+  expect(spectateEntry.value).toBe(true);
+  stop();
+  const sessionLike = session({ myTeam: [cell({ cellId: 0, championId: 103 })], theirTeam: [cell({ cellId: 5, championId: 157, team: 2 })] });
+  setup(sessionLike, { gameflowPhase: ready('ChampSelect') });
+  expect(root.querySelector('.rlc-spec')).not.toBeNull();
+  expect(root.querySelector('.rlc-cs-cell')).toBeNull();
+  expect(root.querySelector('.rlc-cs-map, canvas')).toBeNull();
+  spectateEntry.value = false;
+});
+
+test('a real champ select (after ready check, lobby or a custom lobby) never shows the waiting room', () => {
+  for (const before of ['ReadyCheck', 'Lobby', 'Matchmaking']) {
+    const lcu = fakeLcu();
+    lcu.gameflowPhase.value = ready(before as never);
+    const stop = watchSpectateEntry(lcu);
+    lcu.gameflowPhase.value = ready('ChampSelect');
+    expect(spectateEntry.value, before).toBe(false);
+    stop();
+  }
+  setup(session({ myTeam: [cell({ cellId: 0 })] }), { gameflowPhase: ready('ChampSelect') });
+  expect(root.querySelector('.rlc-spec')).toBeNull();
+});
+
+test('while our spectate is opening, any champ select is its delay, even with a local cell', () => {
+  watchJob.value = { id: 'f1', name: 'Elaina', step: 'loading', tries: 0 };
+  setup(session({ myTeam: [cell({ cellId: 0, championId: 103 })] }), { gameflowPhase: ready('ChampSelect') });
+  expect(root.querySelector('.rlc-spec')).not.toBeNull();
+  cancelWatch();
+});
+
+const FULL = new Map([
+  [1, { id: 1, name: 'Annie', icon: '/i/1.png', roles: [] }], [2, { id: 2, name: 'Olaf', icon: '/i/2.png', roles: [] }], [3, { id: 3, name: 'Galio', icon: '/i/3.png', roles: [] }],
+  [4, { id: 4, name: 'Twisted Fate', icon: '/i/4.png', roles: [] }], [5, { id: 5, name: 'Xin Zhao', icon: '/i/5.png', roles: [] }], [6, { id: 6, name: 'Urgot', icon: '/i/6.png', roles: [] }],
+  [7, { id: 7, name: 'LeBlanc', icon: '/i/7.png', roles: [] }], [8, { id: 8, name: 'Vladimir', icon: '/i/8.png', roles: [] }], [9, { id: 9, name: 'Fiddlesticks', icon: '/i/9.png', roles: [] }],
+  [10, { id: 10, name: 'Kayle', icon: '/i/10.png', roles: [] }],
+]);
+const LANE_DATA = { '1': { recommendedPositions: ['MIDDLE'] }, '2': { recommendedPositions: ['TOP', 'JUNGLE'] }, '3': { recommendedPositions: ['UTILITY', 'MIDDLE'] }, '4': { recommendedPositions: ['BOTTOM', 'MIDDLE'] }, '5': { recommendedPositions: ['JUNGLE'] } };
+
+test('lanes: assigned positions are kept; the rest go by Smite (jungle) and the champion\u2019s usual lanes; only 5-player teams on the Rift get lanes', () => {
+  const team = [cell({ cellId: 0, championId: 1 }), cell({ cellId: 1, championId: 2, spell1Id: 11 }), cell({ cellId: 2, championId: 3 }), cell({ cellId: 3, championId: 4 }), cell({ cellId: 4, championId: 5 })];
+  expect(Object.fromEntries(assignLanes(team, LANE_DATA)!)).toEqual({ 0: 'MIDDLE', 1: 'JUNGLE', 2: 'UTILITY', 3: 'BOTTOM', 4: 'TOP' });
+  const placed = team.map((c, i) => ({ ...c, assignedPosition: ['top', 'jungle', 'middle', 'bottom', 'utility'][i]! }));
+  expect(Object.fromEntries(assignLanes(placed, LANE_DATA)!)).toEqual({ 0: 'TOP', 1: 'JUNGLE', 2: 'MIDDLE', 3: 'BOTTOM', 4: 'UTILITY' });
+  expect(assignLanes(team.slice(0, 3), LANE_DATA)).toBeNull();
+  expect(laneRows(team, team, LANE_DATA, false).map((r) => r.lane)).toEqual([null, null, null, null, null]);
+  expect(laneRows(team, team.slice(0, 2), LANE_DATA, true).map((r) => r.lane)).toEqual([null, null, null, null, null]);
+});
+
+test('waiting room: both teams by lane, champion names, spells, your friend marked, and the Endfield mark slot', async () => {
+  watchJob.value = { id: 'f1', name: 'Elaina', puuid: 'p-friend', step: 'delay', tries: 0 };
+  const blue = [1, 2, 3, 4, 5].map((id, i) => cell({ cellId: i, championId: id, team: 1, assignedPosition: ['middle', 'jungle', 'utility', 'bottom', 'top'][i]!, spell1Id: 4, spell2Id: id === 2 ? 11 : 14, puuid: id === 4 ? 'p-friend' : `p${id}` }));
+  const red = [6, 7, 8, 9, 10].map((id, i) => cell({ cellId: 5 + i, championId: id, team: 2, assignedPosition: ['top', 'middle', 'bottom', 'jungle', 'utility'][i]!, spell1Id: 4, spell2Id: 14 }));
+  const fixed = fakeLcu();
+  fixed.game = { ...fixed.game, champions: async () => FULL, spells: async () => new Map([[4, { id: 4, name: 'Flash', icon: '/s/4.png', gameModes: [] }], [11, { id: 11, name: 'Smite', icon: '/s/11.png', gameModes: [] }], [14, { id: 14, name: 'Ignite', icon: '/s/14.png', gameModes: [] }]]) };
+  for (const [k, v] of Object.entries({ champSelect: ready(session({ localPlayerCellId: -1, isSpectating: true, myTeam: blue, theirTeam: red } as never)), gameflowPhase: ready('ChampSelect'), lanes: ready(LANE_DATA), gameflowSession: ready({ map: { id: 11 } }) })) (fixed[k as keyof Lcu] as { value: unknown }).value = v;
+  act(() => render(<ChampSelect lcu={fixed} />, root));
+  await settle();
+  const wait = root.querySelector('.rlc-spec')!;
+  expect(rowsOf(wait)).toEqual([
+    ['Xin Zhao', 'Top', 'Urgot'],
+    ['Olaf', 'Jungle', 'Fiddlesticks'],
+    ['Annie', 'Mid', 'LeBlanc'],
+    ['Twisted Fate', 'Bot', 'Vladimir'],
+    ['Galio', 'Support', 'Kayle'],
+  ]);
+  const friendSeat = wait.querySelector('.rlc-spec-seat[data-friend="true"]')!;
+  expect(friendSeat.querySelector('b')!.textContent).toBe('Twisted Fate');
+  expect(friendSeat.textContent).toContain('Your friend');
+  expect([...wait.querySelectorAll('.rlc-spec-row')][1]!.querySelector('[data-side="blue"] .rlc-spec-spells')!.querySelectorAll('img').length).toBe(2);
+  expect([...wait.querySelectorAll('.rlc-spec-row')][1]!.querySelector('[data-side="blue"] .rlc-spec-spells img:last-child')!.getAttribute('src')).toBe('/s/11.png');
+  expect(wait.querySelector('.rlc-spec-mark')).not.toBeNull();
+  expect(wait.textContent).not.toMatch(/p-friend|p1/);
+  cancelWatch();
 });

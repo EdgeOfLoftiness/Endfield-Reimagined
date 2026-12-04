@@ -1,0 +1,26 @@
+$R .ef-ry-yield { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+$R .ef-ry-yield li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 10px; row-gap: 3px; }
+$R .ef-ry-yield span { color: var(--ef-fg-subtle); font: 700 9px var(--ef-wide); font-stretch: 112%; letter-spacing: .14em; white-space: nowrap; }
+$R .ef-ry-yield b { color: var(--ef-fg); font: 800 13px var(--ef-wide); font-stretch: 106%; white-space: nowrap; font-variant-numeric: tabular-nums; }
+$R .ef-ry-yield small { grid-column: 1 / -1; color: var(--ef-fg-muted); font: 700 8.5px var(--ef-wide); font-stretch: 108%; letter-spacing: .1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+$R .ef-ry-yield i { grid-column: 1 / -1; height: 3px; background: linear-gradient(90deg, var(--ef-ry, var(--ef-gold)) var(--w), var(--ef-border-strong) 0); }
+$R .ef-ry-yield [data-kind=damage], $R .ef-ry-cards [data-kind=damage] { --ef-ry: var(--ef-gold); }
+$R .ef-ry-yield [data-kind=structure], $R .ef-ry-cards [data-kind=structure] { --ef-ry: var(--ef-gold); }
+$R .ef-ry-yield [data-kind=heal], $R .ef-ry-cards [data-kind=heal] { --ef-ry: var(--rlc-color-win, #5fc79a); }
+$R .ef-ry-yield [data-kind=allyHeal], $R .ef-ry-cards [data-kind=allyHeal] { --ef-ry: var(--rlc-color-win, #5fc79a); }
+$R .ef-ry-yield [data-kind=shield], $R .ef-ry-cards [data-kind=shield] { --ef-ry: var(--ef-peri); }
+$R .ef-ry-yield [data-kind=mana], $R .ef-ry-cards [data-kind=mana] { --ef-ry: var(--ef-peri); }
+$R .ef-ry-yield [data-kind=mitigation], $R .ef-ry-cards [data-kind=mitigation] { --ef-ry: var(--ef-fg); }
+$R .ef-ry-yield [data-kind=gold], $R .ef-ry-cards [data-kind=gold] { --ef-ry: var(--ef-gold); }
+
+$R .ef-ry-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+$R .ef-ry-cards li { min-width: 0; display: flex; flex-direction: column; gap: 5px; padding: 8px; border: 1px solid var(--ef-border); background: rgba(239, 225, 214, .03); }
+$R .ef-ry-cards li[data-slot="0"] { border-color: var(--ef-gold); }
+$R .ef-ry-cards img, $R .ef-ry-cards li > i { width: 28px; height: 28px; }
+$R .ef-ry-cards li[data-slot="0"] img { width: 36px; height: 36px; margin: -4px 0; }
+$R .ef-ry-cards b { color: var(--ef-fg); font: 800 9px var(--ef-wide); font-stretch: 100%; letter-spacing: .04em; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: break-word; }
+$R .ef-ry-cards small { color: var(--ef-fg-subtle); font: 700 8px var(--ef-wide); font-stretch: 108%; letter-spacing: .1em; line-height: 1.3; }
+$R .ef-ry-cards small em { display: block; color: var(--ef-ry, var(--ef-fg)); font: 800 13px var(--ef-wide); font-stretch: 106%; font-style: normal; letter-spacing: 0; }
+
+$R .ef-pgr-panel[data-kind=runes] { grid-column: 1 / -1; }
+$R .ef-ry-report { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(0, 2.4fr); gap: 18px; align-items: start; }

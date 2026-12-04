@@ -1,4 +1,3 @@
-import { saveError } from './report';
 import { effect, signal } from '@preact/signals';
 import { h, render } from 'preact';
 import { setLocale, t } from '../i18n';
@@ -13,12 +12,14 @@ import { enabled, syncLayer } from './layer';
 import { probeLite } from './perf';
 import { effectiveLocale, prefs } from './prefs';
 import { watchPhase } from './reload';
+import { watchSpectateEntry } from '../screens/social/spectate';
 import { startFullscreen } from './fullscreen';
 import { startServices } from '../extensions';
 import { startAppearOffline } from '../plugins/appearOffline';
 import { startAutoAccept } from '../plugins/autoAccept';
 import { startSpotify } from '../plugins/spotify';
 import { watchScrollEdges } from '../ui/scrollEdges';
+import { watchLayout } from './uiScale';
 import { watchRiotNotices } from './riotNotices';
 import { startReadyCheckSound } from './readyCheckSound';
 import { setAssetBase } from '../endfield/assets';
@@ -43,6 +44,7 @@ export async function start(): Promise<void> {
   root.dataset.visible = 'false';
   document.body.append(root);
   watchScrollEdges(root);
+  watchLayout(root);
   watchRiotNotices();
 
   let observer: MutationObserver | undefined;
@@ -90,9 +92,8 @@ export async function start(): Promise<void> {
     const themes = await createThemeEngine(base);
     registerCommands(themes);
     watchPhase(lcu);
-    const onError = (error: unknown) => {
-      console.error('[rlc]', error);
-      saveError(error);
+    watchSpectateEntry(lcu);
+    const onError = () => {
       enabled.value = false;
       window.Toast?.error(t('screenFailed'));
     };

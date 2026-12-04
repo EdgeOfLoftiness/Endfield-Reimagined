@@ -8,7 +8,12 @@ import { champIcon, clock, dec, int, pct, signed } from '../format';
 import { opggSolo, type OpggSolo } from '../opgg';
 import { ago, Empty, Scan } from './Dossier';
 import { profilePrefs } from './prefs';
-import { averages, byChampion, byRole, conditions, damageProfile, ladderLabel, loadSoloGames, lpSeries, lpTrend, performance, seasonSeries, streakOf, utility, winsVsLosses, type LadderPoint, type Mix, type SoloGame } from './soloqData';
+import type { RoflGame } from '../rofl';
+import { useRuneInfo } from '../RuneYield';
+import { joinRofl, sustain } from './replayData';
+import { averages, byChampion, byRole, conditions, damageProfile, ladderLabel, loadSoloGames, lpSeries, lpTrend, performance, streakOf, utility, winsVsLosses, type LadderPoint, type Mix, type SoloGame } from './soloqData';
+import { ArchivePanel, ReplayPanels, RunesPanel, useRofl } from './SoloQReplays';
+import { rate, Rows, VsList } from './soloqUi';
 
 export interface SoloEntry {
   tier?: string;
@@ -27,25 +32,6 @@ const APEX = new Set(['MASTER', 'GRANDMASTER', 'CHALLENGER']);
 const ROMAN = ['', 'I', 'II', 'III', 'IV'];
 const opggTier = (t: { tier: string | null; division: number | null } | null) => (t?.tier ? tierLabel(t.tier, t.division ? ROMAN[t.division] : undefined) : '');
 const words = (code: string) => code.replace(/_/g, ' ');
-const rate = (wins: number, games: number) => (games ? Math.round((wins / games) * 100) : 0);
-
-function Rows({ rows }: { rows: Array<{ key: string; label: string; games: number; wins: number; extra?: string }> }) {
-  return (
-    <ul class="ef-sq-rows">
-      {rows.map((r) => {
-        const wr = rate(r.wins, r.games);
-        return (
-          <li key={r.key} data-good={wr >= 50 ? 'true' : 'false'}>
-            <span>{r.label}</span>
-            <small>{`${r.wins}W ${r.games - r.wins}L${r.extra ? ` · ${r.extra}` : ''}`}</small>
-            <i style={{ '--w': `${wr}%` }} />
-            <b>{`${wr}%`}</b>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 function RankPanel({ entry, games }: { entry: SoloEntry | null; games: SoloGame[] | null }) {
   const tier = entry?.tier && entry.tier !== 'NONE' ? entry.tier : '';
@@ -150,29 +136,7 @@ function ContrastPanel({ games }: { games: SoloGame[] }) {
         WINS VS LOSSES <small>WHAT CHANGES</small>
       </h4>
       {rows.length ? (
-        <>
-          <p class="ef-sq-legend">
-            <span data-side="win">IN WINS</span>
-            <span data-side="loss">IN LOSSES</span>
-          </p>
-          <ul class="ef-sq-vs">
-            {rows.map((r) => {
-              const total = r.win + r.loss;
-              const share = total > 0 ? r.win / total : 0.5;
-              const fmt = (v: number) => (r.digits ? dec(v, r.digits) : int.format(Math.round(v)));
-              return (
-                <li key={r.label} data-better={(r.lowerIsBetter ? r.win < r.loss : r.win > r.loss) ? 'win' : 'loss'}>
-                  <b>{fmt(r.win)}</b>
-                  <span class="ef-sq-tug" style={{ '--a': `${(share * 100).toFixed(2)}%` }}>
-                    <i />
-                  </span>
-                  <b>{fmt(r.loss)}</b>
-                  <small>{r.label}</small>
-                </li>
-              );
-            })}
-          </ul>
-        </>
+        <VsList rows={rows} />
       ) : (
         <Empty label={games.length ? 'NEEDS WINS AND LOSSES' : 'NO SOLO/DUO GAMES'} />
       )}
@@ -217,7 +181,7 @@ function ChampionsPanel({ games, champions, season }: { games: SoloGame[]; champ
   );
 }
 
-function LadderChart({ points, kind }: { points: LadderPoint[]; kind: 'games' | 'seasons' }) {
+export function LadderChart({ points, kind }: { points: LadderPoint[]; kind: 'games' | 'seasons' }) {
   const values = points.map((p) => p.v);
   let lo = Math.floor(Math.min(...values) / 100) * 100;
   let hi = Math.ceil(Math.max(...values) / 100) * 100;
@@ -353,38 +317,11 @@ function PerformancePanel({ solo }: { solo: OpggSolo }) {
   );
 }
 
-function SeasonsPanel({ solo, entry }: { solo: OpggSolo; entry: SoloEntry | null }) {
-  const current = solo.league?.tier ? { label: solo.season ?? 'NOW', tier: solo.league.tier, division: solo.league.division, lp: solo.league.lp } : null;
-  const rows = [...(current ? [current] : []), ...solo.past];
-  const series = seasonSeries(rows.slice(0, 12));
-  const peak = tierLabel(entry?.highestTier, entry?.highestDivision);
-  return (
-    <section class="ef-dos-panel ef-sq-panel" data-kind="seasons">
-      <h4>
-        SEASONS <small>{peak ? `PEAK THIS SEASON · ${peak}` : 'OP.GG'}</small>
-      </h4>
-      {series.length > 1 ? <LadderChart points={series} kind="seasons" /> : null}
-      {rows.length ? (
-        <ul class="ef-sq-seasons">
-          {rows.slice(0, 7).map((r, i) => (
-            <li key={`${r.label}-${i}`} data-now={i === 0 && current ? 'true' : undefined}>
-              <img src={crestUrl(r.tier!)} alt="" />
-              <span>{r.label}</span>
-              <b>{opggTier(r)}</b>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <Empty label="NO PAST SEASONS" />
-      )}
-    </section>
-  );
-}
-
 const TYPES = ['phys', 'magic', 'true'] as const;
 
-function DamagePanel({ games, solo }: { games: SoloGame[]; solo: OpggSolo | null }) {
+function DamagePanel({ games, solo, rofl }: { games: SoloGame[]; solo: OpggSolo | null; rofl: Map<number, RoflGame> }) {
   const d = damageProfile(games);
+  const heal = sustain(joinRofl(games, rofl));
   const lobby = solo ? performance(solo.games) : null;
   if (!d) {
     return (
@@ -413,7 +350,12 @@ function DamagePanel({ games, solo }: { games: SoloGame[]; solo: OpggSolo | null
   const cells: Array<[string, string]> = [
     ['DMG / LIFE', int.format(Math.round(d.perLife))],
     ['MITIGATED / MIN', int.format(Math.round(d.mitigatedMin))],
-    ['HEALED / MIN', int.format(Math.round(d.healMin))],
+    ...(heal
+      ? ([
+          ['SELF HEAL / MIN', int.format(Math.round(heal.selfMin))],
+          ['ALLY HEAL / MIN', int.format(Math.round(heal.allyMin))],
+        ] as Array<[string, string]>)
+      : ([['ALL HEAL / MIN', int.format(Math.round(d.healMin))]] as Array<[string, string]>)),
   ];
   return (
     <section class="ef-dos-panel ef-sq-panel" data-kind="damage">
@@ -547,17 +489,29 @@ function useChampions(lcu: Lcu): Map<number, Champion> {
   return map;
 }
 
-export function SoloQ({ lcu, puuid, entry }: { lcu: Lcu; puuid: string; entry: SoloEntry | null }) {
+export function SoloQ({ lcu, puuid, entry, own = false }: { lcu: Lcu; puuid: string; entry: SoloEntry | null; own?: boolean }) {
   const champions = useChampions(lcu);
   const useOpgg = profilePrefs().opgg;
   const [games, setGames] = useState<SoloGame[] | null>(null);
+  const [final, setFinal] = useState<SoloGame[] | null>(null);
   const [solo, setSolo] = useState<OpggSolo | null | 'loading'>(useOpgg ? 'loading' : null);
+  const runeInfo = useRuneInfo();
+  const rofl = useRofl(final, puuid, own);
   useEffect(() => {
     let live = true;
     setGames(null);
+    setFinal(null);
     loadSoloGames(puuid, (partial) => live && setGames(partial))
-      .then((list) => live && setGames(list))
-      .catch(() => live && setGames([]));
+      .then((list) => {
+        if (!live) return;
+        setGames(list);
+        setFinal(list);
+      })
+      .catch(() => {
+        if (!live) return;
+        setGames([]);
+        setFinal([]);
+      });
     return () => void (live = false);
   }, [puuid]);
   useEffect(() => {
@@ -583,14 +537,16 @@ export function SoloQ({ lcu, puuid, entry }: { lcu: Lcu; puuid: string; entry: S
       {games ? (
         <>
           <CombatPanel games={games} />
-          <DamagePanel games={games} solo={season} />
+          <DamagePanel games={games} solo={season} rofl={rofl.map} />
           {solo === 'loading' ? waiting('performance') : season ? <PerformancePanel solo={season} /> : null}
           <ContrastPanel games={games} />
           <ChampionsPanel games={games} champions={champions} season={season} />
           <UtilityPanel games={games} />
           <RolesPanel games={games} />
           <ConditionsPanel games={games} />
-          {season ? <SeasonsPanel solo={season} entry={entry} /> : null}
+          {final ? <RunesPanel games={final} rofl={rofl.map} info={runeInfo} /> : null}
+          {own && final?.length ? <ArchivePanel games={final} puuid={puuid} rofl={rofl.map} reading={rofl.reading} onFound={rofl.refresh} /> : null}
+          {own && final ? <ReplayPanels games={final} rofl={rofl.map} /> : null}
         </>
       ) : (
         <section class="ef-dos-panel ef-sq-panel" data-kind="wait">

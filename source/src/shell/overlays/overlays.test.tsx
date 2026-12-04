@@ -6,14 +6,23 @@ import { invitation, queue, readyCheck, ready } from '../../test/fixtures';
 import { InvitationCards } from './Invitations';
 import { prefs, setPrefs } from '../prefs';
 import { ReadyCheckOverlay, ReadyCheckPreview, readyCheckPreview, showReadyCheck } from './ReadyCheck';
+import { DECLINE_FADE_MS, FADE_MS } from '../../endfield/readyCheckMusic';
+
+type FakeAudio = { src: string; volume: number; play: ReturnType<typeof vi.fn>; pause: ReturnType<typeof vi.fn> };
 
 let root: HTMLElement;
 let fetchMock: ReturnType<typeof vi.fn>;
+let tracks: FakeAudio[];
 beforeEach(() => {
   setLocale('en_US');
   root = document.body.appendChild(document.createElement('div'));
   fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
   vi.stubGlobal('fetch', fetchMock);
+  tracks = [];
+  vi.stubGlobal('Audio', vi.fn(function (this: FakeAudio, src: string) {
+    Object.assign(this, { src, volume: 1, play: vi.fn(() => Promise.resolve()), pause: vi.fn() });
+    tracks.push(this);
+  }));
 });
 afterEach(() => {
   render(null, root);
@@ -65,6 +74,52 @@ test('ready check: after responding, the buttons disappear and the state stays',
   expect(root.textContent).toContain('Accepted, waiting for others');
   act(() => render(<ReadyCheckOverlay rc={readyCheck({ playerResponse: 'Declined' })} />, root));
   expect(root.textContent).toContain('Declined');
+});
+
+test("ready check: plays the Endfield match found music at the client's effects volume, keeps it after accepting and fades it out on close", () => {
+  vi.useFakeTimers();
+  const audio = { sfxVolume: 50, masterVolume: 80 };
+  act(() => render(<ReadyCheckOverlay rc={readyCheck()} audio={audio} />, root));
+  expect(tracks).toHaveLength(1);
+  const music = tracks[0]!;
+  expect(music.src).toMatch(/endfield\/audio\/match-found\.ogg$/);
+  expect(music.volume).toBeCloseTo(0.4);
+  expect(music.play).toHaveBeenCalledTimes(1);
+  act(() => render(<ReadyCheckOverlay rc={readyCheck({ playerResponse: 'Accepted' })} audio={{ sfxVolume: 100, masterVolume: 50 }} />, root));
+  expect(tracks).toHaveLength(1);
+  expect(music.volume).toBeCloseTo(0.5);
+  act(() => render(null, root));
+  vi.advanceTimersByTime(FADE_MS / 2);
+  expect(music.volume).toBeGreaterThan(0);
+  expect(music.volume).toBeLessThan(0.5);
+  expect(music.pause).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(FADE_MS);
+  expect(music.volume).toBe(0);
+  expect(music.pause).toHaveBeenCalledTimes(1);
+});
+
+test('ready check music: declining cuts it short; with the effects or master sound off it stays silent; without settings yet it plays', () => {
+  vi.useFakeTimers();
+  act(() => render(<ReadyCheckOverlay rc={readyCheck()} audio={{ sfxVolume: 100 }} />, root));
+  act(() => render(<ReadyCheckOverlay rc={readyCheck({ playerResponse: 'Declined' })} audio={{ sfxVolume: 100 }} />, root));
+  vi.advanceTimersByTime(DECLINE_FADE_MS);
+  expect(tracks[0]!.pause).toHaveBeenCalledTimes(1);
+  act(() => render(null, root));
+  vi.advanceTimersByTime(FADE_MS);
+  expect(tracks[0]!.pause).toHaveBeenCalledTimes(1);
+  act(() => render(<ReadyCheckOverlay rc={readyCheck()} audio={{ sfxEnabled: false }} key="off" />, root));
+  act(() => render(<ReadyCheckOverlay rc={readyCheck()} audio={{ masterSoundEnabled: false }} key="mute" />, root));
+  expect(tracks).toHaveLength(1);
+  act(() => render(<ReadyCheckOverlay rc={readyCheck()} key="none" />, root));
+  expect(tracks).toHaveLength(2);
+  expect(tracks[1]!.volume).toBe(1);
+});
+
+test('ready check preview: plays the same music', () => {
+  readyCheckPreview.value = true;
+  act(() => render(<ReadyCheckPreview audio={{ sfxVolume: 30 }} />, root));
+  expect(tracks).toHaveLength(1);
+  expect(tracks[0]!.volume).toBeCloseTo(0.3);
 });
 
 test('invitations: only pending ones, name as text, queue by name, accept and decline', () => {

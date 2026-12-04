@@ -206,10 +206,11 @@ function watching(session) {
 	}
 	return null;
 }
-var flatActions, ARENA_TRIO_QUEUES, arenaTeamSize;
+var flatActions, NO_BAN_ICON, ARENA_TRIO_QUEUES, arenaTeamSize;
 function init_logic() {
 	return (init_logic = __esmMin((() => {
 		flatActions = (session) => (session.actions ?? []).flat();
+		NO_BAN_ICON = "/lol-game-data/assets/v1/champion-icons/-1.png";
 		ARENA_TRIO_QUEUES = [
 			1740,
 			1750,
@@ -224,4 +225,4 @@ function init_logic() {
 	})))();
 }
 
-export { unavailable as _, arenaSubteams as a, banPhase as c, flatActions as d, init_logic as f, selectPhase as g, remainingSeconds as h, arenaPickOrder as i, banSlots as l, myTurn as m, allyWants as n, arenaTeamSize as o, laneOpponent as p, arenaBanCells as r, banIntents as s, actingCells as t, displayedChampion as u, watching as v };
+export { selectPhase as _, arenaPickOrder as a, banIntents as c, displayedChampion as d, flatActions as f, remainingSeconds as g, myTurn as h, arenaBanCells as i, banPhase as l, laneOpponent as m, actingCells as n, arenaSubteams as o, init_logic as p, allyWants as r, arenaTeamSize as s, NO_BAN_ICON as t, banSlots as u, unavailable as v, watching as y };

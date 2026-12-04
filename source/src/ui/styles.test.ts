@@ -122,3 +122,32 @@ test('store: the banner View button sits above the carousel dots, without touchi
   const bottom = (r: string) => Number(/bottom: (\d+)px/.exec(r)?.[1]);
   expect(bottom(go)).toBeGreaterThanOrEqual(bottom(dots) + 4 + 10);
 });
+
+test('collection tiles stay cheap for the GPU: no backdrop blur or transform on the repeated tile parts, no lift on hover', () => {
+  const css = readFileSync('src/ui/css/collection.css', 'utf8');
+  const rule = (selector: string) => css.split('\n').filter((l) => l.startsWith(`#rlc-root ${selector} {`) || l.startsWith(`#rlc-root ${selector},`)).join('\n');
+  for (const part of ['.rlc-vt-tile', '.rlc-vt-pill', '.rlc-vt-name']) {
+    expect(rule(part)).not.toMatch(/backdrop-filter|will-change/);
+  }
+  expect(rule('.rlc-vt-pill')).not.toMatch(/transform/);
+  expect(rule('.rlc-vt-tile:hover')).not.toMatch(/transform/);
+  const skin = readFileSync('src/endfield/css/60-views.css', 'utf8');
+  expect(skin.split('{')[0]).toContain('.rlc-vt-drawer');
+});
+
+test('layer sizes follow the layer, not the window: no vw/vh (the window keeps 1280 × 720 at any client size)', () => {
+  const css = [ALL(), ...readdirSync('src/endfield/css').map((f) => readFileSync(`src/endfield/css/${f}`, 'utf8'))].join('\n');
+  expect(css.match(/[\d.]v(?:w|h|min|max)\b/g) ?? []).toEqual([]);
+  expect(/(?:^|\n)#rlc-root \{([^}]*)\}/.exec(css)?.[1]).toMatch(/transform-origin: 0 0;[\s\S]*container-type: size;/);
+});
+
+test('room chat grows with the screen: in the lobby its height is the free space above the cards, in post-game a full-height side panel that moves the report over', () => {
+  const lobby = readFileSync('src/endfield/css/40-lobby.css', 'utf8');
+  expect(lobby).toContain('.rlc-ctx[data-open=true] { height: clamp(200px, calc(100cqh - 522px), 640px); max-height: none; }');
+  expect(lobby).toContain('width: clamp(300px, 26cqw, 460px);');
+  const css = ALL();
+  expect(css).toContain("#rlc-root .rlc-app[data-screen='postgame'] .rlc-ctx[data-open='true'] { height: calc(100cqh - 96px); }");
+  expect(css).toContain("#rlc-root .rlc-app[data-screen='postgame'][data-room-chat='open'] .rlc-pg-scroll { padding-left: calc(var(--rlc-ctx-w) + 40px); }");
+  expect(css).toMatch(/\.rlc-chat-msg small \{ position: absolute;[^}]*opacity: 0;/);
+  expect(css).toContain('#rlc-root .rlc-chat-msg:hover small { opacity: 1; }');
+});

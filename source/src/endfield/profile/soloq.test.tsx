@@ -232,7 +232,7 @@ function opggRoutes(url: string): Response {
   return new Response(null, { status: 404 });
 }
 
-test('with OP.GG DATA on the tab adds LP, performance, the season operators and past seasons', async () => {
+test('with OP.GG DATA on the tab adds LP, performance and the season operators; past seasons live in the Ranked tab', async () => {
   store.set(PROFILE_PREFS_KEY, { opgg: true });
   resetProfilePrefs();
   vi.stubGlobal('fetch', vi.fn(async (url: string) => opggRoutes(url)));
@@ -243,7 +243,7 @@ test('with OP.GG DATA on the tab adds LP, performance, the season operators and 
   await vi.waitFor(() => expect(root.querySelector('.ef-sq')!.getAttribute('data-opgg')).toBe('ready'));
   await vi.waitFor(() => expect(root.querySelector('.ef-sq')!.getAttribute('data-state')).toBe('ready'));
   const kinds = [...root.querySelectorAll<HTMLElement>('.ef-sq-panel')].map((p) => p.dataset.kind);
-  expect(kinds).toEqual(['rank', 'lp', 'combat', 'damage', 'performance', 'contrast', 'champions', 'utility', 'roles', 'conditions', 'seasons']);
+  expect(kinds).toEqual(['rank', 'lp', 'combat', 'damage', 'performance', 'contrast', 'champions', 'utility', 'roles', 'conditions']);
   const panel = (kind: string) => root.querySelector<HTMLElement>(`.ef-sq-panel[data-kind="${kind}"]`)!;
   expect([...panel('damage').querySelectorAll('.ef-sq-tags span')].map((s) => s.textContent)).toEqual(['LOBBY AVG 2.28×', 'AVG #2.0 OF 10']);
   expect(panel('lp').querySelector('.ef-dos-big b')!.textContent).toBe('+4LP');
@@ -258,9 +258,6 @@ test('with OP.GG DATA on the tab adds LP, performance, the season operators and 
   expect([...panel('performance').querySelectorAll('.ef-sq-tags span')].map((s) => s.textContent)).toEqual(['STRONG EARLY 0%', 'STRONG LATE 100%', 'MVP ×1', 'LATE BLOOMER ×1', 'LOBBY Gold II']);
   expect(panel('champions').querySelector('h4 small')!.textContent).toBe('2026 · 50 GAMES · OP.GG');
   expect(panel('champions').querySelector('.ef-dos-name small')!.textContent).toBe('30G · 3.3 KDA · 7.0 CS · OP 7.0');
-  expect([...panel('seasons').querySelectorAll('li')].map((li) => li.textContent)).toEqual(['2026Gold II', '2025Silver I']);
-  expect([...panel('seasons').querySelectorAll<HTMLElement>('.ef-sq-chart > i')].map((i) => i.title)).toEqual(['2025 · SILVER I · 75 LP', '2026 · GOLD II · 40 LP']);
-  expect([...panel('seasons').querySelectorAll('.ef-sq-chart-x span')].map((s) => s.textContent)).toEqual(['2025', '2026']);
   render(null, root);
   root.remove();
 });
@@ -322,7 +319,7 @@ test('LP ladder: one scale from Iron IV to apex, games and seasons oldest first'
       { label: '2024', tier: 'SILVER', division: 1, lp: null },
     ]),
   ).toEqual([
-    { v: 1100, name: '2024', label: '2024 · SILVER I · 0 LP' },
+    { v: 1100, name: '2024', label: '2024 · SILVER I' },
     { v: 1440, name: '2026', label: '2026 · GOLD II · 40 LP' },
   ]);
 });

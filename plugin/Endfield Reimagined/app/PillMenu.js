@@ -1,5 +1,5 @@
 import { t as __esmMin } from "./rolldown-runtime.js";
-import { c as A, m as init_hooks, n as u, p as d, t as init_jsxRuntime } from "./vendor.js";
+import { h as init_hooks, l as A, m as d, n as u, t as init_jsxRuntime } from "./vendor.js";
 
 function PillMenu({ box, options, value, onPick, onClose }) {
 	const [hover, setHover] = d(null);

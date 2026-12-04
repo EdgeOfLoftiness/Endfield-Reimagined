@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { dossier, type DossierData } from '../profile/data';
 import { Empty, RecordPlate, Scan } from '../profile/Dossier';
 import { profilePrefs } from '../profile/prefs';
+import { localRect } from '../../ui/geometry';
 
 const HOVER_MS = 220;
 const PLATE_MS = 3 * 60 * 1000;
@@ -19,8 +20,8 @@ type Shown = { puuid: string; state: 'loading' } | { puuid: string; state: 'read
 const peekOf = (col: HTMLElement | null) => col?.dataset.efPeek || null;
 
 function place(pop: HTMLElement, col: HTMLElement, lobby: HTMLElement): void {
-  const host = ((pop.offsetParent as HTMLElement | null) ?? lobby).getBoundingClientRect();
-  const card = col.getBoundingClientRect();
+  const host = localRect((pop.offsetParent as HTMLElement | null) ?? lobby);
+  const card = localRect(col);
   const w = pop.offsetWidth;
   const h = pop.offsetHeight;
   const gap = 12;
@@ -29,7 +30,7 @@ function place(pop: HTMLElement, col: HTMLElement, lobby: HTMLElement): void {
   let x = card.left + card.width / 2 - w / 2;
   let y = card.top - gap - h;
   if (y < host.top + edge) {
-    const stage = col.parentElement!.getBoundingClientRect();
+    const stage = localRect(col.parentElement!);
     const fitsRight = card.right + gap + w <= host.right - edge;
     const fitsLeft = card.left - gap - w >= host.left + edge;
     const outer = card.left + card.width / 2 >= stage.left + stage.width / 2 ? 'right' : 'left';

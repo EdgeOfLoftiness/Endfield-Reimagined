@@ -185,7 +185,7 @@ $R .ef-pgr-legend li[data-t=mitig]::before { background: var(--ef-hatch-light), 
 
 $R .ef-pgr-mini { margin: auto 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 $R .ef-pgr-mini div { padding-left: 8px; border-left: 2px solid var(--ef-border-strong); min-width: 0; }
-$R .ef-pgr-mini dt { color: var(--ef-fg-subtle); font: 700 8.5px var(--ef-wide); font-stretch: 112%; letter-spacing: .14em; white-space: nowrap; }
+$R .ef-pgr-mini dt { color: var(--ef-fg-subtle); font: 700 8.5px var(--ef-wide); font-stretch: 112%; letter-spacing: .14em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 $R .ef-pgr-mini dd { margin: 2px 0 0; color: var(--ef-fg); font: 800 15px var(--ef-wide); font-stretch: 106%; }
 
 $R .ef-pgr-vs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
@@ -254,6 +254,9 @@ $R .ef-pgr-list dd { margin: 0; display: flex; align-items: center; gap: 8px; co
 
 $R .ef-pgr-spread { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 $R .ef-pgr-spread li { display: grid; grid-template-columns: 84px minmax(0, 1fr) 52px 46px; align-items: center; column-gap: 12px; height: 22px; }
+$R .ef-pgr-spread li[data-low] > span, $R .ef-pgr-spread li[data-champs] > span { display: flex; flex-direction: column; gap: 1px; line-height: 1; }
+$R .ef-pgr-spread li[data-low][data-champs] { height: 28px; }
+$R .ef-pgr-spread li > span small { color: var(--ef-gold); font: 700 6.5px var(--ef-wide); letter-spacing: .12em; opacity: .85; }
 $R .ef-pgr-spread li > b { text-align: right; color: var(--ef-fg); font: 800 12.5px var(--ef-wide); font-stretch: 106%; }
 $R .ef-pgr-spread .ef-pgr-rank { justify-self: start; font-size: 10px; }
 $R .ef-pgr-strip {

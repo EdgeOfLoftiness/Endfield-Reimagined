@@ -143,3 +143,94 @@ test('the field report shows tags, the panels and a squad toggle', async () => {
   expect(share.querySelector<HTMLElement>('[data-team="enemy"]')!.hidden).toBe(false);
   expect(enemies.getAttribute('aria-pressed')).toBe('true');
 });
+
+const bottomEog = (meTaken: number): Eog => {
+  const e = eog();
+  const mine = e.teams![0]!.players!;
+  mine[0]!.detectedTeamPosition = 'BOTTOM';
+  mine[3]!.detectedTeamPosition = 'TOP';
+  mine[0]!.stats = { ...mine[0]!.stats, TOTAL_DAMAGE_TAKEN: meTaken, TOTAL_HEAL: 3000, TOTAL_HEAL_ON_TEAMMATES: 1000 };
+  return e;
+};
+
+async function showReport(e: Eog) {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => (url === '/lol-end-of-game/v1/eog-stats-block' ? Response.json({ ...e, gameId: 0 }) : new Response(null, { status: 404 }))));
+  act(() => render(<FieldReport />, root));
+  const box = root.querySelector<HTMLElement>('.ef-pg-report')!;
+  await vi.waitFor(() => expect(box.dataset.state).toBe('ready'));
+  return box;
+}
+
+test('for a bot laner or a mid laner TAKEN / MIN ranks the least damage taken first and the scale runs the other way', async () => {
+  const box = await showReport(bottomEog(9000));
+  const row = [...box.querySelectorAll<HTMLElement>('.ef-pgr-spread li')].find((li) => li.querySelector('span')!.textContent!.startsWith('TAKEN / MIN'))!;
+  expect(row.hasAttribute('data-low')).toBe(true);
+  expect(row.querySelector('span small')!.textContent).toBe('LESS = BETTER');
+  expect(row.querySelector('.ef-pgr-rank')!.textContent).toBe('#1/10');
+  expect(row.querySelector<HTMLElement>('.ef-pgr-strip i[data-me]')!.style.left).toBe('40%');
+  expect(box.querySelector('[data-kind="spread"] h4 small')!.textContent).toBe('EVERY PLAYER ON ONE SCALE · RIGHT = BETTER');
+});
+
+test('a top laner keeps the most damage taken first', async () => {
+  const e = eog();
+  e.teams![0]!.players![0]!.stats = { ...e.teams![0]!.players![0]!.stats, TOTAL_DAMAGE_TAKEN: 9000 };
+  const box = await showReport(e);
+  const row = [...box.querySelectorAll<HTMLElement>('.ef-pgr-spread li')].find((li) => li.querySelector('span')!.textContent!.startsWith('TAKEN / MIN'))!;
+  expect(row.hasAttribute('data-low')).toBe(false);
+  expect(row.querySelector('.ef-pgr-rank')!.textContent).toBe('#10/10');
+});
+
+test('healing is split into self and allies when the game reports healing on teammates', async () => {
+  const box = await showReport(bottomEog(15000));
+  expect([...box.querySelectorAll('[data-kind="conv"] .ef-pgr-mini div')].map((d) => d.textContent)).toEqual(['DMG / LIFE3,750', 'SELF HEAL2,000', 'ALLY HEAL1,000']);
+});
+
+test('a replay on disk adds its stats and positions to a history report', async () => {
+  const { historyReport } = await import('./FieldReport');
+  const { parseRofl } = await import('../rofl');
+  const { player, roflBytes } = await import('../../test/rofl');
+  const ids = [...Array(10).keys()];
+  const bytes = roflBytes(
+    ids.map((i) =>
+      player({
+        PUUID: i === 0 ? 'me' : `p${(i < 5 ? 100 : 195) + i}`,
+        TEAM: i < 5 ? '100' : '200',
+        TEAM_POSITION: ROLES[i % 5]!,
+        TOTAL_HEAL: '4000',
+        TOTAL_HEAL_ON_TEAMMATES: i === 0 ? '2500' : '0',
+        TOTAL_TIME_SPENT_DEAD: '120',
+      }),
+    ),
+  );
+  const rofl = parseRofl(bytes.slice(0, 64), bytes)!;
+  const state = historyReport(game(), null, 'me', rofl);
+  expect(state.kind).toBe('ready');
+  if (state.kind !== 'ready') return;
+  expect(state.report.model.replay).toBe(true);
+  expect(state.report.me.st.totalHealsOnTeammates).toBe(2500);
+  expect(state.report.me.st.totalTimeSpentDead).toBe(120);
+  expect(state.report.me.pos).toBe('TOP');
+  expect(state.report.opp?.puuid).toBe('p200');
+  expect(state.report.me.st.totalDamageDealtToChampions).toBe(20000);
+});
+
+test('when every player has damage taken from champions, TAKEN / MIN uses it and says so', async () => {
+  const e = bottomEog(9000);
+  for (const t of e.teams!) t.players!.forEach((p, i) => (p.stats = { ...p.stats, TOTAL_DAMAGE_TAKEN_FROM_CHAMPIONS: 6000 + i * 1000 }));
+  e.teams![0]!.players![0]!.stats = { ...e.teams![0]!.players![0]!.stats, TOTAL_DAMAGE_TAKEN_FROM_CHAMPIONS: 12000 };
+  const box = await showReport(e);
+  const row = [...box.querySelectorAll<HTMLElement>('.ef-pgr-spread li')].find((li) => li.querySelector('span')!.textContent!.startsWith('TAKEN / MIN'))!;
+  expect(row.hasAttribute('data-champs')).toBe(true);
+  expect([...row.querySelectorAll('span small')].map((s) => s.textContent)).toEqual(['FROM CHAMPS', 'LESS = BETTER']);
+  expect(row.querySelector(':scope > b')!.textContent).toBe('400');
+  expect(row.querySelector('.ef-pgr-rank')!.textContent).toBe('#10/10');
+});
+
+test('TAKEN / MIN keeps all damage taken when a player has no champion split', async () => {
+  const e = bottomEog(9000);
+  e.teams![0]!.players![0]!.stats = { ...e.teams![0]!.players![0]!.stats, TOTAL_DAMAGE_TAKEN_FROM_CHAMPIONS: 5000 };
+  const box = await showReport(e);
+  const row = [...box.querySelectorAll<HTMLElement>('.ef-pgr-spread li')].find((li) => li.querySelector('span')!.textContent!.startsWith('TAKEN / MIN'))!;
+  expect(row.hasAttribute('data-champs')).toBe(false);
+  expect(row.querySelector(':scope > b')!.textContent).toBe('300');
+});

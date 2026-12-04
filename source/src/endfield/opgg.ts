@@ -1,3 +1,4 @@
+import { signal } from '@preact/signals';
 import { getJson } from '../screens/profile/data';
 
 const SUMMONER = 'https://lol-api-summoner.op.gg/api';
@@ -155,6 +156,8 @@ export function forgetOpgg(): void {
   accounts.clear();
   cache.clear();
   soloCache.clear();
+  squadCache.clear();
+  squadLoad.value = null;
   regionPromise = null;
   seasonsPromise = null;
   metaPromises.clear();
@@ -210,6 +213,29 @@ export async function opggProfile(puuid: string): Promise<OpggProfile | null> {
   return data;
 }
 
+export interface OpggSeasons {
+  updated: number | null;
+  season: string | null;
+  past: Array<{ label: string; tier: string | null; division: number | null; lp: number | null }>;
+}
+
+const pastOf = (s: SummaryData, names: Map<number, string>): OpggSeasons['past'] =>
+  (s.previous_seasons ?? [])
+    .map((p) => ({ label: names.get(p.season_id) ?? `#${p.season_id}`, tier: p.tier_info?.tier ?? null, division: p.tier_info?.division ?? null, lp: p.tier_info?.lp ?? null }))
+    .filter((p) => p.tier);
+
+export async function opggSeasons(puuid: string): Promise<OpggSeasons | null> {
+  const account = await opggAccount(puuid);
+  if (!account) return null;
+  const { summary: s, names } = account;
+  const seasonId = s.most_champions?.season_id;
+  return {
+    updated: s.updated_at ? Date.parse(s.updated_at) : null,
+    season: (seasonId !== undefined ? names.get(seasonId) : undefined) ?? null,
+    past: pastOf(s, names),
+  };
+}
+
 export interface OpggSeasonChamp {
   id: number;
   games: number;
@@ -252,7 +278,6 @@ export interface OpggSolo {
   updated: number | null;
   season: string | null;
   league: OpggLeague | null;
-  past: Array<{ label: string; tier: string | null; division: number | null; lp: number | null }>;
   champs: OpggSeasonChamp[];
   championGames: number;
   games: OpggGame[];
@@ -262,7 +287,7 @@ interface RawParticipant {
   champion_id: number;
   team_key: string;
   position?: string | null;
-  summoner?: { puuid?: string; summoner_id?: string };
+  summoner?: { puuid?: string; summoner_id?: string; game_name?: string; tagline?: string };
   tier_diff?: { lp_change?: number | null; after?: { tier?: string; division?: number | null; lp?: number | null } | null } | null;
   stats?: {
     kill?: number;
@@ -292,7 +317,106 @@ interface RawGame {
 }
 
 export const OPGG_GAME_PAGES = 2;
+export const OPGG_SQUAD_PAGES = 10;
 const soloCache = new Map<string, { at: number; promise: Promise<OpggSolo | null> }>();
+const squadCache = new Map<string, { at: number; promise: Promise<OpggSquad | null> }>();
+
+export interface OpggSquadGame {
+  id: string;
+  at: number;
+  win: boolean;
+  remake: boolean;
+  queueId: number;
+  champ: number;
+  k: number;
+  d: number;
+  a: number;
+  mates: Array<{ puuid: string; champ: number; name: string; tag: string }>;
+  origin: 'opgg';
+}
+
+export type SquadEnd = 'all' | 'limit' | 'cut';
+
+export interface OpggSquad {
+  updated: number | null;
+  games: OpggSquadGame[];
+  end: SquadEnd;
+  pages: number;
+}
+
+export interface SquadLoad {
+  puuid: string;
+  found: boolean;
+  page: number;
+  pages: number;
+  games: number;
+}
+
+export const squadLoad = signal<SquadLoad | null>(null);
+
+export function readSquadGame(g: RawGame, puuid: string, summonerId: string): OpggSquadGame | null {
+  const all = g.participants ?? [];
+  const me = all.find((p) => p.summoner?.puuid === puuid) ?? all.find((p) => p.summoner?.summoner_id === summonerId);
+  if (!me?.stats) return null;
+  return {
+    id: g.id,
+    at: Date.parse(g.created_at),
+    win: me.stats.result === 'WIN',
+    remake: !!g.is_remake,
+    queueId: g.queue_id ?? 0,
+    champ: me.champion_id,
+    k: me.stats.kill ?? 0,
+    d: me.stats.death ?? 0,
+    a: me.stats.assist ?? 0,
+    mates: all
+      .filter((p) => p !== me && p.team_key === me.team_key && p.summoner?.puuid)
+      .map((p) => ({ puuid: p.summoner!.puuid!, champ: p.champion_id, name: p.summoner?.game_name ?? '', tag: p.summoner?.tagline ?? '' })),
+    origin: 'opgg',
+  };
+}
+
+async function loadSquad(puuid: string, pages: number): Promise<OpggSquad | null> {
+  squadLoad.value = { puuid, found: false, page: 0, pages, games: 0 };
+  const account = await opggAccount(puuid);
+  if (!account) return null;
+  const base = `${SUMMONER}/${account.region}/summoners/${encodeURIComponent(account.id)}`;
+  const games: OpggSquadGame[] = [];
+  let endedAt: string | null = null;
+  let end: SquadEnd = 'limit';
+  let read = 0;
+  squadLoad.value = { puuid, found: true, page: 0, pages, games: 0 };
+  for (let page = 0; page < pages; page++) {
+    const r: { data?: RawGame[]; meta?: { last_game_created_at?: string } } | null = await getJson(
+      `${base}/games?limit=20&game_type=total&hl=en_US${endedAt ? `&ended_at=${encodeURIComponent(endedAt)}` : ''}`,
+    );
+    if (!r) {
+      end = 'cut';
+      break;
+    }
+    read = page + 1;
+    const list = r.data ?? [];
+    for (const g of list) {
+      const one = readSquadGame(g, puuid, account.id);
+      if (one && !games.some((x) => x.id === one.id)) games.push(one);
+    }
+    squadLoad.value = { puuid, found: true, page: read, pages, games: games.length };
+    endedAt = r.meta?.last_game_created_at ?? null;
+    if (list.length < 20 || !endedAt) {
+      end = 'all';
+      break;
+    }
+  }
+  const updated = account.summary.updated_at ? Date.parse(account.summary.updated_at) : null;
+  return games.length ? { updated, games: games.sort((a, b) => b.at - a.at), end, pages: read } : null;
+}
+
+export function opggSquad(puuid: string, pages = OPGG_SQUAD_PAGES): Promise<OpggSquad | null> {
+  const hit = squadCache.get(puuid);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.promise;
+  const promise = loadSquad(puuid, pages).catch(() => null);
+  squadCache.set(puuid, { at: Date.now(), promise });
+  return promise;
+}
 
 const share = (mine: number | undefined, total: number) => (typeof mine === 'number' && total > 0 ? mine / total : null);
 
@@ -376,7 +500,6 @@ async function loadSolo(puuid: string): Promise<OpggSolo | null> {
     league: l
       ? { tier: l.tier_info?.tier ?? null, division: l.tier_info?.division ?? null, lp: l.tier_info?.lp ?? null, wins, losses, games: wins + losses, rate: wins + losses ? Math.round((wins / (wins + losses)) * 100) : null, hot: !!l.is_hot_streak }
       : null,
-    past: (s.previous_seasons ?? []).map((p) => ({ label: names.get(p.season_id) ?? `#${p.season_id}`, tier: p.tier_info?.tier ?? null, division: p.tier_info?.division ?? null, lp: p.tier_info?.lp ?? null })).filter((p) => p.tier),
     champs: (season?.data?.champion_stats ?? [])
       .filter((c) => c.play > 0)
       .map((c) => {

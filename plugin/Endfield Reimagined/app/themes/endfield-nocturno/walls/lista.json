@@ -1,106 +1,132 @@
 [
  {
   "file": "endfield-01.jpg",
-  "artist": "min"
+  "artist": "min",
+  "luma": 0.27
  },
  {
   "file": "endfield-02.jpg",
-  "artist": "敖敖敖是头海草"
+  "artist": "敖敖敖是头海草",
+  "luma": 0.37
  },
  {
   "file": "endfield-03.jpg",
-  "artist": "dolosse"
+  "artist": "dolosse",
+  "luma": 0.55
  },
  {
   "file": "endfield-04.jpg",
-  "artist": "水稻"
+  "artist": "水稻",
+  "luma": 0.59
  },
  {
   "file": "endfield-05.jpg",
-  "artist": "KuroBlood"
+  "artist": "KuroBlood",
+  "luma": 0.52
  },
  {
   "file": "endfield-06.jpg",
-  "artist": "Eteru"
+  "artist": "Eteru",
+  "luma": 0.61
  },
  {
   "file": "endfield-07.jpg",
-  "artist": "tmt"
+  "artist": "tmt",
+  "luma": 0.66
  },
  {
   "file": "endfield-08.jpg",
-  "artist": "SENA 8ito"
+  "artist": "SENA 8ito",
+  "luma": 0.76
  },
  {
   "file": "endfield-09.jpg",
-  "artist": "哑言云二十四"
+  "artist": "哑言云二十四",
+  "luma": 0.65
  },
  {
   "file": "endfield-10.jpg",
-  "artist": "虬墨一型"
+  "artist": "虬墨一型",
+  "luma": 0.25
  },
  {
   "file": "endfield-11.jpg",
-  "artist": "wisda夫作"
+  "artist": "wisda夫作",
+  "luma": 0.63
  },
  {
   "file": "endfield-12.jpg",
-  "artist": "乔瑟夫乔尊尊"
+  "artist": "乔瑟夫乔尊尊",
+  "luma": 0.68
  },
  {
   "file": "endfield-13.jpg",
-  "artist": "HxxG / ホン"
+  "artist": "HxxG / ホン",
+  "luma": 0.55
  },
  {
   "file": "endfield-14.jpg",
-  "artist": "鲸谜"
+  "artist": "鲸谜",
+  "luma": 0.59
  },
  {
   "file": "endfield-15.jpg",
-  "artist": "KKia"
+  "artist": "KKia",
+  "luma": 0.54
  },
  {
   "file": "endfield-16.jpg",
-  "artist": "Rin9"
+  "artist": "Rin9",
+  "luma": 0.3
  },
  {
   "file": "endfield-17.jpg",
-  "artist": "一千"
+  "artist": "一千",
+  "luma": 0.41
  },
  {
   "file": "endfield-18.jpg",
-  "artist": "大地寂寂"
+  "artist": "大地寂寂",
+  "luma": 0.61
  },
  {
   "file": "endfield-19.jpg",
-  "artist": "IRple2"
+  "artist": "IRple2",
+  "luma": 0.57
  },
  {
   "file": "endfield-20.jpg",
-  "artist": "komiki"
+  "artist": "komiki",
+  "luma": 0.69
  },
  {
   "file": "endfield-21.jpg",
-  "artist": "kera"
+  "artist": "kera",
+  "luma": 0.8
  },
  {
   "file": "endfield-22.jpg",
-  "artist": "南野 あき"
+  "artist": "南野 あき",
+  "luma": 0.8
  },
  {
   "file": "endfield-23.jpg",
-  "artist": "二值笔战士"
+  "artist": "二值笔战士",
+  "luma": 0.65
  },
  {
   "file": "endfield-24.jpg",
-  "artist": "およ"
+  "artist": "およ",
+  "luma": 0.61
  },
  {
   "file": "endfield-25.jpg",
-  "artist": "MoooFoo"
+  "artist": "MoooFoo",
+  "luma": 0.74
  },
  {
   "file": "endfield-26.jpg",
-  "artist": "廻轉"
+  "artist": "廻轉",
+  "luma": 0.7
  }
 ]

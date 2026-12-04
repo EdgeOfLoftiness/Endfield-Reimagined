@@ -51,7 +51,7 @@ export function ContextChat({ lcu, roomId, join, hidden = false }: { lcu: Lcu; r
         {!open && unread > 0 ? <span class="rlc-ctx-count">{unread}</span> : null}
         <span class="rlc-ctx-caret" aria-hidden="true" />
       </button>
-      {open || closing ? <ChatBody lcu={lcu} conversationId={conversation.id} /> : null}
+      {open || closing ? <ChatBody lcu={lcu} conversationId={conversation.id} compact /> : null}
     </section>
   );
 }

@@ -3,6 +3,7 @@ import { t } from '../../i18n';
 import type { Champion } from '../../data/gamedata';
 import type { ArenaRound } from './logic';
 import { Badge, BRAVERY_ICON, subteamLabel } from './Teams';
+import { localRect } from '../../ui/geometry';
 
 export function ArenaOrder({ rounds, mine }: { rounds: ArenaRound[]; mine: number }) {
   if (!rounds.length) return null;
@@ -67,8 +68,9 @@ export function CrowdIntro({ ids, champions }: Omit<CrowdProps, 'taken'>) {
     if (!home) return;
     const screen = box.current?.closest('.rlc-champselect');
     for (const el of box.current?.querySelectorAll<HTMLElement>('.rlc-cs-fvb > i') ?? []) {
-      const to = screen?.querySelector(`.rlc-cs-favs [data-fav="${el.dataset.fav}"]`)?.getBoundingClientRect();
-      const from = el.getBoundingClientRect();
+      const target = screen?.querySelector(`.rlc-cs-favs [data-fav="${el.dataset.fav}"]`);
+      const to = target ? localRect(target) : null;
+      const from = localRect(el);
       if (to?.width && from.width) el.style.transform = `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width})`;
     }
   }, [home]);

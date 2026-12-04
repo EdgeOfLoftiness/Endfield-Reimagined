@@ -1,12 +1,12 @@
 import { t as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n } from "./i18n.js";
-import { c as A, d as T, m as init_hooks, n as u, p as d, t as init_jsxRuntime, x, y as init_preact } from "./vendor.js";
-import { B as init_report, H as init_prefs, U as prefs, V as lastError, W as setPrefs, _ as writePotato, b as readyCheckPreview, g as readPotato, h as liteAuto, m as isLite, p as init_perf, v as READY_STYLES, y as init_ReadyCheck, z as errorReport } from "./shell.js";
+import { S as init_preact, f as T, h as init_hooks, l as A, m as d, n as u, t as init_jsxRuntime, u as F, w as x } from "./vendor.js";
 import { l as init_request, u as request } from "./lcu.js";
-import { i as init_data, n as getJson } from "./screens-profile.js";
+import { i as getJson, o as init_data } from "./screens-profile.js";
+import { C as readPotato, D as readyCheckPreview, E as init_ReadyCheck, G as errorReport, K as init_report, Q as muteMusic, S as liteAuto, T as READY_STYLES, X as init_sound, Z as musicMuted, b as init_perf, et as saveClientAudio, it as setPrefs, nt as init_prefs, q as lastError, r as windowSizes, rt as prefs, t as init_riotWindow, w as writePotato, x as isLite } from "./shell.js";
 import { A as roseStatus, M as startRose, N as useRose, a as installed, c as loadCatalog, d as saveInstalled, g as init_SpotifyWidget, i as init_market, m as SpotifySettings, n as changed, o as key, r as folderPlugins, s as latestSha, t as EntryNotFound, u as resolveInstall, w as init_rose } from "./plugins.js";
 import { _ as putMedia, c as MAX_MEDIA_BYTES, d as background, f as deleteMedia, l as MEDIA, m as init_background, o as BG_SCREENS, v as setBackground } from "./theme.js";
-import { a as init_controls, i as Switch, n as Row, o as pct$1, r as Seg, t as Range } from "./screens-settings.js";
+import { a as Seg, c as fold$1, i as SearchContext, l as init_controls, n as Range, o as Switch, r as Row, s as VolumeRow, t as Card, u as pct$1 } from "./screens-settings.js";
 import { n as init_extensions, t as extensions } from "./extensions.js";
 import { n as dodgeAvailable, r as init_dodge } from "./dodge.js";
 
@@ -226,8 +226,8 @@ function Marketplace() {
 	});
 }
 function Browse({ list, query, busy, isInstalled, onInstall, onRemove }) {
-	const q = fold$1(query.trim());
-	const shown = q ? list.filter((l) => fold$1(`${l.name} ${l.author} ${l.description}`).includes(q)) : list;
+	const q = fold(query.trim());
+	const shown = q ? list.filter((l) => fold(`${l.name} ${l.author} ${l.description}`).includes(q)) : list;
 	if (!list.length) return u("p", {
 		class: "rlc-mk-empty",
 		children: t("mkCatalogEmpty")
@@ -290,7 +290,7 @@ function Folder() {
 		]
 	});
 }
-var fold$1, openCode;
+var fold, openCode;
 function init_Marketplace() {
 	return (init_Marketplace = __esmMin((() => {
 		init_hooks();
@@ -300,7 +300,7 @@ function init_Marketplace() {
 		init_controls();
 		init_market();
 		init_jsxRuntime();
-		fold$1 = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+		fold = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 		openCode = (url) => void request("POST", "/riotclient/open-url-in-browser", url).catch(() => {});
 	})))();
 }
@@ -550,60 +550,32 @@ function humanize(key) {
 	const s = key.replace(/^evt/, "").replace(/_?Enabled$/, "").replace(/^(Enable|Show|Is|Use)(?=[A-Z])/, "").replace(/_/g, " ").replace(/([a-z\d])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").replace(/\s+/g, " ").trim().toLowerCase();
 	return s.charAt(0).toUpperCase() + s.slice(1);
 }
-function areaOf(cat, key) {
-	if (cat === "Volume") return "sound";
-	if (cat === "FloatingText" || cat === "LossOfControl") return "notif";
-	if (cat === "Voice" || CHAT_HUD.has(key)) return "chat";
-	return "game";
+function placeOf(cat, key) {
+	const group = GROUPS$1.find(([, , keys]) => keys.includes(key));
+	return group ? [group[0], group[1]] : BY_CATEGORY[cat] ?? ["controls", "stGg_other"];
 }
 function formatBind(raw) {
 	if (typeof raw !== "string") return t("stUnbound");
 	const alts = raw.split(",").map((alt) => [...alt.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]).filter((k) => k !== "<Unbound>")).filter((keys) => keys.length).map((keys) => keys.map((k) => k.length === 1 ? k.toUpperCase() : k.replace(/^Button (\d)$/, "Mouse $1")).join(" + "));
 	return alts.length ? alts.join(" / ") : t("stUnbound");
 }
-function fieldsOf(data, area) {
+function sectionsOf(data, area) {
 	if (!data.schema) return [];
-	return Object.entries(data.schema).map(([cat, fields]) => [cat, Object.entries(fields ?? {}).filter(([key]) => areaOf(cat, key) === area).map(([key, def]) => [key, def?.default])]).filter(([, list]) => list.length);
-}
-function searchNames(data) {
-	const out = [];
-	for (const area of [
-		"sound",
-		"notif",
-		"chat",
-		"game"
-	]) for (const [, list] of fieldsOf(data, area)) for (const [key] of list) out.push([area, fieldLabel(key)]);
-	for (const area of ["notif", "chat"]) for (const r of CHAT_ROWS[area]) out.push([area, t(r.name)]);
-	for (const evt of BINDS) out.push(["keys", bindLabel(evt)]);
-	return out;
-}
-function gamePeeks(data, area) {
-	if (area === "keys") {
-		const q = Object.values(data.input?.Quickbinds ?? {});
-		return data.input ? [`${t("stQuickcast")} ${q.filter((v) => v === true).length}/${q.length}`] : [t("stPeekLoading")];
+	const out = new Map();
+	for (const [g, section] of GROUPS$1) if (g === area && !out.has(section)) out.set(section, []);
+	for (const [cat, fields] of Object.entries(data.schema)) for (const [key, def] of Object.entries(fields ?? {})) {
+		const [a, section] = placeOf(cat, key);
+		if (a === area) out.get(section)?.push([
+			cat,
+			key,
+			def?.default
+		]);
 	}
-	if (!data.schema) return [t("stPeekLoading")];
-	const peeks = [];
-	if (area === "game") {
-		const mode = data.values.General?.WindowMode ?? data.schema.General?.WindowMode?.default;
-		const label = ENUMS.WindowMode[Number(mode)];
-		if (label) peeks.push(t(label));
-	}
-	let on = 0;
-	let total = 0;
-	for (const [cat, list] of fieldsOf(data, area)) for (const [key, def] of list) if (typeof def === "boolean") {
-		total++;
-		if ((data.values[cat]?.[key] ?? def) === true) on++;
-	}
-	if (area === "notif" || area === "chat") {
-		for (const r of CHAT_ROWS[area]) if (data.chat && typeof data.chat[r.key] === "boolean") {
-			total++;
-			if (data.chat[r.key] === true !== !!r.invert) on++;
-		}
-	}
-	if (total) peeks.push(`${on}/${total} ${t("stPeekOn")}`);
-	else if (area === "sound") peeks.push(sectionLabel("Volume"));
-	return peeks;
+	const rank = (key) => {
+		const group = GROUPS$1.find(([, , keys]) => keys.includes(key));
+		return group ? group[2].indexOf(key) : 999;
+	};
+	return [...out.entries()].filter(([, list]) => list.length).map(([section, list]) => [section, list.map((f, i) => [f, i]).sort((x, y) => rank(x[0][1]) - rank(y[0][1]) || x[1] - y[1]).map(([f]) => f)]);
 }
 function revert(el, previous) {
 	if (el.type === "checkbox") el.checked = previous === true;
@@ -634,13 +606,29 @@ function GameFields({ data, setData, area }) {
 			if (el) revert(el, previous);
 		}
 	};
-	return u(x, { children: fieldsOf(data, area).map(([cat, list]) => u("section", {
-		class: "rlc-st-card",
-		children: [u("h3", { children: sectionLabel(cat) }), list.map(([key, def]) => {
+	return u(x, { children: sectionsOf(data, area).map(([section, list]) => u(Card, {
+		title: t(section),
+		"data-card": section,
+		children: list.map(([cat, key, def]) => {
 			const name = fieldLabel(key);
 			const info = settingInfo(key);
 			const current = values[cat]?.[key] ?? def;
 			const dataKey = `${cat}.${key}`;
+			const muteKey = key.endsWith("Volume") ? `${key.slice(0, -6)}Mute` : null;
+			if (key.endsWith("Mute") && typeof schema[cat]?.[`${key.slice(0, -4)}Volume`]?.default === "number") return null;
+			if (muteKey && typeof def === "number" && typeof schema[cat]?.[muteKey]?.default === "boolean") {
+				const muted = (values[cat]?.[muteKey] ?? schema[cat][muteKey].default) === true;
+				return u(VolumeRow, {
+					name,
+					desc: info?.desc,
+					dataKey,
+					muted,
+					value: Number(current),
+					max: def > 1 || Number(current) > 1 ? 100 : 1,
+					onMute: (m) => void save(cat, muteKey, m),
+					onChange: (v, el) => void save(cat, key, v, el)
+				}, key);
+			}
 			if (typeof def === "boolean") return u(Row, {
 				name,
 				desc: info?.desc,
@@ -701,13 +689,16 @@ function GameFields({ data, setData, area }) {
 					}
 				})
 			}, key);
-		})]
-	}, cat)) });
+		})
+	}, section)) });
 }
-function ChatRows({ data, setData, area }) {
+function ChatRows({ data, setData, area, title, children }) {
 	const chat = data.chat;
 	const rows = CHAT_ROWS[area].filter((r) => chat && typeof chat[r.key] === "boolean");
-	if (!chat || !rows.length) return null;
+	if (!chat || !rows.length) return children ? u(Card, {
+		title,
+		children
+	}) : null;
 	const save = async (key, value, el, invert) => {
 		const previous = chat[key];
 		try {
@@ -726,9 +717,9 @@ function ChatRows({ data, setData, area }) {
 			el.checked = previous === true !== invert;
 		}
 	};
-	return u("section", {
-		class: "rlc-st-card",
-		children: [u("h3", { children: t("stInClient") }), rows.map((r) => u(Row, {
+	return u(Card, {
+		title,
+		children: [rows.map((r) => u(Row, {
 			name: t(r.name),
 			desc: r.desc ? t(r.desc) : void 0,
 			children: u("input", {
@@ -740,7 +731,7 @@ function ChatRows({ data, setData, area }) {
 				checked: chat[r.key] === true !== !!r.invert,
 				onChange: (e) => void save(r.key, e.currentTarget.checked !== !!r.invert, e.currentTarget, !!r.invert)
 			})
-		}, r.key))]
+		}, r.key)), children]
 	});
 }
 function KeysArea({ data, setData }) {
@@ -769,50 +760,42 @@ function KeysArea({ data, setData }) {
 		}
 	};
 	const bind = (evt) => input.GameEvents?.[evt] ?? input.HUDEvents?.[evt];
-	return u(x, { children: [quick.length ? u("section", {
-		class: "rlc-st-card",
-		children: [
-			u("h3", { children: t("stQuickcast") }),
-			u("p", {
-				class: "rlc-muted",
-				children: t("stQuickcastDesc")
-			}),
-			quick.map(([key, on]) => {
-				const evt = key.replace(/smart$/, "");
-				const name = bindLabel(evt);
-				return u(Row, {
-					name,
-					children: [u("span", {
-						class: "rlc-st-key",
-						children: formatBind(bind(evt))
-					}), u(Switch, {
-						label: `${t("stQuickcast")}: ${name}`,
-						dataKey: `Quickbinds.${key}`,
-						checked: on === true,
-						onChange: (v, el) => void save(key, v, el)
-					})]
-				}, key);
-			})
-		]
-	}) : null, u("section", {
-		class: "rlc-st-card",
-		children: [
-			u("h3", { children: t("stBinds") }),
-			u("p", {
-				class: "rlc-muted",
-				children: t("stBindsNote")
-			}),
-			BINDS.filter((evt) => bind(evt) !== void 0).map((evt) => u(Row, {
-				name: bindLabel(evt),
-				children: u("span", {
+	return u(x, { children: [quick.length ? u(Card, {
+		title: t("stQuickcast"),
+		children: [u("p", {
+			class: "rlc-muted",
+			children: t("stQuickcastDesc")
+		}), quick.map(([key, on]) => {
+			const evt = key.replace(/smart$/, "");
+			const name = bindLabel(evt);
+			return u(Row, {
+				name,
+				children: [u("span", {
 					class: "rlc-st-key",
 					children: formatBind(bind(evt))
-				})
-			}, evt))
-		]
+				}), u(Switch, {
+					label: `${t("stQuickcast")}: ${name}`,
+					dataKey: `Quickbinds.${key}`,
+					checked: on === true,
+					onChange: (v, el) => void save(key, v, el)
+				})]
+			}, key);
+		})]
+	}) : null, u(Card, {
+		title: t("stBinds"),
+		children: [u("p", {
+			class: "rlc-muted",
+			children: t("stBindsNote")
+		}), BINDS.filter((evt) => bind(evt) !== void 0).map((evt) => u(Row, {
+			name: bindLabel(evt),
+			children: u("span", {
+				class: "rlc-st-key",
+				children: formatBind(bind(evt))
+			})
+		}, evt))]
 	})] });
 }
-var isRecord, named, settingInfo, fieldLabel, sectionLabel, CHAT_HUD, ENUMS, CHAT_ROWS, BINDS, bindLabel;
+var isRecord, named, settingInfo, fieldLabel, GROUPS$1, BY_CATEGORY, ENUMS, CHAT_ROWS, BINDS, bindLabel;
 function init_game() {
 	return (init_game = __esmMin((() => {
 		init_hooks();
@@ -826,18 +809,203 @@ function init_game() {
 		named = (prefix, key) => t(`${prefix}${key}`) || humanize(key);
 		settingInfo = gameSettingInfo;
 		fieldLabel = (key) => settingInfo(key)?.name || named("stGk_", key);
-		sectionLabel = (cat) => named("stGs_", cat);
-		CHAT_HUD = new Set([
-			"ShowAlliedChat",
-			"ShowAllChannelChat",
-			"ShowTimestamps",
-			"ChatScale",
-			"ChatChannelVisibility",
-			"HideEnemySummonerEmotes",
-			"HideReciprocityFist",
-			"EmotePopupUIDisplayMode",
-			"EmoteSize"
-		]);
+		GROUPS$1 = [
+			[
+				"gaudio",
+				"stGg_audio",
+				["EnableAudio", "ThemeMusic"]
+			],
+			[
+				"gaudio",
+				"stGg_volume",
+				[
+					"MasterVolume",
+					"MasterMute",
+					"MusicVolume",
+					"MusicMute",
+					"SfxVolume",
+					"SfxMute",
+					"AnnouncerVolume",
+					"AnnouncerMute",
+					"VoiceVolume",
+					"VoiceMute",
+					"PlayerVoiceVolume",
+					"PlayerVoiceMute",
+					"PingsVolume",
+					"PingsMute",
+					"NotificationsVolume",
+					"NotificationsMute",
+					"AmbienceVolume",
+					"AmbienceMute"
+				]
+			],
+			[
+				"controls",
+				"stGg_mouse",
+				[
+					"GameMouseSpeed",
+					"CursorScale",
+					"CursorOverride",
+					"ShowCursorLocator",
+					"OSXMouseAcceleration",
+					"BindSysKeys"
+				]
+			],
+			[
+				"controls",
+				"stGg_camera",
+				[
+					"CameraLockMode",
+					"MapScrollSpeed",
+					"KeyboardScrollSpeed",
+					"MiddleClickDragScrollEnabled",
+					"ScrollSmoothingEnabled",
+					"SnapCameraOnRespawn"
+				]
+			],
+			[
+				"controls",
+				"stGg_attack",
+				[
+					"Movement Mode",
+					"AutoAcquireTarget",
+					"EnableTargetedAttackMove",
+					"TargetChampionsOnlyAsToggle",
+					"PredictMovement"
+				]
+			],
+			[
+				"controls",
+				"stGg_cast",
+				[
+					"SmartCastOnKeyRelease",
+					"SmartCastWithIndicator_CastWhenNewSpellSelected",
+					"ClampCastTargetLocationWithinMaxRange",
+					"DisableHudSpellClick"
+				]
+			],
+			[
+				"hud",
+				"stGg_layout",
+				[
+					"GlobalScale",
+					"ShowTeamFramesOnLeft",
+					"MirroredScoreboard",
+					"AutoDisplayTarget",
+					"ObjectiveVoteScale",
+					"EternalsMilestoneDisplayMode"
+				]
+			],
+			[
+				"hud",
+				"stGg_minimap",
+				[
+					"MinimapScale",
+					"FlipMiniMap",
+					"MinimapMoveSelf",
+					"MinimapEnableAllTimers",
+					"ShowNeutralCamps",
+					"ShowOffScreenPointsOfInterest",
+					"RecommendJunglePaths"
+				]
+			],
+			[
+				"hud",
+				"stGg_names",
+				[
+					"DrawHealthBars",
+					"ShowSummonerNames",
+					"ShowSummonerNamesInScoreboard",
+					"HidePlayerNames",
+					"RelativeTeamColors"
+				]
+			],
+			[
+				"hud",
+				"stGg_spells",
+				[
+					"NumericCooldownFormat",
+					"ShowSpellCosts",
+					"ShowSpellRecommendations",
+					"ShowAttackRadius",
+					"ShowTurretRangeIndicators",
+					"EnableLineMissileVis"
+				]
+			],
+			[
+				"hud",
+				"stGg_combat",
+				[]
+			],
+			[
+				"hud",
+				"stGg_alerts",
+				[
+					"FlashScreenWhenDamaged",
+					"FlashScreenWhenStunned",
+					"LossOfControlEnabled",
+					"ShowSlows"
+				]
+			],
+			[
+				"gchat",
+				"stGg_chat",
+				[
+					"ChatChannelVisibility",
+					"ChatScale",
+					"ShowAlliedChat",
+					"ShowAllChannelChat",
+					"ShowTimestamps"
+				]
+			],
+			[
+				"gchat",
+				"stGg_emotes",
+				[
+					"EmotePopupUIDisplayMode",
+					"EmoteSize",
+					"HideEnemySummonerEmotes",
+					"HideReciprocityFist"
+				]
+			],
+			[
+				"gchat",
+				"stGg_voice",
+				["ShowVoiceChatHalos", "ShowVoicePanelWithScoreboard"]
+			],
+			[
+				"graphics",
+				"stGg_window",
+				["WindowMode", "WaitForVerticalSync"]
+			],
+			[
+				"graphics",
+				"stGg_effects",
+				[
+					"HideEyeCandy",
+					"ShowGodray",
+					"EnableHUDAnimations"
+				]
+			],
+			[
+				"hud",
+				"stGg_other",
+				[]
+			],
+			[
+				"controls",
+				"stGg_other",
+				[]
+			]
+		];
+		BY_CATEGORY = {
+			Volume: ["gaudio", "stGg_volume"],
+			FloatingText: ["hud", "stGg_combat"],
+			LossOfControl: ["hud", "stGg_alerts"],
+			Voice: ["gchat", "stGg_voice"],
+			Performance: ["graphics", "stGg_effects"],
+			HUD: ["hud", "stGg_other"]
+		};
 		ENUMS = { WindowMode: [
 			"stWin0",
 			"stWin1",
@@ -908,189 +1076,959 @@ function init_game() {
 	})))();
 }
 
-function peeks(area, themes, data) {
-	const p = prefs.value;
-	const b = background.value;
+function useClientDoc(path, schemaVersion) {
+	const [doc, setDoc] = d(void 0);
+	A(() => {
+		let live = true;
+		getJson(path).then((d) => live && setDoc(d?.data ?? {}));
+		return () => void (live = false);
+	}, [path]);
+	const save = (patch) => {
+		setDoc((d) => ({
+			...d ?? {},
+			...patch
+		}));
+		request("PATCH", path, {
+			schemaVersion,
+			data: patch
+		}).catch(() => {});
+	};
+	return [doc, save];
+}
+function WindowSizeRow() {
+	const [video, saveVideo] = useClientDoc(localPath("video"), 1);
+	const [sizes, setSizes] = d([]);
+	const [fallback, setFallback] = d(null);
+	A(() => {
+		let live = true;
+		windowSizes().then((s) => live && setSizes(s));
+		getJson("/riotclient/zoom-scale").then((z) => live && typeof z === "number" && setFallback(z));
+		return () => void (live = false);
+	}, []);
+	if (!sizes.length) return null;
+	const current = num(video, "ZoomScale", fallback ?? 1);
+	return u(Row, {
+		name: t("stWindowSize"),
+		desc: t("stWindowSizeDesc"),
+		children: u(Seg, {
+			label: t("stWindowSize"),
+			dataKey: "video.ZoomScale",
+			value: current,
+			options: sizes.map((s) => [s.scale, `${s.width} × ${s.height}`]),
+			onPick: (ZoomScale) => saveVideo({ ZoomScale })
+		})
+	});
+}
+function UiScaleRow() {
+	return u(Row, {
+		name: t("stUiScale"),
+		desc: t("stUiScaleDesc"),
+		children: u(Seg, {
+			label: t("stUiScale"),
+			dataKey: "uiScale",
+			value: prefs.value.uiScale,
+			options: UI_SCALES.map(([v, k]) => [v, t(k)]),
+			onPick: (uiScale) => setPrefs({ uiScale })
+		})
+	});
+}
+function ClientGeneralRows() {
+	const [ux, saveUx] = useClientDoc(localPath("lol-user-experience"), 3);
+	const [general, saveGeneral] = useClientDoc(accountPath("lol-general"), 1);
+	return u(x, { children: [
+		u(WindowSizeRow, {}),
+		u(UiScaleRow, {}),
+		u(Row, {
+			name: t("stCloseInGame"),
+			desc: t("stCloseInGameDesc"),
+			children: u(Switch, {
+				label: t("stCloseInGame"),
+				dataKey: "ux.closeLeagueClientDuringGame",
+				checked: flag(ux, "closeLeagueClientDuringGame", false),
+				onChange: (v) => saveUx({ closeLeagueClientDuringGame: v })
+			})
+		}),
+		u(Row, {
+			name: t("stAbilityPreviews"),
+			desc: t("stAbilityPreviewsDesc"),
+			children: u(Switch, {
+				label: t("stAbilityPreviews"),
+				dataKey: "ux.abilityPreviewsDisabled",
+				checked: !flag(ux, "abilityPreviewsDisabled", false),
+				onChange: (v) => saveUx({ abilityPreviewsDisabled: !v })
+			})
+		}),
+		u(Row, {
+			name: t("stCrashReports"),
+			desc: t("stCrashReportsDesc"),
+			children: u(Switch, {
+				label: t("stCrashReports"),
+				dataKey: "general.uploadCrashReports",
+				checked: flag(general, "uploadCrashReports", true),
+				onChange: (v) => saveGeneral({ uploadCrashReports: v })
+			})
+		})
+	] });
+}
+function NotificationRows() {
+	const [notif, save] = useClientDoc(accountPath("lol-notifications"), 1);
+	return u(x, { children: [
+		u(Row, {
+			name: t("stBlockInvites"),
+			desc: t("stBlockInvitesDesc"),
+			children: u(Switch, {
+				label: t("stBlockInvites"),
+				dataKey: "notif.blockNonFriendGameInvites",
+				checked: flag(notif, "blockNonFriendGameInvites", false),
+				onChange: (v) => save({ blockNonFriendGameInvites: v })
+			})
+		}),
+		u(Row, {
+			name: t("stCollectionNotifs"),
+			desc: t("stCollectionNotifsDesc"),
+			children: u(Switch, {
+				label: t("stCollectionNotifs"),
+				dataKey: "notif.disableCollectionsNotifications",
+				checked: !flag(notif, "disableCollectionsNotifications", false),
+				onChange: (v) => save({ disableCollectionsNotifications: !v })
+			})
+		}),
+		u(Row, {
+			name: t("stEsportsNotifs"),
+			desc: t("stEsportsNotifsDesc"),
+			children: u(Switch, {
+				label: t("stEsportsNotifs"),
+				dataKey: "notif.disableEsportsNotifications",
+				checked: !flag(notif, "disableEsportsNotifications", false),
+				onChange: (v) => save({ disableEsportsNotifications: !v })
+			})
+		})
+	] });
+}
+function MoreUnreadsRow() {
+	const [chat, save] = useClientDoc(accountPath("lol-chat"), 1);
+	return u(Row, {
+		name: t("stMoreUnreads"),
+		desc: t("stMoreUnreadsDesc"),
+		children: u(Switch, {
+			label: t("stMoreUnreads"),
+			dataKey: "chat.moreUnreadsEnabled",
+			checked: flag(chat, "moreUnreadsEnabled", true),
+			onChange: (v) => save({ moreUnreadsEnabled: v })
+		})
+	});
+}
+function ChampionVoiceRows() {
+	const [audio, save] = useClientDoc(localPath("lol-audio"), 5);
+	return u(Card, {
+		title: t("stCardChampSounds"),
+		children: [
+			u(Row, {
+				name: t("stPickQuote"),
+				desc: t("stPickQuoteDesc"),
+				children: u(Switch, {
+					label: t("stPickQuote"),
+					dataKey: "audio.pickChampVoEnabled",
+					checked: flag(audio, "pickChampVoEnabled", true),
+					onChange: (v) => save({ pickChampVoEnabled: v })
+				})
+			}),
+			u(Row, {
+				name: t("stBanQuote"),
+				desc: t("stBanQuoteDesc"),
+				children: u(Switch, {
+					label: t("stBanQuote"),
+					dataKey: "audio.banChampVoEnabled",
+					checked: flag(audio, "banChampVoEnabled", true),
+					onChange: (v) => save({ banChampVoEnabled: v })
+				})
+			}),
+			u(Row, {
+				name: t("stAmbientSfx"),
+				desc: t("stAmbientSfxDesc"),
+				children: u(Switch, {
+					label: t("stAmbientSfx"),
+					dataKey: "audio.ambientSfxEnabled",
+					checked: flag(audio, "ambientSfxEnabled", true),
+					onChange: (v) => save({ ambientSfxEnabled: v })
+				})
+			})
+		]
+	});
+}
+function anonymityFromGame(g) {
+	const anon = !!g?.anonymityEnabled;
+	const nameOnly = !!g?.nameOnlyAnonymityEnabled;
+	return {
+		everything: !nameOnly && anon,
+		mine: nameOnly || anon
+	};
+}
+function anonymityToGame(current, key, value) {
+	const client = {
+		anonymityEnabled: current.everything,
+		nameOnlyAnonymityEnabled: !(key === "everything" && !value) && current.mine
+	};
+	if (key === "everything") client.anonymityEnabled = value;
+	else client.nameOnlyAnonymityEnabled = value;
+	return {
+		anonymityEnabled: client.nameOnlyAnonymityEnabled || client.anonymityEnabled,
+		nameOnlyAnonymityEnabled: client.nameOnlyAnonymityEnabled && !client.anonymityEnabled
+	};
+}
+function PrivacyArea() {
+	const [view, setView] = d(void 0);
+	const [privacy, setPrivacy] = d(void 0);
+	const [hud, setHud] = d(null);
+	A(() => {
+		let live = true;
+		getJson("/lol-summoner-profiles/v1/get-privacy-view").then((v) => live && setView(v));
+		getJson("/lol-summoner/v1/current-summoner/profile-privacy").then((p) => live && setPrivacy(p));
+		getJson("/lol-game-settings/v1/game-settings").then((g) => live && setHud(g?.HUD?.HidePlayerNames === true));
+		return () => void (live = false);
+	}, []);
+	const state = anonymityFromGame(view);
+	const setAnon = (key, value) => {
+		const next = anonymityToGame(state, key, value);
+		setView(next);
+		request("POST", "/lol-summoner-profiles/v1/pco/privacy", next).catch(() => {});
+	};
+	const setHidden = (value) => {
+		setHud(value);
+		request("PATCH", "/lol-game-settings/v1/game-settings", { HUD: { HidePlayerNames: value } }).then(() => request("POST", "/lol-game-settings/v1/save")).catch(() => {});
+	};
+	const canPrivate = privacy?.enabledState === "ENABLED";
+	const setProfile = (value) => {
+		const setting = value ? "PRIVATE" : "PUBLIC";
+		setPrivacy((p) => ({
+			...p ?? {},
+			setting
+		}));
+		request("PUT", "/lol-summoner/v1/current-summoner/profile-privacy", setting).catch(() => {});
+	};
+	return u(x, { children: [u(Card, {
+		title: t("stCardAnonymous"),
+		children: [
+			u(Row, {
+				name: t("stHideMyName"),
+				desc: t("stHideMyNameDesc"),
+				children: u(Switch, {
+					label: t("stHideMyName"),
+					dataKey: "privacy.mine",
+					checked: state.mine,
+					onChange: (v) => setAnon("mine", v)
+				})
+			}),
+			u(Row, {
+				name: t("stHideOthers"),
+				desc: t("stHideOthersDesc"),
+				children: u(Switch, {
+					label: t("stHideOthers"),
+					dataKey: "privacy.others",
+					checked: !!hud,
+					onChange: setHidden
+				})
+			}),
+			u(Row, {
+				name: t("stHideEverything"),
+				desc: t("stHideEverythingDesc"),
+				children: u(Switch, {
+					label: t("stHideEverything"),
+					dataKey: "privacy.everything",
+					checked: state.everything,
+					onChange: (v) => setAnon("everything", v)
+				})
+			})
+		]
+	}), u(Card, {
+		title: t("stCardProfile"),
+		children: u(Row, {
+			name: t("stPrivateProfile"),
+			desc: t(canPrivate ? "stPrivateProfileDesc" : "stPrivateProfileOff"),
+			children: canPrivate ? u(Switch, {
+				label: t("stPrivateProfile"),
+				dataKey: "privacy.profile",
+				checked: privacy?.setting === "PRIVATE",
+				onChange: setProfile
+			}) : u("span", {
+				class: "rlc-st-value",
+				children: t("stUnavailable")
+			})
+		})
+	})] });
+}
+function KeyCapture({ label, value, dataKey, onSet }) {
+	const [listening, setListening] = d(false);
+	A(() => {
+		if (!listening) return;
+		const onKey = (e) => {
+			e.preventDefault();
+			e.stopPropagation();
+			setListening(false);
+			if (e.code === "Escape") return;
+			const mapped = PTT_KEYS[e.code];
+			if (mapped) onSet(mapped);
+		};
+		window.addEventListener("keydown", onKey, true);
+		return () => window.removeEventListener("keydown", onKey, true);
+	}, [listening]);
+	return u("span", {
+		class: "rlc-st-keycap",
+		children: [u("button", {
+			type: "button",
+			class: "rlc-button",
+			"data-variant": "pill",
+			"data-key": dataKey,
+			"aria-label": label,
+			"aria-pressed": listening,
+			onClick: () => setListening((l) => !l),
+			children: listening ? t("stPressKey") : keyLabel(value)
+		}), value && value !== "[<Unbound>]" ? u("button", {
+			type: "button",
+			class: "rlc-button",
+			"data-variant": "pill",
+			"aria-label": `${t("stClearKey")}: ${label}`,
+			onClick: () => onSet(UNBOUND),
+			children: "×"
+		}) : null]
+	});
+}
+function VoiceArea() {
+	const [account, saveAccount] = useClientDoc(accountPath("lol-premade-voice"), 1);
+	const [local, saveLocal] = useClientDoc(localPath("lol-premade-voice"), 1);
+	const [devices, setDevices] = d(null);
+	A(() => {
+		let live = true;
+		getJson("/lol-premade-voice/v1/capturedevices").then((d) => live && setDevices(Array.isArray(d) ? d : null));
+		return () => void (live = false);
+	}, []);
+	const mode = text(account, "inputMode", "voiceActivity");
+	const ptt = mode === "pushToTalk";
+	const device = text(local, "currentCaptureDeviceHandle", "Default System Device");
+	return u(x, { children: [u(Card, {
+		title: t("stCardVoiceJoin"),
+		children: [
+			u(Row, {
+				name: t("stVoiceAutoJoin"),
+				desc: t("stVoiceAutoJoinDesc"),
+				children: u(Switch, {
+					label: t("stVoiceAutoJoin"),
+					dataKey: "voice.autoJoin",
+					checked: flag(account, "autoJoin", true),
+					onChange: (v) => saveAccount({ autoJoin: v })
+				})
+			}),
+			u(Row, {
+				name: t("stVoiceAutoJoinTeam"),
+				desc: t("stVoiceAutoJoinTeamDesc"),
+				children: u(Switch, {
+					label: t("stVoiceAutoJoinTeam"),
+					dataKey: "voice.autoJoinTeamVoice",
+					checked: flag(account, "autoJoinTeamVoice", true),
+					onChange: (v) => saveAccount({ autoJoinTeamVoice: v })
+				})
+			}),
+			u(Row, {
+				name: t("stVoiceMuteOnJoin"),
+				desc: t("stVoiceMuteOnJoinDesc"),
+				children: u(Switch, {
+					label: t("stVoiceMuteOnJoin"),
+					dataKey: "voice.muteOnConnect",
+					checked: flag(account, "muteOnConnect", true),
+					onChange: (v) => saveAccount({ muteOnConnect: v })
+				})
+			})
+		]
+	}), u(Card, {
+		title: t("stCardVoiceMic"),
+		children: [
+			u(Row, {
+				name: t("stVoiceMode"),
+				desc: t("stVoiceModeDesc"),
+				children: u(Seg, {
+					label: t("stVoiceMode"),
+					dataKey: "voice.inputMode",
+					value: mode,
+					options: [["voiceActivity", t("stVoiceActivity")], ["pushToTalk", t("stPushToTalk")]],
+					onPick: (inputMode) => saveAccount({ inputMode })
+				})
+			}),
+			ptt ? u(Row, {
+				name: t("stPttKey"),
+				desc: t("stPttKeyDesc"),
+				children: u(KeyCapture, {
+					label: t("stPttKey"),
+					dataKey: "voice.pushToTalkKey",
+					value: text(account, "pushToTalkKey", UNBOUND),
+					onSet: (pushToTalkKey) => saveAccount({ pushToTalkKey })
+				})
+			}) : null,
+			u(Row, {
+				name: t("stPttTeamKey"),
+				desc: t("stPttTeamKeyDesc"),
+				children: u(KeyCapture, {
+					label: t("stPttTeamKey"),
+					dataKey: "voice.pushToTalkTeamKey",
+					value: text(account, "pushToTalkTeamKey", UNBOUND),
+					onSet: (pushToTalkTeamKey) => saveAccount({ pushToTalkTeamKey })
+				})
+			}),
+			devices?.length ? u(Row, {
+				name: t("stVoiceDevice"),
+				desc: t("stVoiceDeviceDesc"),
+				children: u("select", {
+					class: "rlc-input",
+					"aria-label": t("stVoiceDevice"),
+					"data-key": "voice.currentCaptureDeviceHandle",
+					value: device,
+					onChange: (e) => saveLocal({ currentCaptureDeviceHandle: e.currentTarget.value }),
+					children: devices.map((d) => u("option", {
+						value: d.handle,
+						children: d.name || d.handle
+					}, d.handle))
+				})
+			}) : null,
+			u(Row, {
+				name: t("stVoiceInput"),
+				desc: t("stVoiceInputDesc"),
+				children: u(Range, {
+					label: t("stVoiceInput"),
+					dataKey: "voice.inputVolume",
+					value: num(local, "inputVolume", 50),
+					min: 0,
+					max: 100,
+					step: 1,
+					text: `${num(local, "inputVolume", 50)}%`,
+					onChange: (inputVolume) => saveLocal({ inputVolume })
+				})
+			}),
+			ptt ? null : u(x, { children: [u(Row, {
+				name: t("stVoiceAutoSensitivity"),
+				desc: t("stVoiceAutoSensitivityDesc"),
+				children: u(Switch, {
+					label: t("stVoiceAutoSensitivity"),
+					dataKey: "voice.vadAuto",
+					checked: flag(local, "vadAuto", false),
+					onChange: (v) => saveLocal({ vadAuto: v })
+				})
+			}), flag(local, "vadAuto", false) ? null : u(Row, {
+				name: t("stVoiceSensitivity"),
+				desc: t("stVoiceSensitivityDesc"),
+				children: u(Range, {
+					label: t("stVoiceSensitivity"),
+					dataKey: "voice.vadSensitivity",
+					value: num(local, "vadSensitivity", 65),
+					min: 0,
+					max: 100,
+					step: 1,
+					text: String(num(local, "vadSensitivity", 65)),
+					onChange: (vadSensitivity) => saveLocal({ vadSensitivity })
+				})
+			})] }),
+			u(Row, {
+				name: t("stNoiseSuppression"),
+				desc: t("stNoiseSuppressionDesc"),
+				children: u(Switch, {
+					label: t("stNoiseSuppression"),
+					dataKey: "voice.noiseSuppressionEnabled",
+					checked: flag(local, "noiseSuppressionEnabled", true),
+					onChange: (v) => saveLocal({ noiseSuppressionEnabled: v })
+				})
+			})
+		]
+	})] });
+}
+function BlockListArea() {
+	const [list, setList] = d(null);
+	const load = () => void getJson("/lol-chat/v1/blocked-players").then((l) => setList(Array.isArray(l) ? l : []));
+	A(load, []);
+	const unblock = (p) => {
+		setList((l) => (l ?? []).filter((x) => x.id !== p.id));
+		request("DELETE", `/lol-chat/v1/blocked-players/${p.id}`).catch(load);
+	};
+	return u(Card, {
+		title: t("stCardBlocked"),
+		children: list === null ? null : !list.length ? u(Row, {
+			name: t("stBlockedNone"),
+			desc: t("stBlockedNoneDesc"),
+			children: u("span", {})
+		}) : list.map((p) => {
+			const name = p.gameName ? `${p.gameName}${p.gameTag ? ` #${p.gameTag}` : ""}` : p.name || p.id;
+			return u(Row, {
+				name,
+				desc: t("stBlockedDesc"),
+				children: u("button", {
+					type: "button",
+					class: "rlc-button",
+					"data-variant": "pill",
+					onClick: () => unblock(p),
+					children: t("stUnblock")
+				})
+			}, p.id);
+		})
+	});
+}
+function FolderRow({ name, desc, dataKey, value, fallback, onSave }) {
+	const [draft, setDraft] = d(value);
+	A(() => setDraft(value), [value]);
+	return u(Row, {
+		name,
+		desc,
+		children: u("input", {
+			class: "rlc-input rlc-st-path",
+			"aria-label": name,
+			"data-key": dataKey,
+			value: draft,
+			placeholder: fallback,
+			onInput: (e) => setDraft(e.currentTarget.value),
+			onChange: (e) => onSave(e.currentTarget.value.trim())
+		})
+	});
+}
+function ReplaysArea() {
+	const [replays, save] = useClientDoc(localPath("lol-replays"), 1);
+	const [defaults, setDefaults] = d({
+		replays: "",
+		highlights: ""
+	});
+	A(() => {
+		let live = true;
+		Promise.all([getJson("/lol-replays/v1/rofls/path/default"), getJson("/lol-highlights/v1/highlights-folder-path/default")]).then(([r, h]) => live && setDefaults({
+			replays: typeof r === "string" ? r : "",
+			highlights: typeof h === "string" ? h : ""
+		}));
+		return () => void (live = false);
+	}, []);
+	return u(Card, {
+		title: t("stCardFolders"),
+		children: [u(FolderRow, {
+			name: t("stReplaysFolder"),
+			desc: t("stReplaysFolderDesc"),
+			dataKey: "replays.replays-folder-path",
+			value: text(replays, "replays-folder-path"),
+			fallback: defaults.replays,
+			onSave: (v) => save({ "replays-folder-path": v })
+		}), u(FolderRow, {
+			name: t("stHighlightsFolder"),
+			desc: t("stHighlightsFolderDesc"),
+			dataKey: "replays.highlights-folder-path",
+			value: text(replays, "highlights-folder-path"),
+			fallback: defaults.highlights,
+			onSave: (v) => save({ "highlights-folder-path": v })
+		})]
+	});
+}
+function AboutRows() {
+	const [client, setClient] = d(null);
+	const [game, setGame] = d(null);
+	const [asked, setAsked] = d(false);
+	const [sent, setSent] = d(false);
+	A(() => {
+		let live = true;
+		getJson("/system/v1/builds").then((b) => live && setClient(b?.version ?? null));
+		getJson("/lol-patch/v1/game-version").then((v) => live && setGame(typeof v === "string" ? v.split("+")[0] : null));
+		return () => void (live = false);
+	}, []);
+	const repair = () => {
+		setAsked(false);
+		setSent(true);
+		request("POST", "/lol-patch/v1/products/league_of_legends/partial-repair-request").catch(() => setSent(false));
+	};
+	return u(x, { children: [u(Row, {
+		name: t("stClientVersion"),
+		desc: t("stClientVersionDesc"),
+		children: u("span", {
+			class: "rlc-st-value",
+			children: client ? `${t("stLeagueClient")} ${client}${game ? ` · ${t("stGameVersion")} ${game}` : ""}` : "—"
+		})
+	}), u(Row, {
+		name: t("stRepair"),
+		desc: t("stRepairDesc"),
+		children: sent ? u("span", {
+			class: "rlc-st-value",
+			children: t("stRepairStarted")
+		}) : asked ? u("span", {
+			class: "rlc-st-confirm",
+			children: [u("button", {
+				type: "button",
+				class: "rlc-button",
+				"data-variant": "danger",
+				onClick: repair,
+				children: t("stRepairConfirm")
+			}), u("button", {
+				type: "button",
+				class: "rlc-button",
+				"data-variant": "pill",
+				onClick: () => setAsked(false),
+				children: t("cancel")
+			})]
+		}) : u("button", {
+			type: "button",
+			class: "rlc-button",
+			"data-variant": "pill",
+			onClick: () => setAsked(true),
+			children: t("stRepairStart")
+		})
+	})] });
+}
+var localPath, accountPath, flag, num, text, UI_SCALES, PTT_KEYS, UNBOUND, keyLabel;
+function init_client() {
+	return (init_client = __esmMin((() => {
+		init_hooks();
+		init_i18n();
+		init_request();
+		init_prefs();
+		init_riotWindow();
+		init_data();
+		init_controls();
+		init_jsxRuntime();
+		localPath = (ns) => `/lol-settings/v1/local/${ns}`;
+		accountPath = (ns) => `/lol-settings/v2/account/LCUPreferences/${ns}`;
+		flag = (doc, key, def) => typeof doc?.[key] === "boolean" ? doc[key] : def;
+		num = (doc, key, def) => typeof doc?.[key] === "number" ? doc[key] : def;
+		text = (doc, key, def = "") => typeof doc?.[key] === "string" ? doc[key] : def;
+		UI_SCALES = [
+			["room", "stUiRoom"],
+			["balanced", "stUiBalanced"],
+			["client", "stUiClient"]
+		];
+		PTT_KEYS = {
+			Escape: "[Esc]",
+			Digit1: "[1]",
+			Digit2: "[2]",
+			Digit3: "[3]",
+			Digit4: "[4]",
+			Digit5: "[5]",
+			Digit6: "[6]",
+			Digit7: "[7]",
+			Digit8: "[8]",
+			Digit9: "[9]",
+			Digit0: "[0]",
+			Minus: "[-]",
+			Equal: "[=]",
+			Backspace: "[Back]",
+			Tab: "[Tab]",
+			KeyQ: "[q]",
+			KeyW: "[w]",
+			KeyE: "[e]",
+			KeyR: "[r]",
+			KeyT: "[t]",
+			KeyY: "[y]",
+			KeyU: "[u]",
+			KeyI: "[i]",
+			KeyO: "[o]",
+			KeyP: "[p]",
+			BracketLeft: "[[]",
+			BracketRight: "[]]",
+			Enter: "[Return]",
+			KeyA: "[a]",
+			KeyS: "[s]",
+			KeyD: "[d]",
+			KeyF: "[f]",
+			KeyG: "[g]",
+			KeyH: "[h]",
+			KeyJ: "[j]",
+			KeyK: "[k]",
+			KeyL: "[l]",
+			Semicolon: "[Semicolon]",
+			Quote: "[']",
+			Backquote: "[`]",
+			Backslash: "[Backslash]",
+			KeyZ: "[z]",
+			KeyX: "[x]",
+			KeyC: "[c]",
+			KeyV: "[v]",
+			KeyB: "[b]",
+			KeyN: "[n]",
+			KeyM: "[m]",
+			Comma: "[,]",
+			Period: "[.]",
+			Slash: "[/]",
+			NumpadMultiply: "[*]",
+			Space: "[Space]",
+			CapsLock: "[CapsLock]",
+			F1: "[F1]",
+			F2: "[F2]",
+			F3: "[F3]",
+			F4: "[F4]",
+			F5: "[F5]",
+			F6: "[F6]",
+			F7: "[F7]",
+			F8: "[F8]",
+			F9: "[F9]",
+			F10: "[F10]",
+			F11: "[F11]",
+			F12: "[F12]",
+			NumLock: "[NumLock]",
+			Numpad7: "[Num7]",
+			Numpad8: "[Num8]",
+			Numpad9: "[Num9]",
+			NumpadSubtract: "[Num-]",
+			Numpad4: "[Num4]",
+			Numpad5: "[Num5]",
+			Numpad6: "[Num6]",
+			NumpadAdd: "[Num+]",
+			Numpad1: "[Num1]",
+			Numpad2: "[Num2]",
+			Numpad3: "[Num3]",
+			Numpad0: "[Num0]",
+			NumpadDecimal: "[Num.]",
+			IntlYen: "[jYen]",
+			NumpadEqual: "[Num=]",
+			NumpadEnter: "[NumEnter]",
+			AudioVolumeMute: "[Mute]",
+			AudioVolumeDown: "[Vol-]",
+			AudioVolumeUp: "[Vol+]",
+			NumpadComma: "[Num,]",
+			NumpadDivide: "[Num/]",
+			Home: "[Home]",
+			ArrowUp: "[Up Arrow]",
+			PageUp: "[PgUp]",
+			ArrowLeft: "[Left Arrow]",
+			ArrowRight: "[Right Arrow]",
+			End: "[End]",
+			ArrowDown: "[Down Arrow]",
+			PageDown: "[PgDn]",
+			Delete: "[Del]"
+		};
+		UNBOUND = "[<Unbound>]";
+		keyLabel = (v) => !v || v === "[<Unbound>]" ? t("stUnbound") : v.replace(/^\[|\]$/g, "").toUpperCase();
+	})))();
+}
+
+function AreaBody({ area, lcu, themes, data, setData }) {
 	switch (area) {
-		case "look": {
-			const src = b.global.kind === "splash" ? t("stBgSplash") : b.global.kind === "file" ? t("stPeekCustomBg") : null;
-			return [
-				themes.forGame.lol.value.label,
-				...src ? [src] : [],
-				...b.dim > 0 ? [`${t("stBgDim")} ${pct$1(b.dim)}`] : []
-			];
-		}
-		case "anim": return [t(MOTIONS.find(([m]) => m === p.motion)?.[1] ?? "stMotionFull"), t(p.video ? "stPeekVideoOn" : "stPeekVideoOff")];
-		case "sound": return [p.clicks ? `${t("stPeekClicks")} ${pct$1(p.clickVolume)}` : t("stPeekNoClicks"), ...gamePeeks(data, "sound")];
-		case "plug": {
-			const on = [
-				p.runesAuto && t("stPeekRunes"),
-				p.runesAuto && p.runesMatchup && t("stPeekMatchup"),
-				p.allSplashes && t("stPeekSplashes"),
-				p.autoAccept && t("stPeekAccept"),
-				p.appearOffline && t("stPeekOffline")
-			].filter((x) => !!x);
-			return on.length ? on : [t("stPeekPlugOff")];
-		}
-		case "general": return [t(OPEN.find(([o]) => o === openKey(p.openOnStart))[1]), ...p.allModes ? [t("stPeekAllModes")] : []];
-		default: return gamePeeks(data, area);
+		case "sound": return u(x, { children: [
+			u(ClientAudio, { lcu }),
+			u(Sound, {}),
+			u(ChampionVoiceRows, {})
+		] });
+		case "look": return u(Appearance, { lcu });
+		case "anim": return u(Animations, {});
+		case "notif": return u(x, { children: [u(ChatRows, {
+			data,
+			setData,
+			area: "notif",
+			title: t("stCardNotif"),
+			children: u(NotificationRows, {})
+		}), u(ChatRows, {
+			data,
+			setData,
+			area: "chat",
+			title: t("stCardChat"),
+			children: [u(MoreUnreadsRow, {}), u(Row, {
+				name: t("socialPinned"),
+				desc: t("socialPinnedDesc"),
+				children: u(Switch, {
+					label: t("socialPinned"),
+					checked: prefs.value.socialPinned,
+					onChange: (socialPinned) => setPrefs({ socialPinned })
+				})
+			})]
+		})] });
+		case "voice": return u(VoiceArea, {});
+		case "privacy": return u(PrivacyArea, {});
+		case "blocked": return u(BlockListArea, {});
+		case "replays": return u(ReplaysArea, {});
+		case "plug": return u(Plugins, {});
+		case "general": return u(General, {
+			lcu,
+			themes
+		});
+		case "keys": return u(KeysArea, {
+			data,
+			setData
+		});
+		default: return u(GameFields, {
+			data,
+			setData,
+			area
+		});
 	}
 }
 function Settings({ lcu, themes, initialArea = null }) {
-	const [area, setArea] = d(initialArea);
-	const [focus, setFocus] = d(null);
 	const [query, setQuery] = d("");
 	const [data, setData] = useGameData();
-	const detail = T(null);
 	const extra = extensions().settingsTabs;
-	A(() => {
-		if (!focus || !detail.current) return;
-		for (const row of detail.current.querySelectorAll("[data-name]")) {
-			const hit = row.dataset.name === focus;
-			if (hit && row.dataset.hit !== "true") row.scrollIntoView?.({ block: "center" });
-			row.dataset.hit = hit ? "true" : "false";
-		}
-	});
-	const open = (a, f = null) => {
-		setArea(a);
-		setFocus(f);
-	};
-	if (area) {
-		const own = AREAS.find(([a]) => a === area);
-		const ext = extra.find((x) => x.id === area);
-		return u("section", {
-			class: "rlc-settings rlc-st-panels",
-			"data-area": area,
-			onScroll: markScrolled,
-			children: [u("header", {
-				class: "rlc-st-head",
-				children: [u("button", {
-					type: "button",
-					class: "rlc-st-back",
-					"aria-label": t("back"),
-					onClick: () => open(null),
-					children: `‹ ${t("stTitle")}`
-				}), u("h2", { children: [own ? u(Icon, { area: own[0] }) : null, own ? t(own[1]) : ext?.label()] })]
-			}), u("div", {
-				class: "rlc-st-detail",
-				ref: detail,
-				children: [
-					area === "look" ? u(Appearance, { lcu }) : null,
-					area === "anim" ? u(Animations, {}) : null,
-					area === "sound" ? u(x, { children: [u(Sound, {}), u(GameFields, {
-						data,
-						setData,
-						area: "sound"
-					})] }) : null,
-					area === "plug" ? u(Plugins, {}) : null,
-					area === "general" ? u(General, {
-						lcu,
-						themes
-					}) : null,
-					area === "chat" ? u("section", {
-						class: "rlc-st-card",
-						children: u(Row, {
-							name: t("socialPinned"),
-							desc: t("socialPinnedDesc"),
-							children: u(Switch, {
-								label: t("socialPinned"),
-								checked: prefs.value.socialPinned,
-								onChange: (socialPinned) => setPrefs({ socialPinned })
-							})
-						})
-					}) : null,
-					area === "notif" || area === "chat" ? u(x, { children: [u(ChatRows, {
-						data,
-						setData,
-						area
-					}), u(GameFields, {
-						data,
-						setData,
-						area
-					})] }) : null,
-					area === "game" ? u(GameFields, {
-						data,
-						setData,
-						area: "game"
-					}) : null,
-					area === "keys" ? u(KeysArea, {
-						data,
-						setData
-					}) : null,
-					ext ? u(ext.render, { lcu }) : null
-				]
-			})]
+	const start = initialArea ? LEGACY[initialArea] ?? initialArea : null;
+	const [active, setActive] = d(start ?? AREAS[0][0]);
+	const [found, setFound] = d(0);
+	const main = T(null);
+	const search = T(null);
+	const q = fold$1(query.trim());
+	const pending = T(null);
+	const jumping = T(0);
+	const jump = (id, smooth = true) => {
+		setActive(id);
+		pending.current = {
+			id,
+			at: Date.now()
+		};
+		jumping.current = Date.now();
+		const box = main.current;
+		const el = box?.querySelector(`.rlc-st-area[data-area="${id}"]`);
+		if (el && box) box.scrollTo?.({
+			top: areaTop(box, el),
+			behavior: smooth ? "smooth" : "auto"
 		});
-	}
-	const q = fold(query.trim());
-	const names = [...Object.entries(OWN_ROWS).flatMap(([a, keys]) => keys.map((k) => [a, t(k)])), ...searchNames(data)];
-	const hits = q ? names.filter(([, n]) => fold(n).includes(q)) : [];
-	const shown = q ? AREAS.filter(([a, name, purpose]) => fold(t(name)).includes(q) || fold(t(purpose)).includes(q) || hits.some(([h]) => h === a)) : AREAS;
+	};
+	F(() => {
+		if (start) jump(start, false);
+	}, []);
+	F(() => {
+		const p = pending.current;
+		if (p && Date.now() - p.at < 4e3) jump(p.id, false);
+	}, [
+		data.schema,
+		data.input,
+		data.chat
+	]);
+	A(() => {
+		const box = main.current;
+		if (!box) return;
+		const count = () => {
+			setFound(box.querySelectorAll(".rlc-st-line").length);
+			for (const el of box.querySelectorAll(".rlc-st-area, .rlc-st-card")) el.toggleAttribute("data-empty", !el.querySelector(".rlc-st-line"));
+		};
+		const watch = new MutationObserver(count);
+		watch.observe(box, {
+			childList: true,
+			subtree: true
+		});
+		count();
+		return () => watch.disconnect();
+	}, []);
+	A(() => {
+		const onKey = (e) => {
+			if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+				e.preventDefault();
+				search.current?.focus();
+				search.current?.select();
+			}
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, []);
+	const onScroll = () => {
+		const box = main.current;
+		if (!box || q || Date.now() - jumping.current < JUMP_MS) return;
+		let current = active;
+		for (const el of box.querySelectorAll(".rlc-st-area")) if (areaTop(box, el) - box.scrollTop <= 60) current = el.dataset.area ?? current;
+		if (box.scrollTop + box.clientHeight >= box.scrollHeight - 4) current = box.querySelector(".rlc-st-area:last-of-type")?.dataset.area ?? current;
+		if (current !== active) setActive(current);
+	};
+	const sections = [...AREAS.map(([a, name, purpose, group]) => ({
+		id: a,
+		name: t(name),
+		purpose: t(purpose),
+		group,
+		icon: a,
+		body: () => u(AreaBody, {
+			area: a,
+			lcu,
+			themes,
+			data,
+			setData
+		})
+	})), ...extra.map((x) => ({
+		id: x.id,
+		name: x.label(),
+		purpose: "",
+		group: "ext",
+		icon: null,
+		body: () => u(x.render, { lcu })
+	}))];
+	const groups = [...GROUPS.map(([g, k]) => [g, t(k)]), ...extra.length ? [["ext", t("stExtensions")]] : []];
 	return u("section", {
-		class: "rlc-settings rlc-st-panels",
-		onScroll: markScrolled,
-		children: [
-			u("header", {
-				class: "rlc-st-head",
-				children: [u("h2", { children: t("stTitle") }), u("input", {
-					class: "rlc-input rlc-st-search",
-					type: "search",
-					placeholder: t("stSearch"),
-					"aria-label": t("stSearch"),
-					value: query,
-					onInput: (e) => setQuery(e.currentTarget.value)
-				})]
-			}),
-			hits.length ? u("div", {
-				class: "rlc-st-hits",
-				role: "group",
-				"aria-label": t("stFound"),
-				children: hits.slice(0, 12).map(([a, n]) => u("button", {
-					type: "button",
-					class: "rlc-st-hit",
-					onClick: () => open(a, n),
-					children: [u("b", { children: n }), u("span", { children: t(AREAS.find(([x]) => x === a)[1]) })]
-				}, `${a}:${n}`))
-			}) : null,
-			shown.length ? u("div", {
-				class: "rlc-st-grid",
-				children: shown.map(([a, name, purpose]) => u("button", {
-					type: "button",
-					class: "rlc-st-tile",
-					"data-area": a,
-					onClick: () => open(a),
+		class: "rlc-settings rlc-st-panels rlc-st-layout",
+		"data-searching": q ? "true" : void 0,
+		children: [u("aside", {
+			class: "rlc-st-side",
+			children: [
+				u("h2", {
+					class: "rlc-st-title",
+					children: t("stTitle")
+				}),
+				u("label", {
+					class: "rlc-st-find",
 					children: [
-						u("b", {
-							class: "rlc-st-tile-name",
-							children: [u(Icon, { area: a }), t(name)]
+						u("svg", {
+							class: "rlc-st-icon",
+							viewBox: "0 0 24 24",
+							"aria-hidden": "true",
+							children: u("path", { d: "M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M16 16l5 5" })
 						}),
-						u("span", {
-							class: "rlc-st-purpose",
-							children: t(purpose)
+						u("input", {
+							ref: search,
+							class: "rlc-st-search",
+							type: "search",
+							placeholder: t("stSearch"),
+							"aria-label": t("stSearch"),
+							value: query,
+							onInput: (e) => setQuery(e.currentTarget.value),
+							onKeyDown: (e) => {
+								if (e.key === "Escape" && query) {
+									e.stopPropagation();
+									setQuery("");
+								}
+							}
 						}),
-						u("span", {
-							class: "rlc-st-peek",
-							children: peeks(a, themes, data).map((p) => u("span", {
-								class: "rlc-st-tag",
-								children: p
-							}, p))
-						})
+						query ? u("button", {
+							type: "button",
+							class: "rlc-st-clear",
+							"aria-label": t("stClearSearch"),
+							onClick: () => (setQuery(""), search.current?.focus()),
+							children: "×"
+						}) : u("kbd", { children: t("stSearchKey") })
 					]
-				}, a))
-			}) : u("p", {
-				class: "rlc-muted",
-				children: t("stNothing")
-			}),
-			extra.length ? u("nav", {
-				class: "rlc-tabs-text rlc-st-ext",
-				"aria-label": t("stExtensions"),
-				children: extra.map((x) => u("button", {
-					type: "button",
-					onClick: () => open(x.id),
-					children: x.label()
-				}, x.id))
-			}) : null
-		]
+				}),
+				u("nav", {
+					class: "rlc-st-nav",
+					"aria-label": t("stTitle"),
+					children: groups.map(([g, label]) => u("div", {
+						class: "rlc-st-navgroup",
+						"data-group": g,
+						children: [u("p", { children: label }), sections.filter((s) => s.group === g).map((s) => u("button", {
+							type: "button",
+							class: "rlc-st-navitem",
+							"data-area": s.id,
+							"aria-current": !q && active === s.id ? "true" : void 0,
+							onClick: () => (setQuery(""), jump(s.id)),
+							children: [s.icon ? u(Icon, { area: s.icon }) : u("span", { class: "rlc-st-icon" }), u("span", { children: s.name })]
+						}, s.id))]
+					}, g))
+				})
+			]
+		}), u("div", {
+			class: "rlc-st-main",
+			ref: main,
+			onScroll,
+			children: [q ? u("p", {
+				class: "rlc-st-results",
+				role: "status",
+				children: found ? t("stResults").replace("{n}", String(found)) : t("stNothing")
+			}) : null, sections.map((s, i) => u(SearchContext.Provider, {
+				value: {
+					q,
+					scope: `${s.name} ${s.purpose}`
+				},
+				children: u("section", {
+					class: "rlc-st-area",
+					"data-area": s.id,
+					"data-group": s.group,
+					"aria-label": s.name,
+					children: [u("header", {
+						class: "rlc-st-areahead",
+						children: [
+							s.icon ? u(Icon, { area: s.icon }) : null,
+							u("h2", { children: s.name }),
+							s.purpose ? u("p", { children: s.purpose }) : null,
+							u("small", { children: `${groups.find(([g]) => g === s.group)?.[1] ?? ""} · ${String(i + 1).padStart(2, "0")}` })
+						]
+					}), s.body()]
+				})
+			}, s.id))]
+		})]
 	});
 }
 function Animations() {
@@ -1158,43 +2096,64 @@ function Animations() {
 		]
 	});
 }
+function ClientAudio({ lcu }) {
+	const stored = lcu.audioSettings.value.data;
+	const a = stored?.data ?? {};
+	const [draft, setDraft] = d({});
+	const save = (data) => void saveClientAudio(stored, data);
+	const channel = (key, name, desc, muted, mute) => u(VolumeRow, {
+		name: t(name),
+		desc: t(desc),
+		dataKey: key,
+		muted,
+		value: (draft[key] ?? a[key] ?? 100) / 100,
+		onMute: (m) => save(mute(m)),
+		onInput: (v) => setDraft((d) => ({
+			...d,
+			[key]: Math.round(v * 100)
+		})),
+		onChange: (v) => {
+			setDraft((d) => ({
+				...d,
+				[key]: void 0
+			}));
+			save({ [key]: Math.round(v * 100) });
+		}
+	});
+	const musicOff = musicMuted(a);
+	return u(Card, {
+		title: t("stClientAudio"),
+		"data-card": "client-audio",
+		children: [
+			channel("masterVolume", "stMasterVolume", "stMasterSoundDesc", a.masterSoundEnabled === false, (m) => ({ masterSoundEnabled: !m })),
+			channel("musicVolume", "stMusic", "stMusicDesc", musicOff, muteMusic),
+			channel("sfxVolume", "stSfx", "stSfxDesc", a.sfxEnabled === false, (m) => ({ sfxEnabled: !m }))
+		]
+	});
+}
 function Sound() {
 	const p = prefs.value;
-	return u("section", {
-		class: "rlc-st-card",
-		children: [
-			u("h3", { children: t("stInClient") }),
-			u(Row, {
-				name: t("stClicks"),
-				desc: t("stClicksDesc"),
-				children: u(Switch, {
-					label: t("stClicks"),
-					checked: p.clicks,
-					onChange: (clicks) => setPrefs({ clicks })
-				})
-			}),
-			u(Row, {
-				name: t("stClickVol"),
-				children: u(Range, {
-					label: t("stClickVol"),
-					value: p.clickVolume,
-					min: 0,
-					max: 1,
-					step: .05,
-					text: pct$1(p.clickVolume),
-					onInput: (clickVolume) => setPrefs({ clickVolume })
-				})
-			}),
-			u(Row, {
-				name: t("socChatSound"),
-				desc: t("socChatSoundDesc"),
-				children: u(Switch, {
-					label: t("socChatSound"),
-					checked: p.chatSound,
-					onChange: (chatSound) => setPrefs({ chatSound })
-				})
+	return u(Card, {
+		title: t("stInClient"),
+		children: [u(VolumeRow, {
+			name: t("stClicks"),
+			desc: t("stClicksDesc"),
+			dataKey: "clickVolume",
+			muted: !p.clicks,
+			value: p.clickVolume,
+			step: .05,
+			onMute: (m) => setPrefs({ clicks: !m }),
+			onInput: (clickVolume) => setPrefs({ clickVolume }),
+			onChange: (clickVolume) => setPrefs({ clickVolume })
+		}), u(Row, {
+			name: t("socChatSound"),
+			desc: t("socChatSoundDesc"),
+			children: u(Switch, {
+				label: t("socChatSound"),
+				checked: p.chatSound,
+				onChange: (chatSound) => setPrefs({ chatSound })
 			})
-		]
+		})]
 	});
 }
 function Plugins() {
@@ -1215,7 +2174,22 @@ function Plugins() {
 			u(RoseRow, {}),
 			u(SpotifySettings, {})
 		]
-	}), u(Marketplace, {})] });
+	}), u(StoreToggle, {})] });
+}
+function StoreToggle() {
+	const [open, setOpen] = d(false);
+	return u(x, { children: [u(Card, { children: u(Row, {
+		name: t("mkTitle"),
+		desc: t("stStoreDesc"),
+		children: u("button", {
+			type: "button",
+			class: "rlc-button",
+			"data-store": open ? "open" : "closed",
+			"aria-expanded": open,
+			onClick: () => setOpen(!open),
+			children: t(open ? "stStoreHide" : "stStoreShow")
+		})
+	}) }), open ? u(Marketplace, {}) : null] });
 }
 function RoseRow() {
 	useRose(true);
@@ -1255,8 +2229,8 @@ function RoseRow() {
 function Appearance({ lcu }) {
 	return u("div", {
 		class: "rlc-st-appearance",
-		children: [u("section", {
-			class: "rlc-st-card",
+		children: [u(Card, {
+			title: t("stCardHome"),
 			children: [u(Row, {
 				name: t("homeBareSetting"),
 				desc: t("homeBareDesc"),
@@ -1331,11 +2305,11 @@ function BackgroundSection({ lcu }) {
 			})
 		});
 	};
-	return u("section", {
-		class: "rlc-st-bg rlc-st-card",
+	return u(Card, {
+		class: "rlc-st-bg",
+		title: t("stBackground"),
 		"data-name": t("stBackground"),
 		children: [
-			u("h3", { children: t("stBackground") }),
 			u(Row, {
 				name: t("stBgScreen"),
 				desc: t("stBgScreenDesc"),
@@ -1486,6 +2460,7 @@ function General({ lcu, themes }) {
 	return u("section", {
 		class: "rlc-st-card rlc-st-general",
 		children: [
+			u(ClientGeneralRows, {}),
 			u(Row, {
 				name: t("stOpenOnStart"),
 				desc: t("stOpenOnStartDesc"),
@@ -1541,6 +2516,7 @@ function General({ lcu, themes }) {
 					children: `Endfield Reimagined · ReimaginedLC 0.2.37`
 				})
 			}),
+			u(AboutRows, {}),
 			u(Row, {
 				name: t("stReport"),
 				desc: t(lastError() ? "stReportDescErr" : "stReportDesc"),
@@ -1555,7 +2531,7 @@ function General({ lcu, themes }) {
 		]
 	});
 }
-var ICONS, Icon, AREAS, OWN_ROWS, fold, OPEN, READY_STYLE_NAME, MOTIONS, openKey, markScrolled, PLUGINS, ROSE_URL, SCREEN_LABEL, DIM_MAX, LITE;
+var ICONS, Icon, AREAS, GROUPS, LEGACY, OPEN, READY_STYLE_NAME, MOTIONS, openKey, JUMP_MS, areaTop, PLUGINS, ROSE_URL, SCREEN_LABEL, DIM_MAX, LITE;
 function init_Settings() {
 	return (init_Settings = __esmMin((() => {
 		init_hooks();
@@ -1572,18 +2548,27 @@ function init_Settings() {
 		init_SpotifyWidget();
 		init_request();
 		init_data();
+		init_sound();
 		init_controls();
 		init_game();
+		init_client();
 		init_jsxRuntime();
 		ICONS = {
+			sound: "M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6",
 			look: "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 4a8 8 0 0 0 0 16z",
 			anim: "M4 12c4-8 12 8 16 0",
-			sound: "M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6",
+			notif: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4",
+			voice: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3",
+			privacy: "M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4",
+			blocked: "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M6.5 6.5l11 11",
+			replays: "M4 5h16v14H4zM10 9v6l5-3z",
 			plug: "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4",
 			general: "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 3v3M12 18v3M3 12h3M18 12h3",
-			notif: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4",
-			chat: "M4 5h16v11H9l-5 4z",
-			game: "M6 9h12a3 3 0 0 1 3 3v2a3 3 0 0 1-5 2l-1-1H9l-1 1a3 3 0 0 1-5-2v-2a3 3 0 0 1 3-3z",
+			gaudio: "M4 15v-3a8 8 0 0 1 16 0v3M4 15h3v5H4zM17 15h3v5h-3z",
+			controls: "M12 3a5 5 0 0 1 5 5v8a5 5 0 0 1-10 0V8a5 5 0 0 1 5-5zM12 7v3",
+			hud: "M4 5h16v14H4zM4 15h16M14 5v10",
+			gchat: "M4 5h16v11H9l-5 4z",
+			graphics: "M3 5h18v11H3zM8 20h8M12 16v4",
 			keys: "M5 8h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM7 12h.01M11 12h.01M15 12h2"
 		};
 		Icon = ({ area }) => u("svg", {
@@ -1594,92 +2579,107 @@ function init_Settings() {
 		});
 		AREAS = [
 			[
+				"sound",
+				"stAreaSound",
+				"stPurSound",
+				"client"
+			],
+			[
 				"look",
 				"stAppearance",
-				"stPurLook"
+				"stPurLook",
+				"client"
 			],
 			[
 				"anim",
 				"stAreaAnim",
-				"stPurAnim"
-			],
-			[
-				"sound",
-				"stAreaSound",
-				"stPurSound"
-			],
-			[
-				"plug",
-				"stAreaPlug",
-				"stPurPlug"
-			],
-			[
-				"general",
-				"stGeneral",
-				"stPurGeneral"
+				"stPurAnim",
+				"client"
 			],
 			[
 				"notif",
 				"stAreaNotif",
-				"stPurNotif"
+				"stPurNotif",
+				"client"
 			],
 			[
-				"chat",
-				"stAreaChat",
-				"stPurChat"
+				"voice",
+				"stAreaVoice",
+				"stPurVoice",
+				"client"
 			],
 			[
-				"game",
-				"stGame",
-				"stPurGame"
+				"privacy",
+				"stAreaPrivacy",
+				"stPurPrivacy",
+				"client"
+			],
+			[
+				"blocked",
+				"stAreaBlocked",
+				"stPurBlocked",
+				"client"
+			],
+			[
+				"plug",
+				"stAreaPlug",
+				"stPurPlug",
+				"client"
+			],
+			[
+				"general",
+				"stGeneral",
+				"stPurGeneral",
+				"client"
+			],
+			[
+				"gaudio",
+				"stAreaGameAudio",
+				"stPurGameAudio",
+				"game"
+			],
+			[
+				"controls",
+				"stAreaControls",
+				"stPurControls",
+				"game"
+			],
+			[
+				"hud",
+				"stAreaHud",
+				"stPurHud",
+				"game"
+			],
+			[
+				"gchat",
+				"stAreaGameChat",
+				"stPurGameChat",
+				"game"
+			],
+			[
+				"graphics",
+				"stAreaGraphics",
+				"stPurGraphics",
+				"game"
 			],
 			[
 				"keys",
 				"stAreaKeys",
-				"stPurKeys"
+				"stPurKeys",
+				"game"
+			],
+			[
+				"replays",
+				"stAreaReplays",
+				"stPurReplays",
+				"game"
 			]
 		];
-		OWN_ROWS = {
-			look: [
-				"stBackground",
-				"stBgScreen",
-				"stBgSource",
-				"stBgRandom",
-				"stBgDim",
-				"stBgBlur"
-			],
-			anim: [
-				"stMotion",
-				"stVideo",
-				"stReadyAnim",
-				"stReadyStyle",
-				"stLobbyAnim"
-			],
-			sound: ["stClicks", "stClickVol"],
-			plug: [
-				"stRunesAuto",
-				"stRunesMatchup",
-				"stRunesLock",
-				"stAllSplashes",
-				"mkAutoAccept",
-				"mkAcceptDelay",
-				"mkOffline",
-				"roseName",
-				"spName",
-				"spStatus",
-				"mkTitle"
-			],
-			general: [
-				"stOpenOnStart",
-				"perfLite",
-				"perfPotato",
-				"stShortcut",
-				"versionLabel",
-				"stReport"
-			],
-			chat: ["socialPinned"]
+		GROUPS = [["client", "stGroupClient"], ["game", "stGroupGame"]];
+		LEGACY = {
+			game: "controls",
+			chat: "notif"
 		};
-		fold = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 		OPEN = [
 			["last", "stOpenLast"],
 			["true", "stOpenOn"],
@@ -1699,11 +2699,8 @@ function init_Settings() {
 			["off", "stMotionOff"]
 		];
 		openKey = (v) => v === null ? "last" : v ? "true" : "false";
-		markScrolled = (e) => {
-			const el = e.currentTarget;
-			if (el.scrollTop > 4) el.dataset.scrolled = "";
-			else delete el.dataset.scrolled;
-		};
+		JUMP_MS = 1500;
+		areaTop = (box, el) => el.offsetTop - (box.querySelector(".rlc-st-area")?.offsetTop ?? 0);
 		PLUGINS = [
 			[
 				"runesAuto",

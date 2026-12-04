@@ -2,6 +2,7 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { setLocale } from '../../i18n';
+import { prefs } from '../../shell/prefs';
 import type { Lcu } from '../../lcu';
 import { fakeLcu, ready } from '../../test/fixtures';
 import { artOf, changePrimary, changeSub, fromIds, fromPage, pickSecondary, plain, selectedIds, slotsOf, type Style } from './runeLogic';
@@ -82,6 +83,7 @@ const PERKS = [
 ];
 beforeEach(() => {
   setLocale('en_US');
+  prefs.value = { ...prefs.value, runeView: 'quick' };
   canAdd = true;
   root = document.body.appendChild(document.createElement('div'));
   fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
@@ -137,7 +139,7 @@ test("collection: Create new sends the page with the first tree's defaults and o
   expect(root.querySelector('.rlc-re')).not.toBeNull();
 });
 
-test('editor: keystones and 3 rows in the primary, 3 rows and 3 shards in the secondary, with the current one marked', async () => {
+test('editor: keystones and 3 rows in the primary, 3 rows and 3 shards in the secondary; the primary offers every tree in a fixed order and the secondary every other one', async () => {
   await openEditor();
   const [pri, sec] = root.querySelectorAll('.rlc-re-col');
   expect(pri!.querySelectorAll('.rlc-re-slot')).toHaveLength(4);
@@ -145,8 +147,12 @@ test('editor: keystones and 3 rows in the primary, 3 rows and 3 shards in the se
   expect(pri!.textContent).toContain('Keystones');
   expect(rune(8001).getAttribute('aria-pressed')).toBe('true');
   expect(root.querySelector<HTMLInputElement>('.rlc-re-name-input')!.value).toBe('Middle');
-  expect([...pri!.querySelectorAll('.rlc-re-tree-pick')].map((b) => b.getAttribute('aria-label'))).toEqual(['Style 8200', 'Style 8300']);
-  expect([...sec!.querySelectorAll('.rlc-re-tree-pick')].map((b) => b.getAttribute('aria-label'))).toEqual(['Style 8300']);
+  const picks = (col: Element) => [...col.querySelectorAll<HTMLButtonElement>('.rlc-re-tree-pick')].map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-pressed'), b.disabled].join(':'));
+  expect(picks(pri!)).toEqual(['Style 8000:true:false', 'Style 8200:false:false', 'Style 8300:false:false']);
+  expect(picks(sec!)).toEqual(['Style 8200:true:false', 'Style 8300:false:false']);
+  act(() => btn('Style 8300')!.click());
+  expect(picks(pri!)).toEqual(['Style 8000:false:false', 'Style 8200:false:false', 'Style 8300:true:false']);
+  expect(picks(root.querySelectorAll('.rlc-re-col')[1]!)).toEqual(['Style 8000:false:false', 'Style 8200:true:false']);
 });
 
 test('editor: secondary swaps within the same row and keeps only the 2 most recent; a shard swaps only within its row', async () => {
@@ -166,20 +172,44 @@ test('editor: secondary swaps within the same row and keeps only the 2 most rece
   expect(JSON.parse(call('/lol-perks/v1/pages/7', 'PUT')![1].body).selectedPerkIds).toEqual([8001, 8011, 8021, 8031, 8222, 8231, 5005, 5010, 5001]);
 });
 
-test('editor: short description next to the choice; checkbox switches to the full one; tooltip with the full text without markup', async () => {
+test('editor: Quick shows every rune as an icon and the hovered one in a floating card that moves nothing', async () => {
   await openEditor();
-  const keySlot = root.querySelector('.rlc-re-slot')!;
-  expect(keySlot.querySelector('.rlc-re-desc')!.textContent).toBe('Fleet FootworkAttack speed');
-  act(() => {
-    const box = root.querySelector<HTMLInputElement>('.rlc-re-foot input')!;
-    box.checked = true;
-    box.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-  expect(keySlot.querySelector('.rlc-re-desc')!.textContent).toBe('Fleet FootworkAttack gives speed');
+  expect(root.querySelector('.rlc-re-line')).toBeNull();
+  const board = root.querySelector('.rlc-re-board')!;
+  const text = board.textContent;
   act(() => void rune(8011).dispatchEvent(new MouseEvent('mouseenter')));
   expect(root.querySelector('.rlc-re-tip')!.textContent).toBe('TriumphTakedowns restore health');
+  expect(root.querySelector('.rlc-re-tip')!.parentElement).toBe(root.querySelector('.rlc-re'));
   act(() => void rune(8011).dispatchEvent(new MouseEvent('mouseleave')));
   expect(root.querySelector('.rlc-re-tip')).toBeNull();
+  for (const id of [8002, 8012, 8022, 8032, 8222, 8231, 5007, 5010, 5013]) act(() => rune(id).click());
+  expect(board.textContent).toBe(text);
+});
+
+test('editor: Detail lists the page with descriptions; a click turns that line into its options in place, a pick closes it; it is remembered', async () => {
+  await openEditor();
+  act(() => btn('Detail')!.click());
+  expect(prefs.value.runeView).toBe('detail');
+  const lines = () => [...root.querySelectorAll<HTMLElement>('.rlc-re-line')];
+  expect(lines().map((l) => l.dataset.kind)).toEqual(['tree', 'key', 'minor', 'minor', 'minor', 'tree', 'minor', 'minor', 'shard', 'shard', 'shard']);
+  expect(lines()[0]!.textContent).toContain('Style 8000');
+  expect(lines()[1]!.textContent).toBe('Fleet FootworkAttack speed');
+  expect(lines()[2]!.textContent).toBe('TriumphHeals on takedown');
+  expect(root.querySelector('.rlc-re-rune')).toBeNull();
+  act(() => lines()[2]!.querySelector<HTMLButtonElement>('.rlc-re-line-text')!.click());
+  expect(lines()[2]!.hasAttribute('data-open')).toBe(true);
+  expect([...lines()[2]!.querySelectorAll('.rlc-re-rune')].map((b) => [b.getAttribute('data-id'), b.getAttribute('aria-pressed')].join(':'))).toEqual(['8011:true', '8012:false']);
+  expect(lines()[3]!.querySelector('.rlc-re-rune')).toBeNull();
+  act(() => rune(8012).click());
+  expect(lines()[2]!.hasAttribute('data-open')).toBe(false);
+  act(() => lines()[6]!.querySelector<HTMLButtonElement>('.rlc-re-line-icon')!.click());
+  expect([...lines()[6]!.querySelectorAll('.rlc-re-rune')].map((b) => b.getAttribute('data-id'))).toEqual(['8211', '8212', '8231', '8232']);
+  act(() => rune(8232).click());
+  act(() => btn('Save')!.click());
+  expect(JSON.parse(call('/lol-perks/v1/pages/7', 'PUT')![1].body).selectedPerkIds).toEqual([8001, 8012, 8021, 8031, 8221, 8232, 5005, 5008, 5001]);
+  act(() => btn('Quick')!.click());
+  expect(prefs.value.runeView).toBe('quick');
+  expect(root.querySelector('.rlc-re-line')).toBeNull();
 });
 
 test('editor: Save, New and Delete send the right bodies', async () => {

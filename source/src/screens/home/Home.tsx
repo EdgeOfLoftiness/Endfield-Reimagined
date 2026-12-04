@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { Deck } from '../../endfield/home/Deck';
+import type { Lcu } from '../../lcu';
 import { t } from '../../i18n';
 import { prefs, setPrefs } from '../../shell/prefs';
 import { homeIframe } from '../../shell/sound';
@@ -9,6 +11,8 @@ import { getJson } from '../profile/data';
 import { mountRiotFrame, openClientAction } from './riotFrame';
 import type { LootTab } from '../collection/Loot';
 import { NAV_URL, SKINS_URL, needsSkins, pageUrl, parseNav, parsePage, type FeaturedLink, type FeaturedPage, type FeaturedTab, type SkinInfo } from './featured';
+import { Safe } from '../../shell/Boundary';
+import { localRect, type Box } from '../../ui/geometry';
 
 export function shortPatch(version: string | null | undefined): string | null {
   const match = /^(\d+)\.(\d+)\./.exec(version ?? '');
@@ -22,7 +26,7 @@ export function patchNotesUrl(locale: string | null | undefined): string {
 
 type Load = (url: string) => Promise<unknown>;
 
-export function Home({ version, locale, onPlay, onStore, onEvents, onLoot, open = (url) => window.open(url, '_blank'), load = getJson }: { version: string | null; locale: string | null; onPlay: () => void; onStore?: () => void; onEvents?: () => void; onLoot?: (tab: LootTab, bannerId: string | null) => void; open?: (url: string) => unknown; load?: Load }) {
+export function Home({ version, locale, onPlay, onStore, onEvents, onLoot, onProfile, lcu, open = (url) => window.open(url, '_blank'), load = getJson }: { version: string | null; locale: string | null; onPlay: () => void; onStore?: () => void; onEvents?: () => void; onLoot?: (tab: LootTab, bannerId: string | null) => void; onProfile?: () => void; lcu?: Lcu; open?: (url: string) => unknown; load?: Load }) {
   const patch = shortPatch(version);
   const openNotes = () => {
     try {
@@ -40,10 +44,11 @@ export function Home({ version, locale, onPlay, onStore, onEvents, onLoot, open 
     return open(l.url);
   };
   const bare = prefs.value.homeBare;
+  const deck = !!lcu && prefs.value.homeView === 'deck';
   const eye = useRef<HTMLButtonElement>(null);
   useEyeGlide(eye, bare);
   const toggle = (e: MouseEvent) => {
-    eyeFrom = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    eyeFrom = localRect(e.currentTarget as HTMLElement);
     setPrefs({ homeBare: !bare });
   };
   if (bare)
@@ -57,14 +62,34 @@ export function Home({ version, locale, onPlay, onStore, onEvents, onLoot, open 
       </section>
     );
   return (
-    <section class="rlc-home">
-      <Featured load={load} locale={locale} onLink={follow} />
+    <section class="rlc-home" data-view={lcu ? prefs.value.homeView : undefined}>
+      {deck && lcu ? (
+        <Safe>
+          <Deck lcu={lcu} onProfile={onProfile} onEvents={onEvents} />
+        </Safe>
+      ) : (
+        <Featured load={load} locale={locale} onLink={follow} />
+      )}
       <div class="rlc-home-play">
         <Button variant="primary" onClick={onPlay}>
           {t('play')}
         </Button>
       </div>
       <div class="rlc-home-patch">
+        {lcu ? (
+          <div class="rlc-home-views" role="group" aria-label={t('homeView')}>
+            {(
+              [
+                ['deck', 'homeDeck'],
+                ['bulletin', 'homeBulletin'],
+              ] as const
+            ).map(([v, k]) => (
+              <button type="button" key={v} aria-pressed={prefs.value.homeView === v} onClick={() => setPrefs({ homeView: v })}>
+                {t(k)}
+              </button>
+            ))}
+          </div>
+        ) : null}
         <button ref={eye} type="button" class="rlc-home-bare" aria-label={t('homeBareOn')} title={t('homeBareOn')} onClick={toggle}>
           <EyeIcon />
         </button>
@@ -215,7 +240,7 @@ function EyeIcon({ off = false }: { off?: boolean }) {
   );
 }
 
-let eyeFrom: DOMRect | null = null;
+let eyeFrom: Box | null = null;
 export const EYE_GLIDE_MS = 560;
 
 function useEyeGlide(eye: { current: HTMLButtonElement | null }, bare: boolean): void {
@@ -224,7 +249,7 @@ function useEyeGlide(eye: { current: HTMLButtonElement | null }, bare: boolean):
     eyeFrom = null;
     const el = eye.current;
     if (!from || !el || prefs.value.motion === 'off' || typeof el.animate !== 'function') return;
-    const to = el.getBoundingClientRect();
+    const to = localRect(el);
     const dx = from.left - to.left;
     const dy = from.top - to.top;
     if (!dx && !dy) return;

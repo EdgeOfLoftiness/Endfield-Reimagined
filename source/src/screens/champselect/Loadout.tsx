@@ -8,6 +8,8 @@ import { useAction } from '../../ui/useAction';
 import { getJson } from '../profile/data';
 import { chooseRoseChroma, chooseRoseSkin, requestRoseMods, roseChoice, roseMods, roseModSelected, selectRoseMod } from '../../plugins/rose';
 import type { Cell } from './logic';
+import { RecommendIcon } from './RecommendIcon';
+import { localRect } from '../../ui/geometry';
 
 const MY_SELECTION = '/lol-champ-select/v1/session/my-selection';
 
@@ -66,8 +68,8 @@ export function SkinCarousel({ skins, me, rose = false, pick = null, onPick, flo
   };
   const showChromas = (s: Skin, el: HTMLElement) => {
     keep();
-    const box = carousel.current?.getBoundingClientRect();
-    const r = el.getBoundingClientRect();
+    const box = carousel.current ? localRect(carousel.current) : null;
+    const r = localRect(el);
     setHovered({ skin: s, x: r.left + r.width / 2 - (box?.left ?? 0) });
     setPeek(null);
   };
@@ -287,7 +289,7 @@ function useKeystone(id: number | undefined): { name: string; iconPath: string }
   return perk;
 }
 
-export function Loadout({ me, spells, gameMode, pageName, keystone, onRunes, summonerId, runes = true, ward = true }: { me: Cell; spells: Map<number, Spell>; gameMode: string | null; pageName: string | null; keystone?: number; onRunes: () => void; summonerId?: number | null; runes?: boolean; ward?: boolean }) {
+export function Loadout({ me, spells, gameMode, pageName, keystone, onRunes, summonerId, runes = true, ward = true }: { me: Cell; spells: Map<number, Spell>; gameMode: string | null; pageName: string | null; keystone?: number; onRunes: (tab: 'editor' | 'recommender') => void; summonerId?: number | null; runes?: boolean; ward?: boolean }) {
   const rune = useKeystone(runes ? keystone : undefined);
   const [open, setOpen] = useState<1 | 2 | null>(null);
   const setSpells = useAction((body: { spell1Id?: number; spell2Id?: number }) => request('PATCH', MY_SELECTION, body));
@@ -330,9 +332,18 @@ export function Loadout({ me, spells, gameMode, pageName, keystone, onRunes, sum
       {!runes ? null : (
         <div class="rlc-cs-runes">
           {rune?.iconPath ? <img class="rlc-cs-keystone" src={rune.iconPath} alt={rune.name} title={rune.name} /> : null}
-          <span class="rlc-cs-page-name">{pageName ?? t('runeNoPage')}</span>
-          <button type="button" class="rlc-button" data-variant="pill" onClick={onRunes}>
-            {t('runeOpen')}
+          <button type="button" class="rlc-cs-page-name" title={t('runeOpenEdit')} onClick={() => onRunes('editor')}>
+            {pageName ?? t('runeNoPage')}
+          </button>
+          <button type="button" class="rlc-cs-rune-btn" aria-label={t('runeOpenRecommended')} title={t('runeOpenRecommended')} onClick={() => onRunes('recommender')}>
+            <RecommendIcon />
+            <span>{t('runeRecommender')}</span>
+          </button>
+          <button type="button" class="rlc-cs-rune-btn" aria-label={t('runeOpenEdit')} title={t('runeOpenEdit')} onClick={() => onRunes('editor')}>
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <path fill="currentColor" d="M11.3 1.3a1 1 0 0 1 1.4 0l2 2a1 1 0 0 1 0 1.4L5.4 14H2v-3.4l9.3-9.3ZM3.5 11.2v1.3h1.3l7.7-7.7-1.3-1.3-7.7 7.7Z" />
+            </svg>
+            <span>{t('runeEditor')}</span>
           </button>
         </div>
       )}

@@ -9,6 +9,7 @@ import type { Area } from './scene/camera';
 import { laneOf, sideName, spotsFor, type Side } from './scene/rift';
 import { mountRift, type RiftHandle, type RiftState } from './scene/riftScene';
 import { useCellName } from './Teams';
+import { localRect } from '../../ui/geometry';
 
 const REPLAY_MS = 90_000;
 let seenAt = -Infinity;
@@ -52,10 +53,11 @@ export function Pin({ cell, me, champions, name, at }: PinProps) {
 export const freeArea =
   (host: HTMLElement) =>
   (w: number, h: number): Area => {
-    const o = host.getBoundingClientRect();
-    const center = host.parentElement?.querySelector('.rlc-cs-center')?.getBoundingClientRect();
-    const head = host.parentElement?.querySelector('.rlc-cs-head')?.getBoundingClientRect();
-    const label = host.querySelector('.rlc-cs-map-side')?.getBoundingClientRect();
+    const rect = (el: Element | null | undefined) => (el ? localRect(el) : undefined);
+    const o = localRect(host);
+    const center = rect(host.parentElement?.querySelector('.rlc-cs-center'));
+    const head = rect(host.parentElement?.querySelector('.rlc-cs-head'));
+    const label = rect(host.querySelector('.rlc-cs-map-side'));
     if (!center?.width) return [w * 0.2, h * 0.16, w * 0.82, h * 0.8];
     return [center.left - o.left, (head?.bottom ?? center.top) - o.top + 8, center.right - o.left, (label?.height ? label.top : center.bottom) - o.top - 12];
   };

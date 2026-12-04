@@ -1,14 +1,14 @@
 import { n as __exportAll, t as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n, r as locale } from "./i18n.js";
-import { c as A, d as T, f as b, m as init_hooks, n as u, p as d, t as init_jsxRuntime, u as P, v as W$1, x, y as init_preact } from "./vendor.js";
-import { E as openProfile, T as init_nav } from "./shell.js";
+import { S as init_preact, d as P, f as T, h as init_hooks, l as A, m as d, n as u, p as b, t as init_jsxRuntime, w as x, x as W$1 } from "./vendor.js";
 import { l as init_request, o as init_opgg, s as withLosses, u as request } from "./lcu.js";
-import { D as Loader, E as useAction, O as init_Loader, T as init_useAction, b as useEscape, f as init_useDecoded, g as init_Rank, h as crestUrl, m as Rank, p as useDecoded, v as statsOf, y as init_useEscape } from "./ui.js";
-import { a as kda, c as mine, f as perks, i as init_data, l as niceStep, m as tierLabel, n as getJson, o as kdaRatio, p as playerName, r as inFilter, s as laneOf, t as byDay, u as num } from "./screens-profile.js";
-import { a as init_MemberMenu, c as formatClock, i as MemberMenu, l as init_format } from "./screens-lobby.js";
-import { a as init_Modes, l as queueLabel, o as useDrawerClose, s as init_queues } from "./screens-modes.js";
-import { A as dec, C as init_walls, E as wallUrl, F as profileIcon, I as signed$1, L as two, M as int, O as champIcon, P as pct$1, T as wallThumb, _ as init_opgg$1, c as profilePrefs, d as Empty, f as Scan, g as init_data$1, h as dossier, j as init_format$1, k as clock, l as setProfilePrefs, m as init_Dossier, p as ago, s as init_prefs, u as DossierPanels, v as opggSolo, w as useWalls } from "./endfield.js";
-import { b as useBanner, h as init_FriendCard, y as profileIcon$1 } from "./screens-social.js";
+import { A as Rank$1, F as init_useAction, I as useAction, L as Loader, M as init_Rank, O as init_useEscape, P as statsOf, R as init_Loader, b as viewWidth, h as init_geometry, j as crestUrl, k as useEscape, m as useDecoded, p as init_useDecoded, v as localRect, y as viewHeight } from "./ui.js";
+import { a as init_Modes, o as useDrawerClose } from "./screens-modes.js";
+import { a as inFilter, c as kdaRatio, d as niceStep, f as num, g as tierLabel, h as playerName, i as getJson, l as laneOf$1, m as perks, n as init_ReplayButton, o as init_data, r as byDay, s as kda, t as ReplayButton, u as mine } from "./screens-profile.js";
+import { $ as csAt, At as profileIcon, Ct as champIcon, Dt as int, E as wallUrl, Et as init_format, G as SoloQ, H as RankedFile, J as readRoflGame, K as init_SoloQ, Mt as two, Ot as isNum, Q as avg, S as init_walls, St as big, T as wallThumb, Tt as dec, U as decayAlerts, V as DecayAlert, W as init_Ranked, X as S, Y as POS_LABEL, Z as assignPositions, _t as setProfilePrefs, at as lessIsBetterTaken, bt as Scan, ct as RuneCards, dt as useRuneInfo, et as derive, ft as init_runes, gt as profilePrefs, ht as init_prefs, it as init_model, jt as signed$1, kt as pct$1, lt as YieldList, m as init_data$1, mt as runeYields, nt as fromGame, ot as merge, p as dossier, pt as kindTotals, q as init_rofl, rt as fromRofl, st as rank, tt as fromEog, ut as init_RuneYield, vt as DossierPanels, w as useWalls, wt as clock, xt as init_Dossier, yt as Empty } from "./endfield.js";
+import { R as init_nav, U as Safe, W as init_Boundary, z as openProfile } from "./shell.js";
+import { a as init_MemberMenu, d as init_format$1, i as MemberMenu, u as formatClock } from "./screens-lobby.js";
+import { D as init_FriendCard, M as useBanner, j as profileIcon$1 } from "./screens-social.js";
 import { n as init_PillMenu, t as PillMenu } from "./PillMenu.js";
 
 function useReported(gameId) {
@@ -164,114 +164,6 @@ function init_Report() {
 			offenderSummonerId: target.summonerId,
 			offenderPuuid: target.puuid
 		});
-	})))();
-}
-
-function ReplayButton({ game, where }) {
-	const [config, setConfig] = d(null);
-	const [meta, setMeta] = d(null);
-	const [tick, setTick] = d(0);
-	const componentType = `replay-button_${where}`;
-	A(() => {
-		let live = true;
-		setMeta(null);
-		(async () => {
-			const c = await getJson(`${BASE}/v1/configuration`);
-			if (!live) return;
-			setConfig(c);
-			if (!c?.isReplaysEnabled) return;
-			const body = {
-				gameVersion: game.gameVersion || c.gameVersion || "unknown_version",
-				gameType: game.gameType,
-				queueId: game.queueId
-			};
-			if (game.gameCreation && game.gameDuration) body.gameEnd = game.gameCreation + game.gameDuration;
-			await request("POST", `${BASE}/v2/metadata/${game.gameId}/create`, body).catch(() => {});
-			if (live) setTick((n) => n + 1);
-		})();
-		return () => void (live = false);
-	}, [game.gameId]);
-	A(() => {
-		if (!tick) return;
-		let live = true;
-		getJson(`${BASE}/v1/metadata/${game.gameId}`).then((m) => live && setMeta(m));
-		return () => void (live = false);
-	}, [tick, game.gameId]);
-	A(() => {
-		if (!meta || !BUSY.includes(meta.state)) return;
-		const timer = setTimeout(() => setTick((n) => n + 1), REPLAY_POLL_MS);
-		return () => clearTimeout(timer);
-	}, [meta]);
-	if (!config?.isReplaysEnabled) return null;
-	if (where === "match-history" && config.isReplaysForMatchHistoryEnabled === false) return null;
-	if (where === "end-of-game" && config.isReplaysForEndOfGameEnabled === false) return null;
-	const state = meta?.state ?? "checking";
-	const blockedWatch = config.isPatching || config.isInTournament || config.isPlayingGame || config.isPlayingReplay;
-	const run = (path) => {
-		request("POST", `${BASE}/v1/rofls/${game.gameId}/${path}`, { componentType }).catch(() => {}).then(() => setTick((n) => n + 1));
-	};
-	const progress = state === "downloading" && typeof meta?.downloadProgress === "number" && meta.downloadProgress >= 0 && meta.downloadProgress <= 100 ? Math.round(meta.downloadProgress) : null;
-	const label = progress !== null ? `${t("rpyDownloading")} ${progress}%` : t(LABEL[state]);
-	const action = state === "download" || state === "retryDownload" ? config.isPatching ? null : () => run("download") : state === "watch" && !blockedWatch ? () => run("watch") : null;
-	return u("button", {
-		type: "button",
-		class: "rlc-button rlc-replay",
-		"data-variant": "pill",
-		"data-state": state,
-		disabled: !action,
-		title: label,
-		onClick: () => action?.(),
-		children: [
-			u("svg", {
-				viewBox: "0 0 24 24",
-				width: "14",
-				height: "14",
-				"aria-hidden": "true",
-				children: state === "watch" ? u("path", {
-					fill: "currentColor",
-					d: "M8 5v14l11-7z"
-				}) : u("path", {
-					fill: "currentColor",
-					d: "M12 3v10.6l3.3-3.3 1.4 1.4L12 16.4l-4.7-4.7 1.4-1.4 3.3 3.3V3zM5 19h14v2H5z"
-				})
-			}),
-			u("span", { children: label }),
-			progress !== null ? u("i", {
-				class: "rlc-replay-bar",
-				style: { width: `${progress}%` },
-				"aria-hidden": "true"
-			}) : null
-		]
-	});
-}
-var BASE, REPLAY_POLL_MS, BUSY, LABEL;
-function init_ReplayButton() {
-	return (init_ReplayButton = __esmMin((() => {
-		init_hooks();
-		init_i18n();
-		init_request();
-		init_data();
-		init_jsxRuntime();
-		BASE = "/lol-replays";
-		REPLAY_POLL_MS = 1e3;
-		BUSY = [
-			"checking",
-			"found",
-			"downloading"
-		];
-		LABEL = {
-			checking: "rpyChecking",
-			found: "rpyChecking",
-			download: "rpyDownload",
-			retryDownload: "rpyRetry",
-			downloading: "rpyDownloading",
-			watch: "rpyWatch",
-			incompatible: "rpyIncompatible",
-			missingOrExpired: "rpyExpired",
-			lost: "rpyLost",
-			error: "rpyError",
-			unsupported: "rpyUnsupported"
-		};
 	})))();
 }
 
@@ -535,7 +427,7 @@ function init_Customize() {
 		init_hooks();
 		init_request();
 		init_data();
-		init_format$1();
+		init_format();
 		init_walls();
 		init_Dossier();
 		init_prefs();
@@ -643,767 +535,887 @@ function init_ProfileFile() {
 	})))();
 }
 
-function soloGames(games, puuid) {
-	return games.filter((g) => g.queueId === 420 && g.gameDuration >= REMAKE_SECONDS).map((g) => {
-		const p = mine(g, puuid);
-		if (!p) return null;
+function sideOf(p) {
+	const s = p.x + p.y - RIVER;
+	if (Math.abs(s) < RIVER_HALF) return 0;
+	return s < 0 ? 100 : 200;
+}
+function laneOf(p) {
+	if (p.x < LANE_EDGE || p.y > 12800) return "TOP";
+	if (p.y < LANE_EDGE || p.x > 12800) return "BOT";
+	if (Math.abs(p.x - p.y) < MID_HALF) return "MID";
+	return null;
+}
+function zoneOf(p) {
+	if (p.x < BASE && p.y < BASE || p.x > 11200 && p.y > 11200) return "base";
+	if (laneOf(p)) return "lane";
+	if (sideOf(p) === 0) return "river";
+	return "jungle";
+}
+function eventsOf(timeline) {
+	return (timeline?.frames ?? []).flatMap((f) => f.events ?? []).sort((a, b) => a.timestamp - b.timestamp);
+}
+function objectivesOf(events, teamOf) {
+	const out = [];
+	for (const e of events) {
+		const by = [e.killerId ?? 0, ...e.assistingParticipantIds ?? []].filter((id) => id > 0);
+		if (e.type === "BUILDING_KILL") {
+			const kind = e.buildingType === "TOWER_BUILDING" ? "TOWER" : e.buildingType === "INHIBITOR_BUILDING" ? "INHIBITOR" : null;
+			if (!kind || e.teamId !== 100 && e.teamId !== 200) continue;
+			out.push({
+				t: e.timestamp,
+				kind,
+				team: enemyOf(e.teamId),
+				by,
+				at: real(e.position) ? e.position : null,
+				count: 1
+			});
+		} else if (e.type === "ELITE_MONSTER_KILL") {
+			const base = MONSTER$1[e.monsterType ?? ""];
+			if (!base) continue;
+			const kind = base === "DRAGON" && e.monsterSubType === "ELDER_DRAGON" ? "ELDER" : base;
+			const team = e.killerTeamId === 100 || e.killerTeamId === 200 ? e.killerTeamId : teamOf(e.killerId ?? 0);
+			if (team !== 100 && team !== 200) continue;
+			const merged = kind === "GRUBS" ? [...out].reverse().find((o) => o.kind === "GRUBS" && o.team === team && e.timestamp - o.t <= 9e4) : void 0;
+			if (merged) {
+				merged.count++;
+				merged.by = [...new Set([...merged.by, ...by])];
+				continue;
+			}
+			out.push({
+				t: e.timestamp,
+				kind,
+				team,
+				by,
+				at: real(e.position) ? e.position : null,
+				count: 1
+			});
+		}
+	}
+	return out;
+}
+function killsOf(events) {
+	return events.filter((e) => e.type === "CHAMPION_KILL" && (e.victimId ?? 0) > 0).map((e) => ({
+		t: e.timestamp,
+		at: real(e.position) ? e.position : null,
+		killer: e.killerId ?? 0,
+		victim: e.victimId,
+		assists: e.assistingParticipantIds ?? []
+	}));
+}
+function fightsOf(kills, objectives, teamOf) {
+	const groups = [];
+	let cur = [];
+	for (const k of kills) {
+		const prev = cur[cur.length - 1];
+		const pts = cur.map((c) => c.at).filter(real);
+		const near = !k.at || !pts.length || dist(k.at, centroid(pts)) <= 4200;
+		if (prev && k.t - prev.t <= 2e4 && near) cur.push(k);
+		else {
+			if (cur.length) groups.push(cur);
+			cur = [k];
+		}
+	}
+	if (cur.length) groups.push(cur);
+	return groups.filter((g) => g.length >= 3).map((g) => {
+		const deaths = {
+			100: 0,
+			200: 0
+		};
+		const pids = new Set();
+		for (const k of g) {
+			const team = teamOf(k.victim);
+			if (team) deaths[team] = (deaths[team] ?? 0) + 1;
+			for (const id of [
+				k.killer,
+				k.victim,
+				...k.assists
+			]) if (id > 0) pids.add(id);
+		}
+		const start = g[0].t;
+		const end = g[g.length - 1].t;
+		const pts = g.map((k) => k.at).filter(real);
+		const winner = deaths[100] === deaths[200] ? 0 : deaths[100] < deaths[200] ? 100 : 200;
 		return {
-			id: g.gameId,
-			created: g.gameCreation,
-			minutes: Math.max(1, g.gameDuration / 60),
-			win: p.stats.win === true,
-			champ: p.championId,
-			lane: laneOf(g, p),
-			side: p.teamId,
-			k: num(p, "kills"),
-			d: num(p, "deaths"),
-			a: num(p, "assists"),
-			cs: num(p, "totalMinionsKilled") + num(p, "neutralMinionsKilled"),
-			gold: num(p, "goldEarned"),
-			dmg: num(p, "totalDamageDealtToChampions"),
-			taken: num(p, "totalDamageTaken"),
-			vision: num(p, "visionScore"),
-			firstBlood: !!(p.stats.firstBloodKill || p.stats.firstBloodAssist),
-			firstTower: !!(p.stats.firstTowerKill || p.stats.firstTowerAssist),
-			dmgPhys: num(p, "physicalDamageDealtToChampions"),
-			dmgMagic: num(p, "magicDamageDealtToChampions"),
-			dmgTrue: num(p, "trueDamageDealtToChampions"),
-			takenPhys: num(p, "physicalDamageTaken"),
-			takenMagic: num(p, "magicalDamageTaken"),
-			takenTrue: num(p, "trueDamageTaken"),
-			mitigated: num(p, "damageSelfMitigated"),
-			heal: num(p, "totalHeal"),
-			cc: num(p, "timeCCingOthers"),
-			objDmg: num(p, "damageDealtToObjectives"),
-			turretDmg: num(p, "damageDealtToTurrets"),
-			wards: num(p, "wardsPlaced"),
-			wardKills: num(p, "wardsKilled"),
-			controlWards: num(p, "visionWardsBoughtInGame"),
-			turrets: num(p, "turretKills")
+			start,
+			end,
+			at: pts.length ? centroid(pts) : {
+				x: MAP_SIZE$1 / 2,
+				y: MAP_SIZE$1 / 2
+			},
+			kills: g,
+			deaths,
+			pids,
+			winner,
+			converted: objectives.filter((o) => o.t >= start && o.t <= end + 9e4)
 		};
-	}).filter((g) => g !== null).sort((a, b) => b.created - a.created);
-}
-async function loadSoloGames(puuid, onPage) {
-	const seen = new Set();
-	const all = [];
-	let begin = 0;
-	while (all.length < 300) {
-		const list = (await getJson(`/lol-match-history/v1/products/lol/${encodeURIComponent(puuid)}/matches?begIndex=${begin}&endIndex=${begin + 20}`))?.games?.games ?? [];
-		const fresh = list.filter((g) => !seen.has(g.gameId));
-		if (!fresh.length) break;
-		for (const g of fresh) {
-			seen.add(g.gameId);
-			all.push(g);
-		}
-		const solo = soloGames(all, puuid);
-		if (solo.length >= 100) break;
-		onPage?.(solo);
-		begin += list.length;
-	}
-	return soloGames(all, puuid).slice(0, 100);
-}
-function averages(games) {
-	if (!games.length) return null;
-	const n = games.length;
-	return {
-		k: sum(games, (g) => g.k) / n,
-		d: sum(games, (g) => g.d) / n,
-		a: sum(games, (g) => g.a) / n,
-		kda: kdaOf(games),
-		csMin: perMin(games, (g) => g.cs),
-		goldMin: perMin(games, (g) => g.gold),
-		dmgMin: perMin(games, (g) => g.dmg),
-		takenMin: perMin(games, (g) => g.taken),
-		visionMin: perMin(games, (g) => g.vision),
-		dmgPerGold: sum(games, (g) => g.dmg) / Math.max(1, sum(games, (g) => g.gold)),
-		conv: sum(games, (g) => g.dmg) / Math.max(1, sum(games, (g) => g.taken)),
-		minutes: sum(games, (g) => g.minutes) / n
-	};
-}
-function damageProfile(games) {
-	if (!games.length || !sum(games, (g) => g.dmg) || !sum(games, (g) => g.taken)) return null;
-	return {
-		conv: sum(games, (g) => g.dmg) / sum(games, (g) => g.taken),
-		perLife: sum(games, (g) => g.dmg) / sum(games, (g) => g.d + 1),
-		dealtMin: perMin(games, (g) => g.dmg),
-		takenMin: perMin(games, (g) => g.taken),
-		mitigatedMin: perMin(games, (g) => g.mitigated),
-		healMin: perMin(games, (g) => g.heal),
-		dealt: mixOf(games, (g) => g.dmgPhys, (g) => g.dmgMagic, (g) => g.dmgTrue),
-		taken: mixOf(games, (g) => g.takenPhys, (g) => g.takenMagic, (g) => g.takenTrue)
-	};
-}
-function utility(games) {
-	if (!games.length) return null;
-	const n = games.length;
-	return {
-		ccPerGame: sum(games, (g) => g.cc) / n,
-		objMin: perMin(games, (g) => g.objDmg),
-		turretMin: perMin(games, (g) => g.turretDmg),
-		wardsMin: perMin(games, (g) => g.wards),
-		wardKillsMin: perMin(games, (g) => g.wardKills),
-		controlPerGame: sum(games, (g) => g.controlWards) / n,
-		turretsPerGame: sum(games, (g) => g.turrets) / n
-	};
-}
-function streakOf(games) {
-	const first = games[0];
-	if (!first) return null;
-	let n = 0;
-	while (n < games.length && games[n].win === first.win) n++;
-	return {
-		win: first.win,
-		n
-	};
-}
-function byRole(games) {
-	const lanes = new Map();
-	for (const g of games) if (g.lane) lanes.set(g.lane, [...lanes.get(g.lane) ?? [], g]);
-	return [...lanes].map(([lane, list]) => ({
-		...split(lane, list),
-		lane,
-		kda: kdaOf(list)
-	})).sort((a, b) => b.games - a.games || b.wins - a.wins);
-}
-function byChampion(games, limit = 5) {
-	const champs = new Map();
-	for (const g of games) champs.set(g.champ, [...champs.get(g.champ) ?? [], g]);
-	return [...champs].map(([id, list]) => ({
-		...split(String(id), list),
-		id,
-		kda: kdaOf(list),
-		csMin: perMin(list, (g) => g.cs)
-	})).sort((a, b) => b.games - a.games || b.wins - a.wins).slice(0, limit);
-}
-function conditions(games) {
-	return [
-		[
-			"blue",
-			"BLUE SIDE",
-			games.filter((g) => g.side === 100)
-		],
-		[
-			"red",
-			"RED SIDE",
-			games.filter((g) => g.side === 200)
-		],
-		[
-			"short",
-			"UNDER 25 MIN",
-			games.filter((g) => g.minutes < 25)
-		],
-		[
-			"mid",
-			"25–35 MIN",
-			games.filter((g) => g.minutes >= 25 && g.minutes < 35)
-		],
-		[
-			"long",
-			"OVER 35 MIN",
-			games.filter((g) => g.minutes >= 35)
-		],
-		[
-			"fb",
-			"IN FIRST BLOOD",
-			games.filter((g) => g.firstBlood)
-		],
-		[
-			"ft",
-			"IN FIRST TOWER",
-			games.filter((g) => g.firstTower)
-		]
-	].map(([key, label, list]) => ({
-		...split(key, list),
-		label
-	})).filter((r) => r.games > 0);
-}
-function winsVsLosses(games) {
-	const wins = averages(games.filter((g) => g.win));
-	const losses = averages(games.filter((g) => !g.win));
-	if (!wins || !losses) return [];
-	return [
-		{
-			label: "KDA",
-			win: wins.kda,
-			loss: losses.kda,
-			digits: 2
-		},
-		{
-			label: "DMG ÷ TAKEN",
-			win: wins.conv,
-			loss: losses.conv,
-			digits: 2
-		},
-		{
-			label: "DEATHS",
-			win: wins.d,
-			loss: losses.d,
-			lowerIsBetter: true,
-			digits: 1
-		},
-		{
-			label: "CS / MIN",
-			win: wins.csMin,
-			loss: losses.csMin,
-			digits: 1
-		},
-		{
-			label: "GOLD / MIN",
-			win: wins.goldMin,
-			loss: losses.goldMin,
-			digits: 0
-		},
-		{
-			label: "DMG / MIN",
-			win: wins.dmgMin,
-			loss: losses.dmgMin,
-			digits: 0
-		},
-		{
-			label: "VISION / MIN",
-			win: wins.visionMin,
-			loss: losses.visionMin,
-			digits: 2
-		}
-	];
-}
-function lpTrend(games) {
-	const ranked = games.filter((g) => g.lpChange !== null);
-	if (!ranked.length) return null;
-	const changes = ranked.map((g) => g.lpChange).reverse();
-	return {
-		games: ranked.length,
-		net: changes.reduce((t, v) => t + v, 0),
-		gain: mean(ranked.filter((g) => g.win).map((g) => g.lpChange)),
-		loss: mean(ranked.filter((g) => !g.win).map((g) => g.lpChange)),
-		changes
-	};
-}
-function performance(games) {
-	if (!games.length) return null;
-	const rated = games.filter((g) => g.early || g.late);
-	const words = new Map();
-	for (const g of games) if (g.keyword) words.set(g.keyword, (words.get(g.keyword) ?? 0) + 1);
-	const lobbies = new Map();
-	for (const g of games) {
-		if (!g.avgTier) continue;
-		const key = `${g.avgTier.tier}:${g.avgTier.division ?? ""}`;
-		const hit = lobbies.get(key) ?? {
-			...g.avgTier,
-			n: 0
-		};
-		hit.n++;
-		lobbies.set(key, hit);
-	}
-	const lobby = [...lobbies.values()].sort((a, b) => b.n - a.n)[0];
-	return {
-		games: games.length,
-		opScore: mean(games.map((g) => g.opScore)),
-		opRank: mean(games.map((g) => g.opRank)),
-		mvp: games.filter((g) => g.best && g.win).length,
-		ace: games.filter((g) => g.best && !g.win).length,
-		kp: mean(games.map((g) => g.kp)),
-		dmgShare: mean(games.map((g) => g.dmgShare)),
-		goldShare: mean(games.map((g) => g.goldShare)),
-		visionShare: mean(games.map((g) => g.visionShare)),
-		takenShare: mean(games.map((g) => g.takenShare)),
-		deathShare: mean(games.map((g) => g.deathShare)),
-		convRank: mean(games.map((g) => g.convRank)),
-		lobbyConv: mean(games.map((g) => g.lobbyConv)),
-		laneScore: mean(games.map((g) => g.laneScore)),
-		strongEarly: rated.length ? rated.filter((g) => g.early === "UP").length / rated.length : null,
-		strongLate: rated.length ? rated.filter((g) => g.late === "UP").length / rated.length : null,
-		keywords: [...words].sort((a, b) => b[1] - a[1]).slice(0, 3),
-		lobby: lobby ? {
-			tier: lobby.tier,
-			division: lobby.division
-		} : null
-	};
-}
-function ladder(t) {
-	if (!t.tier) return null;
-	const i = LADDER.indexOf(t.tier);
-	if (i >= 0) return i * 400 + (4 - Math.min(4, Math.max(1, t.division ?? 4))) * 100 + Math.min(100, Math.max(0, t.lp ?? 0));
-	return APEX$2.includes(t.tier) ? APEX_BASE + Math.max(0, t.lp ?? 0) : null;
-}
-function ladderLabel(v) {
-	if (v >= APEX_BASE) return v === APEX_BASE ? "MASTER" : `+${v - APEX_BASE} LP`;
-	return `${LADDER[Math.floor(v / 400)]} ${ROMAN$1[4 - Math.floor(v % 400 / 100)]}`;
-}
-function lpSeries(games) {
-	return games.filter((g) => g.after).slice().reverse().flatMap((g) => {
-		const v = ladder(g.after);
-		return v === null ? [] : [{
-			v,
-			win: g.win,
-			label: pointLabel(g.after)
-		}];
 	});
 }
-function seasonSeries(seasons) {
-	return seasons.slice().reverse().flatMap((s) => {
-		const v = ladder(s);
-		if (v === null || !s.tier) return [];
-		return [{
-			v,
-			name: s.label,
-			label: `${s.label} · ${pointLabel({
-				tier: s.tier,
-				division: s.division,
-				lp: s.lp
-			})}`
-		}];
-	});
+function positionAt(timeline, pid, t) {
+	const frames = timeline?.frames ?? [];
+	const at = (i) => {
+		const p = frames[i]?.participantFrames?.[String(pid)]?.position;
+		return real(p) ? p : null;
+	};
+	const time = (i) => frames[i]?.timestamp ?? i * 6e4;
+	let i = 0;
+	while (i + 1 < frames.length && time(i + 1) <= t) i++;
+	const a = at(i);
+	const b = at(i + 1);
+	if (!a) return b;
+	if (!b || time(i + 1) === time(i)) return a;
+	const f = Math.min(1, Math.max(0, (t - time(i)) / (time(i + 1) - time(i))));
+	return {
+		x: a.x + (b.x - a.x) * f,
+		y: a.y + (b.y - a.y) * f
+	};
 }
-var SOLO_QUEUE, PAGE_SIZE, MAX_SCANNED, TARGET_SOLO, REMAKE_SECONDS, sum, kdaOf, perMin, mixOf, split, mean, LADDER, APEX$2, ROMAN$1, APEX_BASE, pointLabel;
-function init_soloqData() {
-	return (init_soloqData = __esmMin((() => {
-		init_data();
-		SOLO_QUEUE = 420;
-		PAGE_SIZE = 20;
-		MAX_SCANNED = 300;
-		TARGET_SOLO = 100;
-		REMAKE_SECONDS = 300;
-		sum = (games, f) => games.reduce((t, g) => t + f(g), 0);
-		kdaOf = (games) => (sum(games, (g) => g.k) + sum(games, (g) => g.a)) / Math.max(1, sum(games, (g) => g.d));
-		perMin = (games, f) => sum(games, f) / Math.max(1, sum(games, (g) => g.minutes));
-		mixOf = (games, phys, magic, tru) => {
-			const p = sum(games, phys);
-			const m = sum(games, magic);
-			const t = sum(games, tru);
-			const all = p + m + t;
-			return all > 0 ? {
-				phys: p / all,
-				magic: m / all,
-				true: t / all
-			} : null;
+function involvement(o, pid, kills, timeline, fights = []) {
+	if (o.by.includes(pid)) return "direct";
+	if (fights.some((f) => f.pids.has(pid) && f.converted.includes(o))) return "fight";
+	if (!o.at) return null;
+	if (kills.some((k) => k.t >= o.t - 6e4 && k.t <= o.t + 1e4 && k.at && dist(k.at, o.at) <= 5e3 && [
+		k.killer,
+		k.victim,
+		...k.assists
+	].includes(pid))) return "near";
+	const p = positionAt(timeline, pid, o.t);
+	if (p && dist(p, o.at) <= 5e3) return "near";
+	return (timeline?.frames ?? []).some((f, i) => {
+		const t = f.timestamp ?? i * 6e4;
+		const at = f.participantFrames?.[String(pid)]?.position;
+		return Math.abs(t - o.t) <= 45e3 && real(at) && dist(at, o.at) <= 5e3;
+	}) ? "near" : null;
+}
+function presenceOf(timeline, pid, team, from, to) {
+	const out = {
+		samples: 0,
+		enemyJungle: 0,
+		enemySide: 0,
+		awayFromBot: 0
+	};
+	const frames = timeline?.frames ?? [];
+	const foe = enemyOf(team);
+	for (let i = 1; i < frames.length; i++) {
+		const t = frames[i]?.timestamp ?? i * 6e4;
+		if (t < from || t > to) continue;
+		const p = frames[i]?.participantFrames?.[String(pid)]?.position;
+		if (!real(p)) continue;
+		const zone = zoneOf(p);
+		if (zone === "base" && sideOf(p) === team) continue;
+		out.samples++;
+		if (sideOf(p) === foe) out.enemySide++;
+		if (zone === "jungle" && sideOf(p) === foe) out.enemyJungle++;
+		if (laneOf(p) !== "BOT") out.awayFromBot++;
+	}
+	return out;
+}
+function macroOf(model, timeline, me) {
+	if (!me.pid || !timeline?.frames?.length) return null;
+	const events = eventsOf(timeline);
+	if (!events.length) return null;
+	const teamByPid = new Map(model.players.filter((p) => p.pid).map((p) => [p.pid, p.team]));
+	const teamOf = (pid) => teamByPid.get(pid);
+	const objectives = objectivesOf(events, teamOf);
+	const kills = killsOf(events);
+	const fights = fightsOf(kills, objectives, teamOf);
+	const pid = me.pid;
+	const involved = new Map();
+	for (const o of objectives.filter((x) => x.team === me.team)) {
+		const how = involvement(o, pid, kills, timeline, fights);
+		if (how) involved.set(o, how);
+	}
+	const duration = model.duration * 1e3;
+	const players = model.players.filter((p) => p.pid).map((p) => {
+		const mine = objectives.filter((o) => o.team === p.team);
+		return {
+			pid: p.pid,
+			team: p.team,
+			involved: mine.filter((o) => involvement(o, p.pid, kills, timeline, fights)).length,
+			teamObjectives: mine.length,
+			pre15: presenceOf(timeline, p.pid, p.team, MIN, PRE15_MS),
+			late: presenceOf(timeline, p.pid, p.team, MIN, duration)
 		};
-		split = (key, games) => ({
-			key,
-			games: games.length,
-			wins: games.filter((g) => g.win).length
+	});
+	const path = (timeline.frames ?? []).map((f, i) => ({
+		t: f.timestamp ?? i * 6e4,
+		at: f.participantFrames?.[String(pid)]?.position
+	})).filter((x) => real(x.at));
+	const early = kills.filter((k) => k.t <= PRE15_MS);
+	const inEnemyJungle = (k) => !!k.at && zoneOf(k.at) === "jungle" && sideOf(k.at) === enemyOf(me.team);
+	const outsideBot = (k) => !!k.at && laneOf(k.at) !== "BOT";
+	return {
+		objectives,
+		kills,
+		fights,
+		me,
+		team: me.team,
+		involved,
+		joined: fights.filter((f) => f.pids.has(pid)),
+		players,
+		path,
+		myKills: kills.filter((k) => k.killer === pid),
+		myDeaths: kills.filter((k) => k.victim === pid),
+		preKills: {
+			kills: early.filter((k) => k.killer === pid && inEnemyJungle(k)).length,
+			deaths: early.filter((k) => k.victim === pid && inEnemyJungle(k)).length,
+			assists: early.filter((k) => k.assists.includes(pid) && inEnemyJungle(k)).length,
+			outsideBot: early.filter((k) => (k.killer === pid || k.assists.includes(pid)) && outsideBot(k)).length
+		},
+		duration
+	};
+}
+function fightResult(f, team) {
+	return f.winner === 0 ? "EVEN" : f.winner === team ? "WON" : "LOST";
+}
+function convertedBy(f, team) {
+	return f.converted.filter((o) => o.team === team);
+}
+var MIN, PRE15_MS, FIGHT_GAP_MS, FIGHT_RADIUS, MIN_FIGHT_DEATHS, CONVERT_MS, AROUND, AROUND_FRAME_MS, GRUB_MERGE_MS, MAP_SIZE$1, RIVER, RIVER_HALF, LANE_EDGE, MID_HALF, BASE, dist, real, enemyOf, MONSTER$1, centroid, share;
+function init_macro() {
+	return (init_macro = __esmMin((() => {
+		MIN = 6e4;
+		PRE15_MS = 15 * MIN;
+		FIGHT_GAP_MS = 2e4;
+		FIGHT_RADIUS = 4200;
+		MIN_FIGHT_DEATHS = 3;
+		CONVERT_MS = 9e4;
+		AROUND = 5e3;
+		AROUND_FRAME_MS = 45e3;
+		GRUB_MERGE_MS = 9e4;
+		MAP_SIZE$1 = 14900;
+		RIVER = 14800;
+		RIVER_HALF = 1150;
+		LANE_EDGE = 2100;
+		MID_HALF = 1250;
+		BASE = 3700;
+		dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+		real = (p) => !!p && Number.isFinite(p.x) && Number.isFinite(p.y) && (p.x > 0 || p.y > 0);
+		enemyOf = (team) => team === 100 ? 200 : 100;
+		MONSTER$1 = {
+			DRAGON: "DRAGON",
+			RIFTHERALD: "HERALD",
+			BARON_NASHOR: "BARON",
+			HORDE: "GRUBS",
+			ATAKHAN: "ATAKHAN"
+		};
+		centroid = (pts) => ({
+			x: pts.reduce((t, p) => t + p.x, 0) / pts.length,
+			y: pts.reduce((t, p) => t + p.y, 0) / pts.length
 		});
-		mean = (values) => {
-			const list = values.filter((v) => typeof v === "number" && Number.isFinite(v));
-			return list.length ? list.reduce((t, v) => t + v, 0) / list.length : null;
-		};
-		LADDER = [
-			"IRON",
-			"BRONZE",
-			"SILVER",
-			"GOLD",
-			"PLATINUM",
-			"EMERALD",
-			"DIAMOND"
-		];
-		APEX$2 = [
-			"MASTER",
-			"GRANDMASTER",
-			"CHALLENGER"
-		];
-		ROMAN$1 = [
-			"",
-			"I",
-			"II",
-			"III",
-			"IV"
-		];
-		APEX_BASE = LADDER.length * 400;
-		pointLabel = (t) => `${t.tier}${APEX$2.includes(t.tier) || !t.division ? "" : ` ${ROMAN$1[t.division]}`} · ${t.lp ?? 0} LP`;
+		share = (part, total) => total > 0 ? part / total : void 0;
 	})))();
 }
 
-function Rows({ rows }) {
-	return u("ul", {
-		class: "ef-sq-rows",
-		children: rows.map((r) => {
-			const wr = rate(r.wins, r.games);
-			return u("li", {
-				"data-good": wr >= 50 ? "true" : "false",
-				children: [
-					u("span", { children: r.label }),
-					u("small", { children: `${r.wins}W ${r.games - r.wins}L${r.extra ? ` · ${r.extra}` : ""}` }),
-					u("i", { style: { "--w": `${wr}%` } }),
-					u("b", { children: `${wr}%` })
-				]
-			}, r.key);
-		})
-	});
-}
-function RankPanel({ entry, games }) {
-	const tier = entry?.tier && entry.tier !== "NONE" ? entry.tier : "";
-	const label = tier ? tierLabel(tier, entry?.division) : "";
-	const lp = entry?.leaguePoints ?? 0;
-	const wins = entry?.wins ?? 0;
-	const losses = entry?.losses ?? 0;
-	const peak = tierLabel(entry?.highestTier, entry?.highestDivision);
-	const prev = tierLabel(entry?.previousSeasonEndTier, entry?.previousSeasonEndDivision);
-	const streak = games ? streakOf(games) : null;
-	const recent = games?.slice(0, 20) ?? [];
-	return u("section", {
-		class: "ef-dos-panel ef-sq-panel",
-		"data-kind": "rank",
-		children: [
-			u("h4", { children: ["SOLO / DUO ", u("small", { children: `SEASON · ${wins}W ${losses}L` })] }),
-			u("div", {
-				class: "ef-sq-rank",
-				"data-tier": tier || "UNRANKED",
-				children: [tier ? u("span", {
-					class: "ef-sq-crest",
-					style: { backgroundImage: `url("${crestUrl(tier)}")` }
-				}) : u("span", { class: "ef-sq-crest" }), u("div", { children: [
-					u("b", { children: label || "UNRANKED" }),
-					u("small", { children: tier ? `${lp} LP` : entry?.provisionalGamesRemaining ? `${entry.provisionalGamesRemaining} PLACEMENTS LEFT` : "NO RANK THIS SEASON" }),
-					tier && !APEX$1.has(tier) ? u("span", {
-						class: "ef-sq-lp",
-						children: u("i", { style: { width: `${Math.min(100, lp)}%` } })
-					}) : null
-				] })]
-			}),
-			u("dl", {
-				class: "ef-dos-stats",
-				children: [
-					u("div", { children: [u("dt", { children: "WIN RATE" }), u("dd", { children: wins + losses ? `${rate(wins, wins + losses)}%` : "—" })] }),
-					u("div", { children: [u("dt", { children: "PEAK" }), u("dd", { children: peak || "—" })] }),
-					u("div", { children: [u("dt", { children: "LAST SEASON" }), u("dd", { children: prev || "—" })] })
-				]
-			}),
-			recent.length ? u("div", {
-				class: "ef-sq-recent",
-				children: [u("p", { children: [
-					u("small", { children: `LAST ${recent.length}` }),
-					u("b", { children: `${rate(recent.filter((g) => g.win).length, recent.length)}%` }),
-					streak && streak.n > 1 ? u("em", {
-						"data-win": String(streak.win),
-						children: `${streak.n}${streak.win ? "W" : "L"} STREAK`
-					}) : null,
-					u("small", { children: ago(recent[0].created + recent[0].minutes * 6e4) })
-				] }), u("div", {
-					class: "ef-dos-form",
-					"aria-label": "Last games, oldest to newest",
-					children: [...recent].reverse().map((g) => u("i", { "data-win": String(g.win) }, g.id))
-				})]
-			}) : null
-		]
-	});
-}
-function CombatPanel({ games }) {
-	const avg = averages(games);
-	const cells = avg ? [
-		["K / D / A", `${dec(avg.k)} / ${dec(avg.d)} / ${dec(avg.a)}`],
-		["KDA", dec(avg.kda, 2)],
-		["CS / MIN", dec(avg.csMin)],
-		["GOLD / MIN", int.format(Math.round(avg.goldMin))],
-		["DMG / MIN", int.format(Math.round(avg.dmgMin))],
-		["TAKEN / MIN", int.format(Math.round(avg.takenMin))],
-		["VISION / MIN", dec(avg.visionMin, 2)],
-		["DMG / GOLD", dec(avg.dmgPerGold, 2)]
-	] : [];
-	return u("section", {
-		class: "ef-dos-panel ef-sq-panel",
-		"data-kind": "combat",
-		children: [u("h4", { children: ["COMBAT ", u("small", { children: avg ? `PER GAME · AVG ${clock(avg.minutes * 60)}` : "PER GAME" })] }), avg ? u("dl", {
-			class: "ef-sq-grid",
-			children: cells.map(([k, v]) => u("div", { children: [u("dt", { children: k }), u("dd", { children: v })] }, k))
-		}) : u(Empty, { label: "NO SOLO/DUO GAMES" })]
-	});
-}
-function ContrastPanel({ games }) {
-	const rows = winsVsLosses(games);
-	return u("section", {
-		class: "ef-dos-panel ef-sq-panel",
-		"data-kind": "contrast",
-		children: [u("h4", { children: ["WINS VS LOSSES ", u("small", { children: "WHAT CHANGES" })] }), rows.length ? u(x, { children: [u("p", {
-			class: "ef-sq-legend",
-			children: [u("span", {
-				"data-side": "win",
-				children: "IN WINS"
-			}), u("span", {
-				"data-side": "loss",
-				children: "IN LOSSES"
-			})]
-		}), u("ul", {
-			class: "ef-sq-vs",
-			children: rows.map((r) => {
-				const total = r.win + r.loss;
-				const share = total > 0 ? r.win / total : .5;
-				const fmt = (v) => r.digits ? dec(v, r.digits) : int.format(Math.round(v));
-				return u("li", {
-					"data-better": (r.lowerIsBetter ? r.win < r.loss : r.win > r.loss) ? "win" : "loss",
-					children: [
-						u("b", { children: fmt(r.win) }),
-						u("span", {
-							class: "ef-sq-tug",
-							style: { "--a": `${(share * 100).toFixed(2)}%` },
-							children: u("i", {})
-						}),
-						u("b", { children: fmt(r.loss) }),
-						u("small", { children: r.label })
-					]
-				}, r.label);
-			})
-		})] }) : u(Empty, { label: games.length ? "NEEDS WINS AND LOSSES" : "NO SOLO/DUO GAMES" })]
-	});
-}
-function ChampionsPanel({ games, champions, season }) {
-	const fromSeason = !!season?.champs.length;
-	const rows = fromSeason ? season.champs.slice(0, 5).map((c) => ({
-		id: c.id,
-		games: c.games,
-		wins: c.wins,
-		line: `${c.games}G · ${dec(c.kda)} KDA · ${dec(c.csMin)} CS${c.opScore !== null ? ` · OP ${dec(c.opScore)}` : ""}`
-	})) : byChampion(games).map((c) => ({
-		id: c.id,
-		games: c.games,
-		wins: c.wins,
-		line: `${c.games}G · ${dec(c.kda)} KDA · ${dec(c.csMin)} CS`
-	}));
-	return u("section", {
-		class: "ef-dos-panel ef-sq-panel",
-		"data-kind": "champions",
-		children: [u("h4", { children: ["OPERATORS ", u("small", { children: fromSeason ? `${season.season ? `${season.season} · ` : ""}${season.championGames} GAMES · OP.GG` : `SOLO/DUO · LAST ${games.length}` })] }), u("ul", {
-			class: "ef-dos-list",
-			children: rows.length ? rows.map((c) => {
-				const champ = champions.get(c.id);
-				const wr = rate(c.wins, c.games);
-				return u("li", { children: [
-					u("img", {
-						src: champ?.icon || champIcon(c.id),
-						alt: ""
-					}),
-					u("span", {
-						class: "ef-dos-name",
-						children: [u("b", { children: champ?.name ?? `#${c.id}` }), u("small", { children: c.line })]
-					}),
-					u("span", {
-						class: "ef-dos-rate",
-						children: [u("b", { children: `${wr}%` }), u("i", { style: { "--w": `${wr}%` } })]
-					})
-				] }, c.id);
-			}) : u(Empty, { label: "NO SOLO/DUO GAMES" })
-		})]
-	});
-}
-function LadderChart({ points, kind }) {
-	const values = points.map((p) => p.v);
-	let lo = Math.floor(Math.min(...values) / 100) * 100;
-	let hi = Math.ceil(Math.max(...values) / 100) * 100;
-	if (hi - lo < 200) {
-		lo = Math.max(0, Math.floor(((lo + hi) / 2 - 100) / 100) * 100);
-		hi = lo + 200;
-	}
-	const step = hi - lo > 1200 ? 400 : hi - lo > 600 ? 200 : 100;
-	const lines = [];
-	for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) lines.push(v);
-	const x = (i) => points.length === 1 ? 50 : i / (points.length - 1) * 100;
-	const y = (v) => 100 - (v - lo) / (hi - lo) * 100;
-	return u("div", {
-		class: "ef-sq-chart",
-		"data-kind": kind,
-		children: [
-			lines.map((v) => u("span", {
-				class: "ef-sq-chart-line",
-				style: { top: `${y(v).toFixed(2)}%` },
-				children: u("small", { children: ladderLabel(v) })
-			}, v)),
-			u("svg", {
-				viewBox: "0 0 100 100",
-				preserveAspectRatio: "none",
-				"aria-hidden": "true",
-				children: u("polyline", {
-					points: points.map((p, i) => `${x(i).toFixed(2)},${y(p.v).toFixed(2)}`).join(" "),
-					"vector-effect": "non-scaling-stroke"
-				})
-			}),
-			points.map((p, i) => u("i", {
-				"data-win": p.win === void 0 ? void 0 : String(p.win),
-				style: {
-					left: `${x(i).toFixed(2)}%`,
-					top: `${y(p.v).toFixed(2)}%`
-				},
-				title: p.label
-			}, i)),
-			kind === "seasons" && points.length > 1 ? u("p", {
-				class: "ef-sq-chart-x",
-				children: [u("span", { children: points[0].name }), u("span", { children: points[points.length - 1].name })]
-			}) : null
-		]
-	});
-}
-function LpPanel({ solo }) {
-	const lp = lpTrend(solo.games);
-	const top = lp ? Math.max(1, ...lp.changes.map((v) => Math.abs(v))) : 1;
-	const series = lpSeries(solo.games);
-	return u("section", {
-		class: "ef-dos-panel ef-sq-panel",
-		"data-kind": "lp",
-		children: [u("h4", { children: [
-			`LP${solo.season ? ` · ${solo.season}` : ""}`,
-			" ",
-			u("small", { children: lp ? `LAST ${lp.games} GAMES · OP.GG` : "OP.GG" })
-		] }), lp ? u(x, { children: [
-			u("div", {
-				class: "ef-dos-big",
-				"data-sign": lp.net > 0 ? "up" : lp.net < 0 ? "down" : "even",
-				children: [u("b", { children: [signed$1(lp.net), u("i", { children: "LP" })] }), u("span", { children: "NET" })]
-			}),
-			u("dl", {
-				class: "ef-dos-stats",
-				children: [
-					u("div", { children: [u("dt", { children: "AVG GAIN" }), u("dd", { children: lp.gain !== null ? signed$1(Math.round(lp.gain)) : "—" })] }),
-					u("div", { children: [u("dt", { children: "AVG LOSS" }), u("dd", { children: lp.loss !== null ? signed$1(Math.round(lp.loss)) : "—" })] }),
-					u("div", { children: [u("dt", { children: "GAIN : LOSS" }), u("dd", { children: lp.gain !== null && lp.loss ? dec(lp.gain / Math.abs(lp.loss), 2) : "—" })] })
-				]
-			}),
-			series.length > 1 ? u(LadderChart, {
-				points: series,
-				kind: "games"
-			}) : u("div", {
-				class: "ef-sq-lpbars",
-				"aria-label": "LP per game, oldest to newest",
-				children: lp.changes.map((v, i) => u("i", {
-					"data-up": v >= 0 ? "true" : "false",
-					style: { "--h": `${Math.round(Math.abs(v) / top * 100)}%` },
-					title: `${signed$1(v)} LP`
-				}, i))
-			})
-		] }) : u(Empty, { label: "NO LP DATA" })]
-	});
-}
-function PerformancePanel({ solo }) {
-	const p = performance(solo.games);
-	const cells = p ? [
-		["KILL PART.", pct$1(p.kp)],
-		["DMG SHARE", pct$1(p.dmgShare)],
-		["GOLD SHARE", pct$1(p.goldShare)],
-		["VISION SHARE", pct$1(p.visionShare)],
-		["TAKEN SHARE", pct$1(p.takenShare)],
-		["DEATH SHARE", pct$1(p.deathShare)],
-		["LANE SCORE", p.laneScore !== null ? String(Math.round(p.laneScore)) : "—"],
-		["LOBBY RANK", p.opRank !== null ? `#${dec(p.opRank)}` : "—"]
-	] : [];
-	return u("section", {
-		class: "ef-dos-panel ef-sq-panel",
-		"data-kind": "performance",
-		children: [u("h4", { children: ["PERFORMANCE ", u("small", { children: `OP.GG${solo.updated ? ` · ${ago(solo.updated)}` : ""}` })] }), p ? u(x, { children: [
-			u("div", {
-				class: "ef-dos-big",
-				children: [u("b", { children: dec(p.opScore) }), u("span", { children: "OP SCORE" })]
-			}),
-			u("dl", {
-				class: "ef-sq-grid",
-				"data-cols": "3",
-				children: cells.map(([k, v]) => u("div", { children: [u("dt", { children: k }), u("dd", { children: v })] }, k))
-			}),
-			u("p", {
-				class: "ef-sq-tags",
-				children: [
-					p.strongEarly !== null ? u("span", {
-						"data-tone": p.strongEarly >= .5 ? "up" : "down",
-						children: `STRONG EARLY ${pct$1(p.strongEarly)}`
-					}) : null,
-					p.strongLate !== null ? u("span", {
-						"data-tone": p.strongLate >= .5 ? "up" : "down",
-						children: `STRONG LATE ${pct$1(p.strongLate)}`
-					}) : null,
-					p.mvp ? u("span", {
-						"data-tone": "up",
-						children: `MVP ×${p.mvp}`
-					}) : null,
-					p.ace ? u("span", { children: `ACE ×${p.ace}` }) : null,
-					p.keywords.map(([k, n]) => u("span", { children: `${words(k)} ×${n}` }, k)),
-					p.lobby ? u("span", { children: `LOBBY ${opggTier(p.lobby)}` }) : null
-				]
-			})
-		] }) : u(Empty, { label: "NO OP.GG GAMES" })]
-	});
-}
-function SeasonsPanel({ solo, entry }) {
-	const current = solo.league?.tier ? {
-		label: solo.season ?? "NOW",
-		tier: solo.league.tier,
-		division: solo.league.division,
-		lp: solo.league.lp
-	} : null;
-	const rows = [...current ? [current] : [], ...solo.past];
-	const series = seasonSeries(rows.slice(0, 12));
-	const peak = tierLabel(entry?.highestTier, entry?.highestDivision);
-	return u("section", {
-		class: "ef-dos-panel ef-sq-panel",
-		"data-kind": "seasons",
-		children: [
-			u("h4", { children: ["SEASONS ", u("small", { children: peak ? `PEAK THIS SEASON · ${peak}` : "OP.GG" })] }),
-			series.length > 1 ? u(LadderChart, {
-				points: series,
-				kind: "seasons"
-			}) : null,
-			rows.length ? u("ul", {
-				class: "ef-sq-seasons",
-				children: rows.slice(0, 7).map((r, i) => u("li", {
-					"data-now": i === 0 && current ? "true" : void 0,
-					children: [
-						u("img", {
-							src: crestUrl(r.tier),
-							alt: ""
-						}),
-						u("span", { children: r.label }),
-						u("b", { children: opggTier(r) })
-					]
-				}, `${r.label}-${i}`))
-			}) : u(Empty, { label: "NO PAST SEASONS" })
-		]
-	});
-}
-function DamagePanel({ games, solo }) {
-	const d = damageProfile(games);
-	const lobby = solo ? performance(solo.games) : null;
-	if (!d) return u("section", {
-		class: "ef-dos-panel ef-sq-panel",
-		"data-kind": "damage",
-		children: [u("h4", { children: ["DAMAGE ", u("small", { children: "PER MIN" })] }), u(Empty, { label: "NO DAMAGE DATA" })]
-	});
-	const scale = Math.max(1, d.dealtMin, d.takenMin + d.mitigatedMin);
-	const width = (v) => `${(v / scale * 100).toFixed(2)}%`;
-	const segs = (mix, total) => mix ? TYPES.map((t) => mix[t] > 0 ? u("i", {
-		"data-t": t,
-		style: { width: width(total * mix[t]) },
-		title: `${t.toUpperCase()} ${pct$1(mix[t])}`
-	}, t) : null) : u("i", {
-		"data-t": "all",
-		style: { width: width(total) }
-	});
-	const mixLine = (mix) => mix ? u("small", {
-		class: "ef-pgr-mix",
-		children: TYPES.filter((t) => mix[t] > 0).map((t) => u("span", {
-			"data-t": t,
-			children: pct$1(mix[t])
-		}, t))
+function Rank({ r, of }) {
+	return r ? u("em", {
+		class: "ef-pgr-rank",
+		"data-rank": r <= 3 ? String(r) : "n",
+		children: [`#${r}`, u("small", { children: `/${of}` })]
 	}) : null;
-	const cells = [
-		["DMG / LIFE", int.format(Math.round(d.perLife))],
-		["MITIGATED / MIN", int.format(Math.round(d.mitigatedMin))],
-		["HEALED / MIN", int.format(Math.round(d.healMin))]
-	];
+}
+function ObjectivesPanel({ macro }) {
+	const { objectives, involved, team, duration } = macro;
+	const ours = objectives.filter((o) => o.team === team);
+	const how = [...involved.values()];
+	const direct = how.filter((v) => v === "direct").length;
+	const viaFight = how.filter((v) => v === "fight").length;
+	const near = how.filter((v) => v === "near").length;
+	const ways = [
+		direct ? `${direct} on the kill` : "",
+		viaFight ? `${viaFight} through the fight that won it` : "",
+		near ? `${near} around it (flank, vision, cover)` : ""
+	].filter(Boolean).join(", ");
+	const part = share(involved.size, ours.length);
+	const shares = macro.players.map((p) => share(p.involved, p.teamObjectives));
+	const mine = macro.players.find((p) => p.pid === macro.me.pid);
+	const myShare = mine ? share(mine.involved, mine.teamObjectives) : void 0;
+	const r = isNum(myShare) ? 1 + shares.filter((s) => isNum(s) && s > myShare).length : null;
+	const kinds = ORDER.filter((k) => objectives.some((o) => o.kind === k));
+	const count = (list) => list.reduce((t, o) => t + weight(o), 0);
 	return u("section", {
-		class: "ef-dos-panel ef-sq-panel",
-		"data-kind": "damage",
+		class: "ef-pgr-panel",
+		"data-kind": "objectives",
+		style: sides(team),
 		children: [
-			u("h4", { children: ["DAMAGE ", u("small", { children: `LAST ${games.length} · PER MIN` })] }),
+			u("h4", { children: ["OBJECTIVE CONTROL ", u("small", { children: "YOUR PART" })] }),
 			u("div", {
-				class: "ef-dos-big",
-				children: [u("b", { children: [dec(d.conv, 2), u("i", { children: "×" })] }), u("span", { children: "DEALT ÷ TAKEN" })]
+				class: "ef-pgr-big",
+				children: [u("b", { children: [involved.size, u("i", { children: `/${ours.length}` })] }), u("span", { children: [u(Rank, {
+					r,
+					of: macro.players.length
+				}), u("small", { children: isNum(part) ? `${pct$1(part)} OF YOUR TEAM'S` : "NO OBJECTIVES" })] })]
 			}),
 			u("p", {
 				class: "ef-pgr-say",
-				children: d.conv >= 1 ? u(x, { children: [
-					"You deal ",
-					u("b", { children: dec(d.conv, 2) }),
-					" damage to champions for every 1 you take."
+				children: ours.length ? u(x, { children: [
+					"You were part of ",
+					u("b", { children: involved.size }),
+					" of your team's ",
+					u("b", { children: ours.length }),
+					" objectives",
+					ways ? `: ${ways}` : "",
+					"."
+				] }) : "Your team took no objectives."
+			}),
+			u("ul", {
+				class: "ef-pgr-objs",
+				children: kinds.map((k) => {
+					const a = objectives.filter((o) => o.kind === k && o.team === team);
+					const b = objectives.filter((o) => o.kind === k && o.team !== team);
+					const you = a.filter((o) => involved.has(o));
+					return u("li", { children: [
+						u("span", { children: KIND_LABEL[k] }),
+						u("b", {
+							"data-lead": count(a) > count(b) ? "me" : count(b) > count(a) ? "opp" : "even",
+							children: `${count(a)} – ${count(b)}`
+						}),
+						u("small", { children: a.length ? `YOU ${you.length}/${a.length}` : "" })
+					] }, k);
+				})
+			}),
+			u("div", {
+				class: "ef-pgr-when",
+				"aria-label": "Objectives over time",
+				children: objectives.map((o, i) => u("i", {
+					"data-team": String(o.team),
+					"data-me": involved.has(o) ? "" : void 0,
+					"data-kind": o.kind,
+					style: { left: `${Math.min(100, o.t / Math.max(1, duration) * 100).toFixed(2)}%` },
+					title: `${sec(o.t)} ${KIND_SHORT[o.kind]}${o.count > 1 ? ` ×${o.count}` : ""} · ${o.team === team ? involved.has(o) ? "your team, with you" : "your team" : "enemy"}`
+				}, i))
+			}),
+			u("ul", {
+				class: "ef-pgr-legend",
+				"data-kind": "dots",
+				children: [
+					u("li", {
+						"data-dot": "me",
+						children: "WITH YOU"
+					}),
+					u("li", {
+						"data-dot": String(team),
+						children: "YOUR TEAM"
+					}),
+					u("li", {
+						"data-dot": String(enemyOf(team)),
+						children: "ENEMY"
+					})
+				]
+			})
+		]
+	});
+}
+function fightPart(f, pid) {
+	if (!f.pids.has(pid)) return "ABSENT";
+	const k = f.kills.filter((x) => x.killer === pid).length;
+	const a = f.kills.filter((x) => x.assists.includes(pid)).length;
+	const d = f.kills.filter((x) => x.victim === pid).length;
+	return [
+		k ? `${k}K` : "",
+		a ? `${a}A` : "",
+		d ? "DIED" : ""
+	].filter(Boolean).join(" ") || "PRESENT";
+}
+function conversion(list, f) {
+	const by = new Map();
+	for (const o of list) by.set(o.kind, (by.get(o.kind) ?? 0) + weight(o));
+	const first = list[0];
+	return `${[...by.entries()].map(([k, n]) => `${KIND_SHORT[k]}${n > 1 ? ` ×${n}` : ""}`).join(" · ")}${first ? ` +${sec(Math.max(0, first.t - f.end))}` : ""}`;
+}
+function FightsPanel({ macro }) {
+	const { fights, joined, team } = macro;
+	const pid = macro.me.pid;
+	const won = joined.filter((f) => fightResult(f, team) === "WON");
+	const converted = joined.filter((f) => convertedBy(f, team).length);
+	const thrown = joined.filter((f) => convertedBy(f, enemyOf(team)).length && fightResult(f, team) === "LOST");
+	const rows = fights.slice(-8);
+	return u("section", {
+		class: "ef-pgr-panel",
+		"data-kind": "fights",
+		style: sides(team),
+		children: [
+			u("h4", { children: ["TEAMFIGHTS ", u("small", { children: "3+ DEATHS · 1:30 TO CONVERT" })] }),
+			u("div", {
+				class: "ef-pgr-big",
+				children: [u("b", { children: [converted.length, u("i", { children: `/${joined.length}` })] }), u("span", { children: [u("small", { children: "CONVERTED INTO OBJECTIVES" }), u("small", { children: `${fights.length} FIGHTS · YOU IN ${joined.length} · WON ${won.length}${thrown.length ? ` · ${thrown.length} GAVE OBJECTIVES` : ""}` })] })]
+			}),
+			u("p", {
+				class: "ef-pgr-say",
+				children: joined.length ? u(x, { children: [
+					"Your team turned ",
+					u("b", { children: converted.length }),
+					" of the ",
+					u("b", { children: joined.length }),
+					" fights you joined into an objective within 1:30 of the last death."
+				] }) : fights.length ? "You were not in any of the teamfights." : "No teamfights of 3 or more deaths this game."
+			}),
+			rows.length ? u("ol", {
+				class: "ef-pgr-fights",
+				children: rows.map((f) => {
+					const result = fightResult(f, team);
+					const ours = convertedBy(f, team);
+					const theirs = convertedBy(f, enemyOf(team));
+					return u("li", {
+						"data-result": result.toLowerCase(),
+						"data-in": f.pids.has(pid) ? "" : void 0,
+						children: [
+							u("time", { children: sec(f.start) }),
+							u("b", { children: `${f.deaths[enemyOf(team)] ?? 0}–${f.deaths[team] ?? 0}` }),
+							u("span", {
+								class: "ef-pgr-fight-res",
+								children: result
+							}),
+							u("span", {
+								class: "ef-pgr-fight-me",
+								children: fightPart(f, pid)
+							}),
+							u("span", {
+								class: "ef-pgr-fight-obj",
+								"data-side": ours.length ? "ally" : theirs.length ? "enemy" : void 0,
+								children: ours.length ? `→ ${conversion(ours, f)}` : theirs.length ? `ENEMY ${conversion(theirs, f)}` : "—"
+							})
+						]
+					}, f.start);
+				})
+			}) : null,
+			u("p", {
+				class: "ef-pgr-note",
+				children: "Score is kills for your team – kills for theirs. A fight ends at its last death."
+			})
+		]
+	});
+}
+function MiniMap({ macro }) {
+	const size = 150;
+	const lane = (d) => u("path", {
+		d,
+		class: "ef-pgr-lane"
+	});
+	return u("svg", {
+		class: "ef-pgr-map",
+		viewBox: `0 0 ${size} ${size}`,
+		role: "img",
+		"aria-label": "Your position every minute",
+		children: [
+			u("rect", {
+				x: "0",
+				y: "0",
+				width: size,
+				height: size,
+				class: "ef-pgr-ground"
+			}),
+			u("path", {
+				d: `M${size * .04} ${size * .04} L${size * .96} ${size * .96}`,
+				class: "ef-pgr-river"
+			}),
+			lane(`M${size * .07} ${size * .93} L${size * .07} ${size * .07} L${size * .93} ${size * .07}`),
+			lane(`M${size * .07} ${size * .93} L${size * .93} ${size * .93} L${size * .93} ${size * .07}`),
+			lane(`M${size * .1} ${size * .9} L${size * .9} ${size * .1}`),
+			u("rect", {
+				x: "0",
+				y: size * .75,
+				width: size * .25,
+				height: size * .25,
+				class: "ef-pgr-base",
+				"data-team": "100"
+			}),
+			u("rect", {
+				x: size * .75,
+				y: "0",
+				width: size * .25,
+				height: size * .25,
+				class: "ef-pgr-base",
+				"data-team": "200"
+			}),
+			macro.path.map((s, i) => {
+				const p = project(s.at, size);
+				return u("circle", {
+					cx: p.x.toFixed(1),
+					cy: p.y.toFixed(1),
+					r: "2.4",
+					class: "ef-pgr-step",
+					"data-early": s.t <= 9e5 ? "" : void 0
+				}, i);
+			}),
+			macro.myKills.filter((k) => k.at).map((k, i) => {
+				const p = project(k.at, size);
+				return u("rect", {
+					x: (p.x - 2.6).toFixed(1),
+					y: (p.y - 2.6).toFixed(1),
+					width: "5.2",
+					height: "5.2",
+					class: "ef-pgr-kill",
+					transform: `rotate(45 ${p.x.toFixed(1)} ${p.y.toFixed(1)})`
+				}, `k${i}`);
+			}),
+			macro.myDeaths.filter((k) => k.at).map((k, i) => {
+				const p = project(k.at, size);
+				return u("path", {
+					d: `M${p.x - 3} ${p.y - 3} L${p.x + 3} ${p.y + 3} M${p.x + 3} ${p.y - 3} L${p.x - 3} ${p.y + 3}`,
+					class: "ef-pgr-death"
+				}, `d${i}`);
+			})
+		]
+	});
+}
+function MapPanel({ macro, all }) {
+	const me = macro.me;
+	const mine = macro.players.find((p) => p.pid === me.pid);
+	const allies = macro.players.filter((p) => p.team === macro.team);
+	const enemies = macro.players.filter((p) => p.team !== macro.team);
+	const ej = (p) => share(p.pre15.enemyJungle, p.pre15.samples);
+	const fwd = (p) => share(p.late.enemySide, p.late.samples);
+	const myEj = ej(mine);
+	const ejRank = isNum(myEj) ? 1 + macro.players.filter((p) => isNum(ej(p)) && ej(p) > myEj).length : null;
+	const mean = (list, f) => {
+		const vs = list.map(f).filter(isNum);
+		return vs.length ? vs.reduce((t, v) => t + v, 0) / vs.length : void 0;
+	};
+	const deathsForward = macro.myDeaths.filter((k) => k.at && k.at.x + k.at.y > 14900 - 100 === (macro.team === 100)).length;
+	const support = me.pos === "UTILITY";
+	const roam = share(mine.pre15.awayFromBot, mine.pre15.samples);
+	const enemyCs = S(me, "neutralMinionsKilledEnemyJungle");
+	const rows = [
+		[
+			"ENEMY JUNGLE · PRE-15",
+			isNum(myEj) ? pct$1(myEj) : "—",
+			`${mine.pre15.enemyJungle} OF ${mine.pre15.samples} MIN · TEAM ${pct$1(mean(allies, ej))}`
+		],
+		[
+			"FORWARD · ENEMY HALF",
+			isNum(fwd(mine)) ? pct$1(fwd(mine)) : "—",
+			`TEAM ${pct$1(mean(allies, fwd))} · ENEMY ${pct$1(mean(enemies, fwd))}`
+		],
+		[
+			"DEATHS IN ENEMY HALF",
+			`${deathsForward}/${macro.myDeaths.length}`,
+			null
+		]
+	];
+	if (support || me.pos === "MIDDLE") rows.push([
+		"ROAMS · PRE-15",
+		isNum(roam) ? pct$1(roam) : "—",
+		`${mine.pre15.awayFromBot} MIN ${support ? "AWAY FROM BOT" : "OFF LANE"} · ${macro.preKills.outsideBot} TAKEDOWNS`
+	]);
+	if (me.pos === "JUNGLE" || isNum(enemyCs) && enemyCs > 0) rows.push([
+		"ENEMY JUNGLE CS",
+		isNum(enemyCs) ? int.format(enemyCs) : "—",
+		`TAKEDOWNS THERE PRE-15 ${macro.preKills.kills + macro.preKills.assists} · DEATHS ${macro.preKills.deaths}`
+	]);
+	return u("section", {
+		class: "ef-pgr-panel",
+		"data-kind": "map",
+		children: [
+			u("h4", { children: ["MAP CONTROL ", u("small", { children: "YOUR POSITION EVERY MINUTE" })] }),
+			u("div", {
+				class: "ef-pgr-mapbox",
+				children: [u(MiniMap, { macro }), u("dl", {
+					class: "ef-pgr-list",
+					children: rows.map(([k, v, note]) => u("div", { children: [
+						u("dt", { children: k }),
+						u("dd", { children: [v, k === "ENEMY JUNGLE · PRE-15" ? u(Rank, {
+							r: ejRank,
+							of: macro.players.length
+						}) : null] }),
+						note ? u("dd", {
+							class: "ef-pgr-sub",
+							children: note
+						}) : null
+					] }, k))
+				})]
+			}),
+			u("ul", {
+				class: "ef-pgr-legend",
+				"data-kind": "map",
+				children: [
+					u("li", {
+						"data-m": "early",
+						children: "PRE-15"
+					}),
+					u("li", {
+						"data-m": "late",
+						children: "AFTER 15"
+					}),
+					u("li", {
+						"data-m": "kill",
+						children: "KILL"
+					}),
+					u("li", {
+						"data-m": "death",
+						children: "DEATH"
+					})
+				]
+			})
+		]
+	});
+}
+function SupportPanel({ me, all }) {
+	const team = all.filter((p) => p.squad === me.squad);
+	const vision = S(me, "visionScore");
+	const teamKills = team.reduce((t, p) => t + (S(p, "kills") ?? 0), 0);
+	const assistShare = share(S(me, "assists") ?? 0, teamKills);
+	const even = 1 / Math.max(1, team.length);
+	const bar = (label, v) => isNum(v) ? u("div", {
+		class: "ef-pgr-bar",
+		children: [
+			u("span", { children: label }),
+			u("div", {
+				class: "ef-pgr-track",
+				style: { "--even": `${(even * 100).toFixed(2)}%` },
+				children: u("i", {
+					"data-t": "share",
+					style: { width: `${Math.min(100, v * 100).toFixed(2)}%` }
+				})
+			}),
+			u("b", { children: pct$1(v, 0) })
+		]
+	}, label) : null;
+	const allyHeal = S(me, "totalHealsOnTeammates") ?? 0;
+	const allyShield = S(me, "totalDamageShieldedOnTeammates") ?? 0;
+	const mini = [
+		[
+			"WARDS PLACED",
+			S(me, "wardsPlaced"),
+			(v) => int.format(v)
+		],
+		[
+			"WARDS CLEARED",
+			S(me, "wardsKilled"),
+			(v) => int.format(v)
+		],
+		[
+			"CONTROL WARDS",
+			S(me, "visionWardsBoughtInGame"),
+			(v) => int.format(v)
+		],
+		[
+			"CC TIME",
+			S(me, "timeCCingOthers"),
+			(v) => `${int.format(v)}s`
+		],
+		[
+			"ALLY HEAL",
+			allyHeal > 0 ? allyHeal : void 0,
+			big
+		],
+		[
+			"ALLY SHIELD",
+			allyShield > 0 ? allyShield : void 0,
+			big
+		],
+		[
+			"MITIGATED",
+			S(me, "damageSelfMitigated"),
+			big
+		]
+	].filter(([, v]) => isNum(v));
+	return u("section", {
+		class: "ef-pgr-panel",
+		"data-kind": "support",
+		children: [
+			u("h4", { children: ["SUPPORT ", u("small", { children: "VISION · UTILITY · PRESENCE" })] }),
+			u("div", {
+				class: "ef-pgr-big",
+				children: [u("b", { children: isNum(me.m.vspm) ? dec(me.m.vspm, 2) : "—" }), u("span", { children: [u(Rank, {
+					r: rank(all, (p) => p.m.vspm, me),
+					of: all.length
+				}), u("small", { children: `VISION / MIN · LOBBY AVG ${dec(avg(all, (p) => p.m.vspm), 2)}` })] })]
+			}),
+			u("p", {
+				class: "ef-pgr-say",
+				children: isNum(vision) && isNum(me.m.visionShare) ? u(x, { children: [
+					"Vision score ",
+					u("b", { children: int.format(vision) }),
+					": ",
+					u("b", { children: pct$1(me.m.visionShare) }),
+					" of your team's, with a hand in ",
+					u("b", { children: pct$1(me.m.kp ?? 0) }),
+					" of its kills."
+				] }) : null
+			}),
+			u("div", {
+				class: "ef-pgr-bars",
+				"data-kind": "share",
+				children: [
+					bar("VISION SHARE", me.m.visionShare),
+					bar("KILL PART.", me.m.kp),
+					bar("ASSIST SHARE", assistShare),
+					bar("DEATH SHARE", me.m.deathShare)
+				]
+			}),
+			u("p", {
+				class: "ef-pgr-note",
+				children: `Share of your team's total · tick = even split (${pct$1(even)}).`
+			}),
+			u("dl", {
+				class: "ef-pgr-mini",
+				children: mini.slice(0, 6).map(([k, v, f]) => u("div", { children: [u("dt", { children: k }), u("dd", { children: f(v) })] }, k))
+			})
+		]
+	});
+}
+var KIND_LABEL, KIND_SHORT, ORDER, sides, sec, weight, project;
+function init_macroPanels() {
+	return (init_macroPanels = __esmMin((() => {
+		init_format();
+		init_model();
+		init_macro();
+		init_jsxRuntime();
+		KIND_LABEL = {
+			DRAGON: "DRAGONS",
+			ELDER: "ELDER",
+			GRUBS: "VOIDGRUBS",
+			HERALD: "HERALD",
+			BARON: "BARON",
+			ATAKHAN: "ATAKHAN",
+			TOWER: "TOWERS",
+			INHIBITOR: "INHIBITORS"
+		};
+		KIND_SHORT = {
+			DRAGON: "DRAGON",
+			ELDER: "ELDER",
+			GRUBS: "GRUBS",
+			HERALD: "HERALD",
+			BARON: "BARON",
+			ATAKHAN: "ATAKHAN",
+			TOWER: "TOWER",
+			INHIBITOR: "INHIB"
+		};
+		ORDER = [
+			"DRAGON",
+			"ELDER",
+			"GRUBS",
+			"HERALD",
+			"BARON",
+			"ATAKHAN",
+			"TOWER",
+			"INHIBITOR"
+		];
+		sides = (team) => ({
+			"--ef-ally": `var(--ef-pg-${team === 100 ? "blue" : "red"})`,
+			"--ef-foe": `var(--ef-pg-${team === 100 ? "red" : "blue"})`
+		});
+		sec = (ms) => clock(Math.max(0, Math.round(ms / 1e3)));
+		weight = (o) => o.kind === "GRUBS" ? o.count : 1;
+		project = (p, size) => ({
+			x: p.x / MAP_SIZE$1 * size,
+			y: size - p.y / MAP_SIZE$1 * size
+		});
+	})))();
+}
+
+function Place({ all, me, f, low }) {
+	const r = rank(all, f, me, low);
+	return r ? u("em", {
+		class: "ef-pgr-rank",
+		"data-rank": r <= 3 ? String(r) : "n",
+		children: [`#${r}`, u("small", { children: `/${all.length}` })]
+	}) : null;
+}
+function Mini({ rows }) {
+	return u("dl", {
+		class: "ef-pgr-mini",
+		children: rows.map(([k, v, f]) => u("div", { children: [u("dt", { children: k }), u("dd", { children: f(v) })] }, k))
+	});
+}
+function ConvPanel({ me, all }) {
+	const dealt = S(me, "totalDamageDealtToChampions");
+	const taken = S(me, "totalDamageTaken");
+	if (!isNum(dealt) || !isNum(taken)) return null;
+	const mit = S(me, "damageSelfMitigated");
+	const parts = (keys, total) => {
+		const vals = keys.map((k) => S(me, k));
+		if (vals.some((v) => !isNum(v)) || !total) return [["all", total]];
+		return [
+			["phys", vals[0]],
+			["magic", vals[1]],
+			["true", vals[2]]
+		];
+	};
+	const dealtParts = parts([
+		"physicalDamageDealtToChampions",
+		"magicDamageDealtToChampions",
+		"trueDamageDealtToChampions"
+	], dealt);
+	const takenParts = parts([
+		"physicalDamageTaken",
+		"magicalDamageTaken",
+		"trueDamageTaken"
+	], taken);
+	const scale = Math.max(1, dealt, taken + (mit ?? 0));
+	const seg = ([t, v], total) => v && v > 0 ? u("i", {
+		"data-t": t,
+		style: { width: `${(v / scale * 100).toFixed(2)}%` },
+		title: t === "all" ? "" : `${t.toUpperCase()} ${int.format(v)} · ${pct$1(v / Math.max(1, total))}`
+	}, t) : null;
+	const conv = me.m.conv;
+	const lobby = avg(all, (p) => p.m.conv);
+	const mix = (list, total) => list.length > 1 ? u("small", {
+		class: "ef-pgr-mix",
+		children: list.filter(([, v]) => (v ?? 0) > 0).map(([t, v]) => u("span", {
+			"data-t": t,
+			children: pct$1(v / Math.max(1, total))
+		}, t))
+	}) : null;
+	const mitigated = isNum(mit) && mit > 0;
+	const heal = S(me, "totalHeal");
+	const ally = S(me, "totalHealsOnTeammates");
+	const healRows = isNum(heal) && isNum(ally) ? [[
+		"SELF HEAL",
+		Math.max(0, heal - ally),
+		big
+	], ...ally > 0 ? [[
+		"ALLY HEAL",
+		ally,
+		big
+	]] : []] : [[
+		"ALL HEAL",
+		heal,
+		big
+	]];
+	const extra = withValue([
+		[
+			"DMG / LIFE",
+			me.m.perLife,
+			big
+		],
+		...healRows,
+		[
+			"TIME DEAD",
+			S(me, "totalTimeSpentDead"),
+			clock
+		],
+		[
+			"DMG / MIN",
+			me.m.dpm,
+			(v) => int.format(Math.round(v))
+		]
+	]).slice(0, 3);
+	return u("section", {
+		class: "ef-pgr-panel",
+		"data-kind": "conv",
+		children: [
+			u("h4", { children: ["DAMAGE CONVERSION ", u("small", { children: "DEALT ÷ TAKEN" })] }),
+			u("div", {
+				class: "ef-pgr-big",
+				children: [u("b", { children: [dec(conv, 2), u("i", { children: "×" })] }), u("span", { children: [u(Place, {
+					all,
+					me,
+					f: (p) => p.m.conv
+				}), u("small", { children: `LOBBY AVG ${dec(lobby, 2)}×` })] })]
+			}),
+			u("p", {
+				class: "ef-pgr-say",
+				children: isNum(conv) ? conv >= 1 ? u(x, { children: [
+					"You dealt ",
+					u("b", { children: dec(conv, 2) }),
+					" damage to champions for every 1 you took."
 				] }) : u(x, { children: [
-					"You take ",
-					u("b", { children: dec(1 / d.conv, 2) }),
-					" damage for every 1 you deal to champions."
-				] })
+					"You took ",
+					u("b", { children: dec(1 / conv, 2) }),
+					" damage for every 1 you dealt to champions."
+				] }) : null
 			}),
 			u("div", {
 				class: "ef-pgr-bars",
@@ -1413,10 +1425,10 @@ function DamagePanel({ games, solo }) {
 						u("span", { children: "DEALT" }),
 						u("div", {
 							class: "ef-pgr-track",
-							children: segs(d.dealt, d.dealtMin)
+							children: dealtParts.map((x) => seg(x, dealt))
 						}),
-						u("b", { children: int.format(Math.round(d.dealtMin)) }),
-						mixLine(d.dealt)
+						u("b", { children: big(dealt) }),
+						mix(dealtParts, dealt)
 					]
 				}), u("div", {
 					class: "ef-pgr-bar",
@@ -1424,20 +1436,20 @@ function DamagePanel({ games, solo }) {
 						u("span", { children: "TAKEN" }),
 						u("div", {
 							class: "ef-pgr-track",
-							children: [segs(d.taken, d.takenMin), d.mitigatedMin > 0 ? u("i", {
+							children: [takenParts.map((x) => seg(x, taken)), mitigated ? u("i", {
 								"data-t": "mitig",
-								style: { width: width(d.mitigatedMin) },
-								title: `SELF-MITIGATED ${int.format(Math.round(d.mitigatedMin))}`
+								style: { width: `${(mit / scale * 100).toFixed(2)}%` },
+								title: `SELF-MITIGATED ${int.format(mit)}`
 							}) : null]
 						}),
-						u("b", { children: int.format(Math.round(d.takenMin)) }),
-						mixLine(d.taken)
+						u("b", { children: big(taken) }),
+						mix(takenParts, taken)
 					]
 				})]
 			}),
 			u("ul", {
 				class: "ef-pgr-legend",
-				children: [
+				children: [dealtParts.length > 1 || takenParts.length > 1 ? u(x, { children: [
 					u("li", {
 						"data-t": "phys",
 						children: "PHYSICAL"
@@ -1449,177 +1461,844 @@ function DamagePanel({ games, solo }) {
 					u("li", {
 						"data-t": "true",
 						children: "TRUE"
-					}),
-					d.mitigatedMin > 0 ? u("li", {
-						"data-t": "mitig",
-						children: "MITIGATED"
-					}) : null
-				]
-			}),
-			u("dl", {
-				class: "ef-sq-grid",
-				"data-cols": "3",
-				children: cells.map(([k, v]) => u("div", { children: [u("dt", { children: k }), u("dd", { children: v })] }, k))
-			}),
-			lobby && (lobby.lobbyConv !== null || lobby.convRank !== null) ? u("p", {
-				class: "ef-sq-tags",
-				children: [lobby.lobbyConv !== null ? u("span", { children: `LOBBY AVG ${dec(lobby.lobbyConv, 2)}×` }) : null, lobby.convRank !== null ? u("span", {
-					"data-tone": lobby.convRank <= 5 ? "up" : "down",
-					children: `AVG #${dec(lobby.convRank)} OF 10`
+					})
+				] }) : null, mitigated ? u("li", {
+					"data-t": "mitig",
+					children: ["MITIGATED ", u("b", { children: big(mit) })]
 				}) : null]
-			}) : null
+			}),
+			u(Mini, { rows: extra })
 		]
 	});
 }
-function UtilityPanel({ games }) {
-	const u$1 = utility(games);
-	const cells = u$1 ? [
-		["CC SCORE / GAME", int.format(Math.round(u$1.ccPerGame))],
-		["OBJ. DMG / MIN", int.format(Math.round(u$1.objMin))],
-		["TOWER DMG / MIN", int.format(Math.round(u$1.turretMin))],
-		["TOWERS / GAME", dec(u$1.turretsPerGame)],
-		["WARDS / MIN", dec(u$1.wardsMin, 2)],
-		["WARD KILLS / MIN", dec(u$1.wardKillsMin, 2)],
-		["CONTROL / GAME", dec(u$1.controlPerGame)]
-	] : [];
-	return u("section", {
-		class: "ef-dos-panel ef-sq-panel",
-		"data-kind": "utility",
-		children: [u("h4", { children: ["MAP & UTILITY ", u("small", { children: `LAST ${games.length}` })] }), u$1 ? u("dl", {
-			class: "ef-sq-grid",
-			children: cells.map(([k, v]) => u("div", { children: [u("dt", { children: k }), u("dd", { children: v })] }, k))
-		}) : u(Empty, { label: "NO SOLO/DUO GAMES" })]
-	});
-}
-function RolesPanel$1({ games }) {
-	const rows = byRole(games);
-	return u("section", {
-		class: "ef-dos-panel ef-sq-panel",
-		"data-kind": "roles",
-		children: [u("h4", { children: ["ROLES ", u("small", { children: "WIN RATE · KDA" })] }), rows.length ? u(Rows, { rows: rows.map((r) => ({
-			key: r.lane,
-			label: t(r.lane).toUpperCase(),
-			games: r.games,
-			wins: r.wins,
-			extra: `${dec(r.kda)} KDA`
-		})) }) : u(Empty, { label: "NO ROLE DATA" })]
-	});
-}
-function ConditionsPanel({ games }) {
-	const rows = conditions(games);
-	return u("section", {
-		class: "ef-dos-panel ef-sq-panel",
-		"data-kind": "conditions",
-		children: [u("h4", { children: ["CONDITIONS ", u("small", { children: "WHEN YOU WIN" })] }), rows.length ? u(Rows, { rows }) : u(Empty, { label: "NO SOLO/DUO GAMES" })]
-	});
-}
-function useChampions$1(lcu) {
-	const [map, setMap] = d(new Map());
-	A(() => {
-		let live = true;
-		lcu.game.champions().then((m) => live && setMap(m));
-		return () => void (live = false);
-	}, [lcu]);
-	return map;
-}
-function SoloQ({ lcu, puuid, entry }) {
-	const champions = useChampions$1(lcu);
-	const useOpgg = profilePrefs().opgg;
-	const [games, setGames] = d(null);
-	const [solo, setSolo] = d(useOpgg ? "loading" : null);
-	A(() => {
-		let live = true;
-		setGames(null);
-		loadSoloGames(puuid, (partial) => live && setGames(partial)).then((list) => live && setGames(list)).catch(() => live && setGames([]));
-		return () => void (live = false);
-	}, [puuid]);
-	A(() => {
-		if (!useOpgg) {
-			setSolo(null);
-			return;
-		}
-		let live = true;
-		setSolo("loading");
-		opggSolo(puuid).then((data) => live && setSolo(data));
-		return () => void (live = false);
-	}, [puuid, useOpgg]);
-	const season = solo === "loading" ? null : solo;
-	const waiting = (kind) => u("section", {
-		class: "ef-dos-panel ef-sq-panel",
-		"data-kind": kind,
-		children: u(Scan, { label: "CONTACTING OP.GG" })
-	});
-	return u("div", {
-		class: "ef-sq",
-		"data-state": games ? "ready" : "loading",
-		"data-opgg": !useOpgg ? "off" : solo === "loading" ? "loading" : solo ? "ready" : "none",
+function GoldPanel({ me, all, timeline }) {
+	const dpg = me.m.dpg;
+	if (!isNum(dpg)) return null;
+	const ds = me.m.dmgShare;
+	const gs = me.m.goldShare;
+	const ks = me.m.killShare;
+	const gap = isNum(ds) && isNum(gs) ? (ds - gs) * 100 : void 0;
+	const even = 1 / (all.filter((p) => p.squad === me.squad).length || 5);
+	const share = (label, v) => isNum(v) ? u("div", {
+		class: "ef-pgr-bar",
 		children: [
-			u(RankPanel, {
-				entry,
-				games
+			u("span", { children: label }),
+			u("div", {
+				class: "ef-pgr-track",
+				style: { "--even": `${(even * 100).toFixed(2)}%` },
+				children: u("i", {
+					"data-t": "share",
+					style: { width: `${Math.min(100, v * 100).toFixed(2)}%` }
+				})
 			}),
-			solo === "loading" ? waiting("lp") : season ? u(LpPanel, { solo: season }) : null,
-			games ? u(x, { children: [
-				u(CombatPanel, { games }),
-				u(DamagePanel, {
-					games,
-					solo: season
+			u("b", { children: pct$1(v, 1) })
+		]
+	}, label) : null;
+	const extra = withValue([
+		[
+			"GOLD / MIN",
+			me.m.gpm,
+			(v) => int.format(Math.round(v))
+		],
+		[
+			"CS / MIN",
+			me.m.cspm,
+			(v) => dec(v, 1)
+		],
+		[
+			"CS @10",
+			(timeline?.frames?.length ?? 0) > 10 ? csAt(timeline, me, 10) : void 0,
+			(v) => int.format(v)
+		]
+	]);
+	const sign = !isNum(gap) ? "" : Math.abs(gap) < 2 ? "even" : gap > 0 ? "up" : "down";
+	const gapText = isNum(gap) ? Math.abs(gap) < .05 ? "±0.0" : `${gap > 0 ? "+" : "−"}${dec(Math.abs(gap), 1)}` : "";
+	return u("section", {
+		class: "ef-pgr-panel",
+		"data-kind": "gold",
+		children: [
+			u("h4", { children: ["GOLD CONVERSION ", u("small", { children: "DAMAGE PER GOLD" })] }),
+			u("div", {
+				class: "ef-pgr-big",
+				children: [
+					u("b", { children: dec(dpg, 2) }),
+					u("span", { children: [u(Place, {
+						all,
+						me,
+						f: (p) => p.m.dpg
+					}), u("small", { children: `LOBBY AVG ${dec(avg(all, (p) => p.m.dpg), 2)}` })] }),
+					gapText ? u("em", {
+						class: "ef-pgr-gap",
+						"data-sign": sign,
+						title: "Damage share minus gold share",
+						children: [gapText, u("small", { children: "PTS" })]
+					}) : null
+				]
+			}),
+			u("p", {
+				class: "ef-pgr-say",
+				children: isNum(gap) ? Math.abs(gap) < 2 ? "Your share of team damage matched your share of team gold." : u(x, { children: [
+					"Your share of team damage ran ",
+					u("b", { children: `${dec(Math.abs(gap), 1)} pts ${gap > 0 ? "above" : "below"}` }),
+					" your share of team gold."
+				] }) : null
+			}),
+			u("div", {
+				class: "ef-pgr-bars",
+				"data-kind": "share",
+				children: [
+					share("GOLD SHARE", gs),
+					share("DMG SHARE", ds),
+					share("KILL SHARE", ks)
+				]
+			}),
+			u("p", {
+				class: "ef-pgr-note",
+				children: `Share of your team's total · tick = even split (${pct$1(even)}).`
+			}),
+			u(Mini, { rows: extra })
+		]
+	});
+}
+function Face({ p, side }) {
+	return u("figure", {
+		"data-side": side,
+		children: [u("img", {
+			src: champIcon(p.champ),
+			alt: ""
+		}), u("figcaption", { children: [u("b", { children: p.champName || p.name }), u("small", { children: p.name })] })]
+	});
+}
+function DuelPanel({ me, opp, timeline }) {
+	const support = me.pos === "UTILITY";
+	const rows = (support ? SUPPORT_DUEL_ROWS : DUEL_ROWS).map(([label, f, fmt]) => {
+		const a = f(me);
+		const b = f(opp);
+		if (!isNum(a) || !isNum(b) || a + b <= 0) return null;
+		const share = a / (a + b);
+		return u("li", {
+			"data-lead": a > b ? "me" : b > a ? "opp" : "even",
+			children: [
+				u("b", { children: fmt(a) }),
+				u("span", {
+					class: "ef-pgr-tug",
+					style: { "--a": `${(share * 100).toFixed(2)}%` },
+					children: u("i", {})
 				}),
-				solo === "loading" ? waiting("performance") : season ? u(PerformancePanel, { solo: season }) : null,
-				u(ContrastPanel, { games }),
-				u(ChampionsPanel, {
-					games,
-					champions,
-					season
+				u("b", { children: fmt(b) }),
+				u("small", { children: label })
+			]
+		}, label);
+	});
+	const frames = timeline?.frames ?? [];
+	const minute = frames.length > 15 ? 15 : frames.length > 10 ? 10 : 0;
+	let at = null;
+	if (minute && me.pid && opp.pid) {
+		const frame = (p) => frames[minute].participantFrames?.[String(p.pid)];
+		const a = frame(me);
+		const b = frame(opp);
+		if (a && b) {
+			const chip = (label, v) => u("span", {
+				"data-sign": v > 0 ? "up" : v < 0 ? "down" : "even",
+				children: [u("small", { children: label }), signed$1(v)]
+			});
+			at = u("p", {
+				class: "ef-pgr-at",
+				children: [
+					u("b", { children: `@${minute}:00` }),
+					chip("GOLD", (a.totalGold ?? 0) - (b.totalGold ?? 0)),
+					support ? null : chip("CS", (a.minionsKilled ?? 0) + (a.jungleMinionsKilled ?? 0) - ((b.minionsKilled ?? 0) + (b.jungleMinionsKilled ?? 0))),
+					chip("XP", (a.xp ?? 0) - (b.xp ?? 0))
+				]
+			});
+		}
+	}
+	return u("section", {
+		class: "ef-pgr-panel",
+		"data-kind": "duel",
+		style: { "--ef-opp": `var(--ef-pg-${opp.team === 100 ? "blue" : "red"})` },
+		children: [
+			u("h4", { children: ["LANE DUEL ", u("small", { children: `${(me.pos && POS_LABEL[me.pos]) ?? ""} · YOU ◆ VS ${(opp.champName || "OPPONENT").toUpperCase()}` })] }),
+			u("div", {
+				class: "ef-pgr-vs",
+				children: [
+					u(Face, {
+						p: me,
+						side: "me"
+					}),
+					u("em", { children: "VS" }),
+					u(Face, {
+						p: opp,
+						side: "opp"
+					})
+				]
+			}),
+			u("ul", {
+				class: "ef-pgr-duel",
+				children: rows
+			}),
+			at
+		]
+	});
+}
+function ImpactPanel({ me, all, why }) {
+	const rows = withValue([
+		[
+			"KILL PARTICIPATION",
+			me.m.kp,
+			(v) => pct$1(v),
+			(p) => p.m.kp
+		],
+		[
+			"SHARE OF TEAM DEATHS",
+			me.m.deathShare,
+			(v) => pct$1(v),
+			null
+		],
+		[
+			"OBJECTIVE DAMAGE",
+			me.m.obj,
+			big,
+			(p) => p.m.obj
+		],
+		[
+			"SELF-MITIGATED",
+			S(me, "damageSelfMitigated"),
+			big,
+			(p) => S(p, "damageSelfMitigated")
+		],
+		[
+			"CC SCORE",
+			me.m.cc,
+			(v) => int.format(v),
+			(p) => p.m.cc
+		],
+		[
+			"TIME DEAD",
+			S(me, "totalTimeSpentDead"),
+			clock,
+			null
+		]
+	]);
+	return u("section", {
+		class: "ef-pgr-panel",
+		"data-kind": "impact",
+		children: [u("h4", { children: ["IMPACT ", u("small", { children: why })] }), u("dl", {
+			class: "ef-pgr-list",
+			children: rows.map(([k, v, f, by]) => u("div", { children: [u("dt", { children: k }), u("dd", { children: [f(v), by ? u(Place, {
+				all,
+				me,
+				f: by
+			}) : null] })] }, k))
+		})]
+	});
+}
+function SpreadPanel({ me, opp, all }) {
+	const order = [...all].sort((a, b) => Number(a === me) - Number(b === me) || Number(a === opp) - Number(b === opp));
+	const champTaken = all.every((p) => isNum(p.m.tpmChamps));
+	const rows = (me.pos === "UTILITY" ? SUPPORT_SPREAD_ROWS : SPREAD_ROWS).map(([label, rowMetric, fmt, lowFor]) => {
+		const champs = rowMetric === TAKEN && champTaken;
+		const f = champs ? CHAMP_TAKEN : rowMetric;
+		const vals = all.map(f);
+		if (!vals.some((v) => isNum(v) && v > 0)) return null;
+		const max = Math.max(...vals.filter(isNum));
+		const mine = f(me);
+		const low = !!lowFor?.(me.pos);
+		return u("li", {
+			"data-low": low ? "" : void 0,
+			"data-champs": champs ? "" : void 0,
+			children: [
+				u("span", { children: [
+					label,
+					champs ? u("small", { children: "FROM CHAMPS" }) : null,
+					low ? u("small", { children: "LESS = BETTER" }) : null
+				] }),
+				u("div", {
+					class: "ef-pgr-strip",
+					children: order.map((p, i) => {
+						const v = f(p);
+						if (!isNum(v)) return null;
+						const side = p.sub > 0 ? p.squad === me.squad ? 100 : 200 : p.team;
+						return u("i", {
+							"data-team": String(side),
+							"data-me": p === me ? "" : void 0,
+							"data-opp": p !== me && p === opp ? "" : void 0,
+							style: { left: `${((low ? 1 - v / max : v / max) * 100).toFixed(2)}%` },
+							title: `${who$1(p)}: ${fmt(v)}`
+						}, i);
+					})
 				}),
-				u(UtilityPanel, { games }),
-				u(RolesPanel$1, { games }),
-				u(ConditionsPanel, { games }),
-				season ? u(SeasonsPanel, {
-					solo: season,
-					entry
-				}) : null
-			] }) : u("section", {
-				class: "ef-dos-panel ef-sq-panel",
-				"data-kind": "wait",
-				children: u(Scan, { label: "SCANNING SOLO/DUO DATA" })
+				u("b", { children: isNum(mine) ? fmt(mine) : "—" }),
+				u(Place, {
+					all,
+					me,
+					f,
+					low
+				})
+			]
+		}, label);
+	});
+	const arena = me.sub > 0;
+	const allyDot = arena ? 100 : me.team;
+	return u("section", {
+		class: "ef-pgr-panel",
+		"data-kind": "spread",
+		children: [
+			u("h4", { children: ["LOBBY SPREAD ", u("small", { children: "EVERY PLAYER ON ONE SCALE · RIGHT = BETTER" })] }),
+			u("ul", {
+				class: "ef-pgr-spread",
+				children: rows
+			}),
+			u("ul", {
+				class: "ef-pgr-legend",
+				"data-kind": "dots",
+				children: [
+					u("li", {
+						"data-dot": "me",
+						children: "YOU"
+					}),
+					opp ? u("li", {
+						"data-dot": "opp",
+						children: (opp.champName || "LANE OPPONENT").toUpperCase()
+					}) : null,
+					u("li", {
+						"data-dot": String(allyDot),
+						children: arena ? "DUO" : "ALLIES"
+					}),
+					u("li", {
+						"data-dot": String(allyDot === 100 ? 200 : 100),
+						children: arena ? "OTHERS" : "ENEMIES"
+					})
+				]
 			})
 		]
 	});
 }
-var APEX$1, ROMAN, opggTier, words, rate, TYPES;
-function init_SoloQ() {
-	return (init_SoloQ = __esmMin((() => {
+function ShareBlock({ me, squad }) {
+	return u(x, { children: SHARE_ROWS.map(([label, f]) => {
+		const total = squad.reduce((t, p) => t + (f(p) ?? 0), 0);
+		if (!total) return null;
+		return u("li", { children: [u("span", { children: label }), u("div", {
+			class: "ef-pgr-stack",
+			children: squad.map((p, i) => {
+				const share = (f(p) ?? 0) / total;
+				if (share <= 0) return null;
+				return u("i", {
+					"data-n": String(i % 2),
+					"data-me": p === me ? "" : void 0,
+					style: { flexGrow: share.toFixed(4) },
+					title: `${who$1(p)}: ${pct$1(share, 1)}`,
+					children: [share >= .07 ? u("img", {
+						src: champIcon(p.champ),
+						alt: ""
+					}) : null, share >= .15 ? u("b", { children: pct$1(share) }) : null]
+				}, i);
+			})
+		})] }, label);
+	}) });
+}
+function SharePanel({ me, all }) {
+	const [view, setView] = d("ally");
+	const teams = [me.team, ...new Set(all.map((p) => p.team).filter((t) => t !== me.team))].slice(0, 2);
+	if (teams.length < 2) return null;
+	return u("section", {
+		class: "ef-pgr-panel",
+		"data-kind": "share",
+		"data-view": view,
+		children: [
+			u("h4", { children: [
+				"SQUAD SHARE ",
+				u("small", { children: "WHO CARRIED" }),
+				u("span", {
+					class: "ef-pgr-seg",
+					role: "group",
+					"aria-label": "Team",
+					children: [u("button", {
+						type: "button",
+						"data-v": "ally",
+						"aria-pressed": view === "ally",
+						onClick: () => setView("ally"),
+						children: "Allies"
+					}), u("button", {
+						type: "button",
+						"data-v": "enemy",
+						"aria-pressed": view === "enemy",
+						onClick: () => setView("enemy"),
+						children: "Enemies"
+					})]
+				})
+			] }),
+			u("ul", {
+				class: "ef-pgr-shares",
+				"data-team": "ally",
+				"data-side": String(teams[0]),
+				hidden: view !== "ally",
+				children: u(ShareBlock, {
+					me,
+					squad: all.filter((p) => p.team === teams[0])
+				})
+			}),
+			u("ul", {
+				class: "ef-pgr-shares",
+				"data-team": "enemy",
+				"data-side": String(teams[1]),
+				hidden: view !== "enemy",
+				children: u(ShareBlock, {
+					me,
+					squad: all.filter((p) => p.team === teams[1])
+				})
+			}),
+			u("p", {
+				class: "ef-pgr-note",
+				children: `Each bar is 100% of the team, in scoreboard order${me.team === teams[0] ? " · gold = you" : ""}. Hover a segment for the exact share.`
+			})
+		]
+	});
+}
+function tagsOf(me) {
+	const out = [];
+	const multi = S(me, "largestMultiKill") ?? 0;
+	if (S(me, "firstBloodKill")) out.push(["gold", "FIRST BLOOD"]);
+	if (multi >= 2) {
+		const count = S(me, MULTI_KEY[Math.min(5, multi)]) ?? 0;
+		out.push([multi >= 4 ? "gold" : "accent", `${MULTI[Math.min(5, multi)]}${count > 1 ? ` ×${count}` : ""}`]);
+	}
+	if ((S(me, "largestKillingSpree") ?? 0) >= 3) out.push(["accent", `SPREE ${S(me, "largestKillingSpree")}`]);
+	if (S(me, "deaths") === 0) out.push(["gold", "DEATHLESS"]);
+	if ((S(me, "turretKills") ?? 0) > 0) out.push(["plain", `TURRETS ${S(me, "turretKills")}`]);
+	if ((S(me, "longestTimeSpentLiving") ?? 0) > 0) out.push(["plain", `LONGEST LIFE ${clock(S(me, "longestTimeSpentLiving"))}`]);
+	if ((S(me, "visionWardsBoughtInGame") ?? 0) > 0) out.push(["plain", `CONTROL WARDS ${S(me, "visionWardsBoughtInGame")}`]);
+	return out;
+}
+var who$1, withValue, DUEL_ROWS, SUPPORT_DUEL_ROWS, TAKEN, CHAMP_TAKEN, SPREAD_ROWS, SUPPORT_SPREAD_ROWS, SHARE_ROWS, MULTI, MULTI_KEY;
+function init_panels() {
+	return (init_panels = __esmMin((() => {
 		init_hooks();
-		init_i18n();
-		init_data();
-		init_Rank();
-		init_format$1();
-		init_opgg$1();
-		init_Dossier();
-		init_prefs();
-		init_soloqData();
+		init_format();
+		init_model();
 		init_jsxRuntime();
-		APEX$1 = new Set([
-			"MASTER",
-			"GRANDMASTER",
-			"CHALLENGER"
-		]);
-		ROMAN = [
+		who$1 = (p) => `${p.name || "Player"} · ${p.champName || `#${p.champ}`}`;
+		withValue = (rows) => rows.filter((r) => isNum(r[1]));
+		DUEL_ROWS = [
+			[
+				"DAMAGE",
+				(p) => S(p, "totalDamageDealtToChampions"),
+				big
+			],
+			[
+				"DMG TAKEN",
+				(p) => S(p, "totalDamageTaken"),
+				big
+			],
+			[
+				"GOLD",
+				(p) => S(p, "goldEarned"),
+				big
+			],
+			[
+				"CS",
+				(p) => p.m.cs,
+				(v) => int.format(v)
+			],
+			[
+				"VISION",
+				(p) => S(p, "visionScore"),
+				(v) => int.format(v)
+			],
+			[
+				"KDA",
+				(p) => p.m.kda,
+				(v) => dec(v, 2)
+			]
+		];
+		SUPPORT_DUEL_ROWS = [
+			[
+				"VISION",
+				(p) => S(p, "visionScore"),
+				(v) => int.format(v)
+			],
+			[
+				"WARDS PLACED",
+				(p) => S(p, "wardsPlaced"),
+				(v) => int.format(v)
+			],
+			[
+				"WARDS CLEARED",
+				(p) => S(p, "wardsKilled"),
+				(v) => int.format(v)
+			],
+			[
+				"KILL PART.",
+				(p) => p.m.kp,
+				(v) => pct$1(v)
+			],
+			[
+				"CC TIME",
+				(p) => S(p, "timeCCingOthers"),
+				(v) => `${int.format(v)}s`
+			],
+			[
+				"ASSISTS",
+				(p) => S(p, "assists"),
+				(v) => int.format(v)
+			]
+		];
+		TAKEN = (p) => p.m.tpm;
+		CHAMP_TAKEN = (p) => p.m.tpmChamps;
+		SPREAD_ROWS = [
+			[
+				"DMG / MIN",
+				(p) => p.m.dpm,
+				(v) => int.format(Math.round(v))
+			],
+			[
+				"TAKEN / MIN",
+				TAKEN,
+				(v) => int.format(Math.round(v)),
+				lessIsBetterTaken
+			],
+			[
+				"GOLD / MIN",
+				(p) => p.m.gpm,
+				(v) => int.format(Math.round(v))
+			],
+			[
+				"CS / MIN",
+				(p) => p.m.cspm,
+				(v) => dec(v, 1)
+			],
+			[
+				"KILL PART.",
+				(p) => p.m.kp,
+				(v) => pct$1(v)
+			],
+			[
+				"VISION / MIN",
+				(p) => p.m.vspm,
+				(v) => dec(v, 2)
+			],
+			[
+				"DMG / GOLD",
+				(p) => p.m.dpg,
+				(v) => dec(v, 2)
+			],
+			[
+				"CC SCORE",
+				(p) => p.m.cc,
+				(v) => int.format(v)
+			],
+			[
+				"OBJ. DAMAGE",
+				(p) => p.m.obj,
+				big
+			]
+		];
+		SUPPORT_SPREAD_ROWS = [
+			[
+				"VISION / MIN",
+				(p) => p.m.vspm,
+				(v) => dec(v, 2)
+			],
+			[
+				"KILL PART.",
+				(p) => p.m.kp,
+				(v) => pct$1(v)
+			],
+			[
+				"WARDS / MIN",
+				(p) => p.m.wpm,
+				(v) => dec(v, 2)
+			],
+			[
+				"CC SCORE",
+				(p) => p.m.cc,
+				(v) => int.format(v)
+			],
+			[
+				"TAKEN / MIN",
+				TAKEN,
+				(v) => int.format(Math.round(v))
+			],
+			[
+				"DMG / MIN",
+				(p) => p.m.dpm,
+				(v) => int.format(Math.round(v))
+			],
+			[
+				"GOLD / MIN",
+				(p) => p.m.gpm,
+				(v) => int.format(Math.round(v))
+			],
+			[
+				"OBJ. DAMAGE",
+				(p) => p.m.obj,
+				big
+			]
+		];
+		SHARE_ROWS = [
+			["DAMAGE", (p) => S(p, "totalDamageDealtToChampions")],
+			["GOLD", (p) => S(p, "goldEarned")],
+			["KILLS", (p) => S(p, "kills")],
+			["DMG TAKEN", (p) => S(p, "totalDamageTaken")],
+			["DEATHS", (p) => S(p, "deaths")],
+			["VISION", (p) => S(p, "visionScore")]
+		];
+		MULTI = {
+			2: "DOUBLE KILL",
+			3: "TRIPLE KILL",
+			4: "QUADRA KILL",
+			5: "PENTAKILL"
+		};
+		MULTI_KEY = [
 			"",
-			"I",
-			"II",
-			"III",
-			"IV"
+			"",
+			"doubleKills",
+			"tripleKills",
+			"quadraKills",
+			"pentaKills"
 		];
-		opggTier = (t) => t?.tier ? tierLabel(t.tier, t.division ? ROMAN[t.division] : void 0) : "";
-		words = (code) => code.replace(/_/g, " ");
-		rate = (wins, games) => games ? Math.round(wins / games * 100) : 0;
-		TYPES = [
-			"phys",
-			"magic",
-			"true"
-		];
+	})))();
+}
+
+function buildReport(model, timeline, localPuuid) {
+	const all = model.players;
+	const me = all.find((p) => p.puuid && p.puuid === localPuuid);
+	if (!me || all.length < 2) return {
+		kind: "empty",
+		message: "NO FIELD REPORT FOR THIS GAME"
+	};
+	if (model.duration < REMAKE_SECONDS) return {
+		kind: "empty",
+		message: "REMAKE · NO FIELD REPORT"
+	};
+	derive(model);
+	const twoTeams = all.every((p) => !(p.sub > 0)) && new Set(all.map((p) => p.team)).size === 2 && all.every((p) => p.team === 100 || p.team === 200);
+	const rift = model.map === 11 || model.map == null && /^(CLASSIC|SWIFTPLAY)$/.test(model.mode);
+	const laned = twoTeams && rift && /^(CLASSIC|SWIFTPLAY)$/.test(model.mode || "CLASSIC");
+	let opp = null;
+	if (laned) {
+		assignPositions(model, timeline);
+		const foes = me.pos ? all.filter((p) => p.team !== me.team && p.pos === me.pos) : [];
+		opp = foes.length === 1 ? foes[0] : null;
+	}
+	const macro = laned ? macroOf(model, timeline, me) : null;
+	return {
+		kind: "ready",
+		report: {
+			model,
+			timeline,
+			me,
+			opp,
+			twoTeams,
+			why: laned ? "NO LANE OPPONENT FOUND" : "TEAM CONTRIBUTION",
+			macro
+		}
+	};
+}
+async function loadReport(onState, alive, retryMs = RETRY_MS) {
+	const eog = await getJson("/lol-end-of-game/v1/eog-stats-block");
+	const gameId = eog?.gameId || (await getJson("/lol-gameflow/v1/session"))?.gameData?.gameId;
+	const localPuuid = eog?.localPlayer?.puuid || (await getJson("/lol-summoner/v1/current-summoner"))?.puuid;
+	const base = fromEog(eog);
+	let shown = false;
+	if (base && alive()) {
+		onState(buildReport(base, null, localPuuid));
+		shown = true;
+	}
+	if (!gameId) {
+		if (!shown && alive()) onState({
+			kind: "empty",
+			message: "NO SIGNAL"
+		});
+		return;
+	}
+	for (let i = 0; i <= 8 && alive(); i++) {
+		const [game, timeline] = await Promise.all([getJson(`/lol-match-history/v1/games/${gameId}`), getJson(`/lol-match-history/v1/game-timelines/${gameId}`)]);
+		const model = merge(fromGame(game), fromEog(eog));
+		if (model?.source === "game") {
+			if (alive()) onState(buildReport(model, timeline?.frames?.length ? timeline : null, localPuuid));
+			return;
+		}
+		if (i < 8) await wait(retryMs);
+	}
+	if (!shown && alive()) onState({
+		kind: "empty",
+		message: "NO SIGNAL"
+	});
+}
+function RunesReport({ me }) {
+	const info = useRuneInfo();
+	if (!info) return null;
+	const yields = runeYields(me.st, info);
+	if (!yields.length) return null;
+	const totals = kindTotals([{
+		yields,
+		st: me.st
+	}]);
+	return u("section", {
+		class: "ef-pgr-panel",
+		"data-kind": "runes",
+		children: [u("h4", { children: ["RUNES ", u("small", { children: "WHAT THEY ADDED THIS GAME" })] }), u("div", {
+			class: "ef-ry-report",
+			children: [totals.length ? u(YieldList, { totals }) : u("p", {
+				class: "ef-pgr-note",
+				children: "These runes do not track damage, healing, shields or gold."
+			}), u(RuneCards, { yields })]
+		})]
+	});
+}
+function ReportBody({ report }) {
+	const { model, timeline, me, opp, twoTeams, why, macro } = report;
+	const all = model.players;
+	const support = me.pos === "UTILITY";
+	const duel = opp ? u(DuelPanel, {
+		me,
+		opp,
+		timeline
+	}) : u(ImpactPanel, {
+		me,
+		all,
+		why
+	});
+	const share = twoTeams ? u(SharePanel, {
+		me,
+		all
+	}) : null;
+	return u(x, { children: [u("header", {
+		class: "ef-pgr-head",
+		children: [
+			u("h3", { children: ["FIELD REPORT ", u("small", { children: "COMBAT ANALYSIS" })] }),
+			u("ul", {
+				class: "ef-pgr-tags",
+				children: tagsOf(me).map(([tone, text]) => u("li", {
+					"data-tone": tone,
+					children: text
+				}, text))
+			}),
+			u("p", {
+				class: "ef-pgr-src",
+				children: `${model.source === "game" ? "MATCH DATA" : "END-OF-GAME DATA · PARTIAL"}${model.replay ? " + REPLAY" : ""} · ${all.length} PLAYERS · ${clock(model.duration)}`
+			})
+		]
+	}), u("div", {
+		class: "ef-pgr-grid",
+		"data-role": support ? "support" : void 0,
+		"data-macro": macro ? "" : void 0,
+		children: [
+			support ? u(SupportPanel, {
+				me,
+				all
+			}) : u(ConvPanel, {
+				me,
+				all
+			}),
+			support ? null : u(GoldPanel, {
+				me,
+				all,
+				timeline
+			}),
+			duel,
+			macro ? u(ObjectivesPanel, { macro }) : null,
+			macro ? u(FightsPanel, { macro }) : null,
+			macro ? u(MapPanel, {
+				macro,
+				all
+			}) : null,
+			macro && !support ? share : null,
+			u(RunesReport, { me }),
+			u(SpreadPanel, {
+				me,
+				opp,
+				all
+			}),
+			macro && !support ? null : share
+		]
+	})] });
+}
+function historyReport(game, timeline, puuid, rofl = null) {
+	const base = fromGame(game);
+	const extra = rofl ? fromRofl(rofl) : null;
+	const model = base && extra ? {
+		...merge(base, extra),
+		replay: true
+	} : base;
+	return model ? buildReport(model, timeline?.frames?.length ? timeline : null, puuid) : {
+		kind: "empty",
+		message: "NO FIELD REPORT FOR THIS GAME"
+	};
+}
+function HistoryReport({ game, gameId, puuid }) {
+	const [loaded, setLoaded] = d(void 0);
+	A(() => {
+		let live = true;
+		setLoaded(void 0);
+		const platform = game?.platformId ?? "";
+		Promise.all([getJson(`/lol-match-history/v1/game-timelines/${gameId}`), readRoflGame(platform, gameId)]).then(([timeline, rofl]) => live && setLoaded({
+			timeline,
+			rofl
+		}));
+		return () => void (live = false);
+	}, [gameId]);
+	const state = loaded === void 0 ? { kind: "loading" } : historyReport(game, loaded.timeline, puuid, loaded.rofl);
+	return u("section", {
+		class: "ef-pg-report ef-md-report",
+		"data-state": state.kind,
+		"data-source": state.kind === "ready" ? state.report.model.source : void 0,
+		"aria-label": "Field report",
+		children: state.kind === "loading" ? u(Scan, { label: "COMPILING FIELD REPORT" }) : state.kind === "empty" ? u("p", {
+			class: "ef-pgr-empty",
+			children: state.message
+		}) : u(ReportBody, { report: state.report })
+	});
+}
+function FieldReport() {
+	const [state, setState] = d({ kind: "loading" });
+	const [source, setSource] = d(void 0);
+	A(() => {
+		let live = true;
+		const show = (s) => {
+			setState(s);
+			if (s.kind === "ready") setSource(s.report.model.source);
+		};
+		loadReport(show, () => live).catch((err) => {
+			console.warn("[endfield] post-game report", err);
+			if (live) setState({
+				kind: "empty",
+				message: "NO SIGNAL"
+			});
+		});
+		return () => void (live = false);
+	}, []);
+	return u("section", {
+		class: "ef-pg-report",
+		"data-state": state.kind,
+		"data-source": source,
+		"aria-label": "Field report",
+		children: state.kind === "loading" ? u(Scan, { label: "COMPILING FIELD REPORT" }) : state.kind === "empty" ? u("p", {
+			class: "ef-pgr-empty",
+			children: state.message
+		}) : u(ReportBody, { report: state.report })
+	});
+}
+var RETRIES, RETRY_MS, REMAKE_SECONDS, wait;
+function init_FieldReport() {
+	return (init_FieldReport = __esmMin((() => {
+		init_hooks();
+		init_data();
+		init_format();
+		init_Dossier();
+		init_rofl();
+		init_RuneYield();
+		init_runes();
+		init_macro();
+		init_macroPanels();
+		init_model();
+		init_panels();
+		init_jsxRuntime();
+		RETRIES = 8;
+		RETRY_MS = 4e3;
+		REMAKE_SECONDS = 300;
+		wait = (ms) => new Promise((r) => setTimeout(r, ms));
 	})))();
 }
 
@@ -2547,7 +3226,7 @@ function init_MatchCharts() {
 	return (init_MatchCharts = __esmMin((() => {
 		init_hooks();
 		init_i18n();
-		init_format();
+		init_format$1();
 		init_data();
 		init_matchStats();
 		init_jsxRuntime();
@@ -2663,9 +3342,9 @@ function PlayerHover({ lcu, player, children }) {
 	const show = (el) => {
 		clearTimeout(timer.current);
 		timer.current = setTimeout(() => {
-			const r = el.getBoundingClientRect();
-			const left = r.right + 12 + CARD_W <= window.innerWidth ? r.right + 12 : Math.max(8, r.left - CARD_W - 12);
-			const top = Math.min(Math.max(8, r.top - 24), window.innerHeight - CARD_H - 8);
+			const r = localRect(el);
+			const left = r.right + 12 + CARD_W <= viewWidth() ? r.right + 12 : Math.max(8, r.left - CARD_W - 12);
+			const top = Math.min(Math.max(8, r.top - 24), viewHeight() - CARD_H - 8);
 			setAt({
 				left,
 				top
@@ -2753,6 +3432,7 @@ function init_PlayerHover() {
 		init_Rank();
 		init_FriendCard();
 		init_data();
+		init_geometry();
 		init_jsxRuntime();
 		HOVER_DELAY_MS = 350;
 		CARD_W = 264;
@@ -2850,6 +3530,7 @@ function Profile({ lcu, puuid }) {
 		class: "rlc-profile",
 		"data-tab": tab,
 		"data-sheet": sheet && !leaving ? "true" : void 0,
+		"data-decay": own && decayAlerts(ranked).length ? "true" : void 0,
 		...profileLook(own),
 		children: [
 			u("div", {
@@ -2885,10 +3566,17 @@ function Profile({ lcu, puuid }) {
 						}) : null,
 						u("p", {
 							class: "rlc-pf-line",
-							children: [u(Rank, {
-								puuid,
-								queue: "RANKED_SOLO_5x5"
-							}), line ? u("span", { children: line }) : null]
+							children: [
+								u(Rank$1, {
+									puuid,
+									queue: "RANKED_SOLO_5x5"
+								}),
+								line ? u("span", { children: line }) : null,
+								u(Safe, { children: own ? u(DecayAlert, {
+									stats: ranked,
+									onOpen: () => (leaving ?? tab) !== "ranked" && pick("ranked")
+								}) : null })
+							]
 						})
 					]
 				})]
@@ -2901,9 +3589,11 @@ function Profile({ lcu, puuid }) {
 					setTab(leaving ?? "summary");
 					setLeaving(null);
 				},
-				children: tab === "ranked" ? u(RankedCards, {
-					ranked,
-					queues: lcu.queues.value.data ?? []
+				children: tab === "ranked" ? u(RankedFile, {
+					puuid,
+					stats: ranked,
+					queues: lcu.queues.value.data ?? [],
+					own
 				}) : u(History, {
 					lcu,
 					puuid,
@@ -2914,12 +3604,16 @@ function Profile({ lcu, puuid }) {
 				lcu,
 				puuid
 			}) : null,
-			tab === "soloq" ? u(SoloQ, {
-				lcu,
-				puuid,
-				entry: solo ?? null
-			}) : null,
-			u(DossierBox, { puuid }),
+			u(Safe, {
+				reset: tab,
+				children: tab === "soloq" ? u(SoloQ, {
+					lcu,
+					puuid,
+					entry: solo ?? null,
+					own
+				}) : null
+			}),
+			u(Safe, { children: u(DossierBox, { puuid }) }),
 			own ? u(x, { children: [u(CustomizeDrawer, {
 				open: drawer.open,
 				tab: drawer.tab,
@@ -3049,7 +3743,7 @@ function History({ lcu, puuid, ranked }) {
 						}), u("div", { children: d.games.map((g) => {
 							const p = mine(g, puuid);
 							const champ = icons.champions.get(p?.championId ?? 0);
-							const lane = laneOf(g, p);
+							const lane = laneOf$1(g, p);
 							return u("button", {
 								type: "button",
 								class: "rlc-mh-row",
@@ -3183,7 +3877,7 @@ function RolesPanel({ games, puuid }) {
 	const by = new Map();
 	for (const g of games) {
 		const p = mine(g, puuid);
-		const lane = laneOf(g, p);
+		const lane = laneOf$1(g, p);
 		if (!lane) continue;
 		const r = by.get(lane) ?? {
 			n: 0,
@@ -3347,12 +4041,23 @@ function MatchDetail({ lcu, puuid, gameId, originY, onBack }) {
 		class: "rlc-md",
 		style: { "--rlc-origin-y": `${originY}px` },
 		children: [
-			u("button", {
-				type: "button",
-				class: "rlc-button rlc-md-back",
-				"data-variant": "pill",
-				onClick: onBack,
-				children: t("backToHistory")
+			u("div", {
+				class: "rlc-md-top",
+				children: [u("button", {
+					type: "button",
+					class: "rlc-button rlc-md-back",
+					"data-variant": "pill",
+					onClick: onBack,
+					children: t("backToHistory")
+				}), game ? u("nav", {
+					class: "rlc-tabs-text rlc-md-tabs",
+					children: DETAIL_TABS.map(([k, label]) => u("button", {
+						type: "button",
+						"aria-current": tab === k ? "page" : void 0,
+						onClick: () => setTab(k),
+						children: t(label)
+					}, k))
+				}) : null]
 			}),
 			game ? u(x, { children: [
 				u("h2", {
@@ -3375,15 +4080,6 @@ function MatchDetail({ lcu, puuid, gameId, originY, onBack }) {
 						},
 						where: "match-history"
 					})]
-				}),
-				u("nav", {
-					class: "rlc-tabs-text",
-					children: DETAIL_TABS.map(([k, label]) => u("button", {
-						type: "button",
-						"aria-current": tab === k ? "page" : void 0,
-						onClick: () => setTab(k),
-						children: t(label)
-					}, k))
 				}),
 				tab === "board" ? u(Board, {
 					game,
@@ -3426,7 +4122,15 @@ function MatchDetail({ lcu, puuid, gameId, originY, onBack }) {
 					timeline,
 					me,
 					icons
-				}) : null
+				}) : null,
+				u(Safe, {
+					reset: tab,
+					children: tab === "report" ? u(HistoryReport, {
+						game,
+						gameId,
+						puuid
+					}) : null
+				})
 			] }) : u(Loader, { label: t("mhLoading") }),
 			reporting && game ? u(ReportDialog, {
 				gameId: game.gameId,
@@ -3536,73 +4240,6 @@ function Board({ game, me, icons, menuFor, lcu }) {
 		}, teamId);
 	}) });
 }
-function RankedCards({ ranked, queues }) {
-	const label = (q) => {
-		const known = QUEUES.find(([k]) => k === q);
-		if (q.includes("TFT")) return "";
-		const queue = queues.find((x) => x.type === q);
-		return known ? t(known[1]) : queue ? queueLabel(queue) : "";
-	};
-	const order = (q) => {
-		const i = QUEUES.findIndex(([k]) => k === q);
-		return i < 0 ? QUEUES.length : i;
-	};
-	const shown = Object.entries(ranked?.queueMap ?? {}).filter(([q, e]) => tierLabel(e.tier, e.division) && label(q)).sort(([a], [b]) => order(a) - order(b));
-	if (!shown.length) return u("p", {
-		class: "rlc-muted",
-		children: t("unranked")
-	});
-	return u("div", {
-		class: "rlc-rk",
-		children: u("div", {
-			class: "rlc-rk-cards",
-			children: shown.map(([q, e]) => {
-				const tier = tierLabel(e.tier, e.division);
-				const games = (e.wins ?? 0) + (e.losses ?? 0);
-				const peak = tierLabel(e.highestTier, e.highestDivision);
-				const prev = tierLabel(e.previousSeasonEndTier, e.previousSeasonEndDivision);
-				return u("div", {
-					class: "rlc-rk-card",
-					"data-tier": e.tier.toLowerCase(),
-					children: [
-						u("small", { children: label(q) }),
-						u("div", {
-							class: "rlc-rk-emblem",
-							"data-tight": "true",
-							style: { backgroundImage: `url("${crestUrl(e.tier)}")` }
-						}),
-						u("strong", { children: tier }),
-						!APEX.includes(e.tier) ? u("span", {
-							class: "rlc-rk-lp",
-							"aria-hidden": "true",
-							children: u("i", { style: { width: `${Math.min(100, e.leaguePoints ?? 0)}%` } })
-						}) : null,
-						u("span", {
-							class: "rlc-muted",
-							children: `${e.leaguePoints ?? 0} ${t("lp")} · ${e.wins ?? 0} ${t("winsShort")} / ${e.losses ?? 0} ${t("lossesShort")}`
-						}),
-						games ? u("span", {
-							class: "rlc-muted",
-							children: `${Math.round(100 * (e.wins ?? 0) / games)}${t("winRateSuffix")}`
-						}) : null,
-						e.provisionalGamesRemaining ? u("span", {
-							class: "rlc-muted",
-							children: t("rkPlacements").replace("{n}", String(e.provisionalGamesRemaining))
-						}) : null,
-						peak && peak !== tier ? u("span", {
-							class: "rlc-rk-extra",
-							children: `${t("rkPeak")}: ${peak}`
-						}) : null,
-						prev ? u("span", {
-							class: "rlc-rk-extra",
-							children: `${t("previousSeason")}: ${prev}`
-						}) : null
-					]
-				}, q);
-			})
-		})
-	});
-}
 function Mastery({ lcu, puuid }) {
 	const champions = useChampions(lcu);
 	const list = useFetched(`/lol-champion-mastery/v1/${encodeURIComponent(puuid)}/champion-mastery`) ?? [];
@@ -3665,7 +4302,7 @@ function Mastery({ lcu, puuid }) {
 		})]
 	});
 }
-var TABS, FILTERS, pct, DETAIL_TABS, cs, damageOf, TEAMS, COLS, icon, QUEUES, APEX, SORTS;
+var TABS, FILTERS, pct, DETAIL_TABS, cs, damageOf, TEAMS, COLS, icon, QUEUES, SORTS;
 function init_Profile() {
 	return (init_Profile = __esmMin((() => {
 		init_Loader();
@@ -3677,18 +4314,20 @@ function init_Profile() {
 		init_useDecoded();
 		init_useEscape();
 		init_Modes();
-		init_format();
-		init_queues();
+		init_format$1();
 		init_data();
 		init_look();
 		init_Identity();
 		init_Customize();
 		init_ProfileFile();
+		init_FieldReport();
+		init_Ranked();
 		init_SoloQ();
 		init_MatchCharts();
 		init_PlayerHover();
 		init_ReplayButton();
 		init_Report();
+		init_Boundary();
 		init_jsxRuntime();
 		TABS = [
 			["summary", "profileSummary"],
@@ -3707,7 +4346,8 @@ function init_Profile() {
 		DETAIL_TABS = [
 			["board", "mdBoard"],
 			["stats", "mdStats"],
-			["charts", "mdCharts"]
+			["charts", "mdCharts"],
+			["report", "mdReport"]
 		];
 		cs = (p) => num(p, "totalMinionsKilled") + num(p, "neutralMinionsKilled");
 		damageOf = (p) => num(p, "totalDamageDealtToChampions");
@@ -3729,11 +4369,6 @@ function init_Profile() {
 			title: name || void 0
 		}) : u("span", { class: cls });
 		QUEUES = [["RANKED_SOLO_5x5", "rankedSolo"], ["RANKED_FLEX_SR", "rankedFlex"]];
-		APEX = [
-			"MASTER",
-			"GRANDMASTER",
-			"CHALLENGER"
-		];
 		SORTS = [
 			["points", "sortPoints"],
 			["level", "sortLevel"],
@@ -3743,4 +4378,4 @@ function init_Profile() {
 	})))();
 }
 
-export { useFetched as a, init_MatchCharts as c, PlayerMenu as d, ReportDialog as f, init_Profile as i, ReplayButton as l, useReported as m, Profile_exports as n, useIcons as o, init_Report as p, icon as r, MatchCharts as s, Board as t, init_ReplayButton as u };
+export { useFetched as a, init_MatchCharts as c, PlayerMenu as d, ReportDialog as f, init_Profile as i, FieldReport as l, useReported as m, Profile_exports as n, useIcons as o, init_Report as p, icon as r, MatchCharts as s, Board as t, init_FieldReport as u };

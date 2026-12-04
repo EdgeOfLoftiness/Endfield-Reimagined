@@ -1,9 +1,11 @@
 import { signal } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
+import { LoopMusic, musicLevel, musicState } from '../endfield/backgroundMusic';
+import { currentTrack, nextTrackId, playTrack, radioClock } from '../endfield/radio';
+import { request } from '../lcu/request';
 import { prefs } from './prefs';
 
 export const SOUNDS = {
-  homeMusic: '/fe/lol-navigation/music-ac-home-main.ogg',
   click: '/fe/lol-parties/sfx-soc-ui-click-generic.ogg',
   confirm: '/fe/lol-parties/sfx-gameselect-button-confirm-click.ogg',
   tab: '/fe/lol-parties/sfx-uikit-grid-click.ogg',
@@ -32,6 +34,23 @@ export interface ClientAudio {
   sfxVolume?: number;
 }
 
+export const AUDIO_SETTINGS = '/lol-settings/v1/local/lol-audio';
+
+export interface AudioDoc {
+  data?: ClientAudio;
+  schemaVersion?: number;
+}
+
+export function saveClientAudio(doc: AudioDoc | null | undefined, data: ClientAudio): Promise<void> {
+  return request('PATCH', AUDIO_SETTINGS, { schemaVersion: doc?.schemaVersion ?? 5, data }).then(
+    () => undefined,
+    () => undefined,
+  );
+}
+
+export const musicMuted = (a: ClientAudio | null | undefined) => a?.musicEnabled === false || a?.clientAmbienceMusicEnabled === false;
+export const muteMusic = (muted: boolean): ClientAudio => ({ musicEnabled: !muted, clientAmbienceMusicEnabled: !muted });
+
 export function sfxVolume(a: ClientAudio | null | undefined): number {
   if (!a || a.masterSoundEnabled === false || a.sfxEnabled === false) return 0;
   return ((a.sfxVolume ?? 100) / 100) * ((a.masterVolume ?? 100) / 100);
@@ -52,29 +71,38 @@ export function clickSound(target: Element | null): keyof typeof SOUNDS | null {
   return 'click';
 }
 
-export function useSound(root: HTMLElement, screen: string, visible: boolean, focused: boolean, audio: ClientAudio | null | undefined): void {
+export function useSound(root: HTMLElement, screen: string, visible: boolean, focused: boolean, audio: ClientAudio | null | undefined, phase = ''): void {
   const p = prefs.value;
   const volume = homeMusicVolume(audio);
-  const playMusic = visible && focused && screen === 'home' && !homeIframe.value && volume > 0;
-  const music = useRef<HTMLAudioElement | null>(null);
+  const state = musicState({ visible, focused, phase, framed: screen === 'home' && homeIframe.value, volume });
+  const level = musicLevel({ focused, volume });
+  const track = currentTrack();
+  const repeat = p.radioMode === 'repeat';
+  const music = useRef<LoopMusic | null>(null);
   const audioNow = useRef(audio);
   audioNow.current = audio;
 
   useEffect(() => {
-    if (!playMusic) return;
-    const a = (music.current = new Audio(SOUNDS.homeMusic));
-    a.loop = true;
-    a.volume = volume;
-    void a.play().catch(() => {});
-    return () => {
-      music.current = null;
-      a.pause();
-      a.src = '';
-    };
-  }, [playMusic]);
+    if (state === 'release' && !music.current) return;
+    if (!music.current) {
+      const made = new LoopMusic(undefined, undefined, track);
+      made.setTrack(track, repeat);
+      made.onEnded = () => playTrack(nextTrackId(prefs.value.radioMode, currentTrack().id));
+      radioClock.read = () => made.position();
+      music.current = made;
+    }
+    music.current.set(state, level);
+  }, [state, level]);
   useEffect(() => {
-    if (music.current) music.current.volume = volume;
-  }, [volume]);
+    music.current?.setTrack(track, repeat);
+  }, [track.id, repeat]);
+  useEffect(
+    () => () => {
+      music.current?.set('release', 0);
+      radioClock.read = () => null;
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!visible || !p.clicks) return;

@@ -95,6 +95,7 @@ export function fakeLcu(over: Partial<Lcu> = {}): Lcu {
     perkPages: signal(ready([])),
     currentPerkPage: signal(ready<Lcu['currentPerkPage']['value']['data'] & object>(null)),
     gameflowSession: signal(ready<Lcu['gameflowSession']['value']['data'] & object>(null)),
+    spectating: signal(ready(false)),
     honorBallot: signal(ready<Lcu['honorBallot']['value']['data'] & object>(null)),
     honorRecognition: signal(ready([])),
     endOfGame: signal(ready<Lcu['endOfGame']['value']['data'] & object>(null)),

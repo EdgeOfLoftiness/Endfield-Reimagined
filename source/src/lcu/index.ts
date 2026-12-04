@@ -61,6 +61,7 @@ export interface Lcu {
   perkPages: Signal<StoreState<LolPerksPerkPageResource[]>>;
   currentPerkPage: Signal<StoreState<LolPerksPerkPageResource>>;
   gameflowSession: Signal<StoreState<LolGameflowGameflowSession>>;
+  spectating: Signal<StoreState<boolean>>;
   honorBallot: Signal<StoreState<LolHonorV2Ballot>>;
   honorRecognition: Signal<StoreState<LolHonorV2Honor[]>>;
   endOfGame: Signal<StoreState<LolEndOfGameEndOfGameStats>>;
@@ -164,6 +165,7 @@ export function createLcu(doc: Document = document): Lcu {
     perkPages: createStore('/lol-perks/v1/pages', socket),
     currentPerkPage: createStore('/lol-perks/v1/currentpage', socket),
     gameflowSession: createStore('/lol-gameflow/v1/session', socket),
+    spectating: createStore<boolean>('/lol-gameflow/v1/spectate', socket),
     honorBallot: createStore('/lol-honor-v2/v1/ballot', socket),
     honorRecognition: createStore('/lol-honor-v2/v1/recognition', socket),
     endOfGame: createStore('/lol-end-of-game/v1/eog-stats-block', socket),

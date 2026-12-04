@@ -1,9 +1,62 @@
 import { t as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n } from "./i18n.js";
-import { c as A, d as T, l as F, m as init_hooks, n as u, p as d, t as init_jsxRuntime } from "./vendor.js";
-import { G as init_storage, H as init_prefs, U as prefs, q as writeSetting } from "./shell.js";
+import { f as T, h as init_hooks, l as A, m as d, n as u, t as init_jsxRuntime, u as F } from "./vendor.js";
 import { l as init_request, u as request } from "./lcu.js";
-import { C as Button, D as Loader, E as useAction, O as init_Loader, T as init_useAction, b as useEscape, w as init_Button, y as init_useEscape } from "./ui.js";
+import { C as Button, F as init_useAction, I as useAction, L as Loader, O as init_useEscape, R as init_Loader, k as useEscape, w as init_Button } from "./ui.js";
+import { at as init_storage, nt as init_prefs, rt as prefs, st as writeSetting } from "./shell.js";
+
+function groupQueues(queues) {
+	const buckets = new Map();
+	for (const q of queues) {
+		if (!usable(q) || !queueLabel(q).trim() || q.gameSelectCategory === "CreateCustom") continue;
+		const id = queueGroup(q);
+		buckets.set(id, [...buckets.get(id) ?? [], q]);
+	}
+	return ORDER.filter((id) => buckets.has(id)).map((id) => ({
+		id,
+		queues: buckets.get(id).map((q, i) => ({
+			q,
+			i
+		})).sort((a, b) => (b.q.gameSelectPriority ?? 0) - (a.q.gameSelectPriority ?? 0) || a.i - b.i).map(({ q }) => q)
+	}));
+}
+function customLobbyBody(mode, form) {
+	return {
+		queueId: mode.id,
+		isCustom: true,
+		customGameLobby: {
+			lobbyName: form.name.trim(),
+			lobbyPassword: form.password,
+			configuration: {
+				gameMode: mode.gameMode,
+				mapId: mode.mapId,
+				mutators: { id: mode.gameTypeConfig.id },
+				spectatorPolicy: form.spectators,
+				teamSize: Math.min(5, Math.max(1, Math.round(form.teamSize)))
+			}
+		}
+	};
+}
+var GROUP, ORDER, usable, queueLabel, queueGroup, customModes;
+function init_queues() {
+	return (init_queues = __esmMin((() => {
+		GROUP = {
+			kSummonersRift: "sr",
+			kJade: "classic",
+			kARAM: "aram"
+		};
+		ORDER = [
+			"sr",
+			"classic",
+			"aram",
+			"other"
+		];
+		usable = (q) => q.queueAvailability === "Available" && q.isVisible !== false && q.gameMode !== "TFT";
+		queueLabel = (q) => (q.gameMode === "JADE" ? q.description || q.shortName || q.name : q.name?.trim() || q.shortName || q.description) ?? "";
+		queueGroup = (q) => q.gameSelectCategory === "kTraining" ? "sr" : GROUP[q.gameSelectModeGroup] ?? "other";
+		customModes = (queues) => queues.filter((q) => usable(q) && q.gameSelectCategory === "CreateCustom").sort((a, b) => queueLabel(a).localeCompare(queueLabel(b)));
+	})))();
+}
 
 function ModeEmblem({ id }) {
 	return u("svg", {
@@ -63,59 +116,6 @@ function init_Emblems() {
 			classic: "5v5",
 			aram: "5v5"
 		};
-	})))();
-}
-
-function groupQueues(queues) {
-	const buckets = new Map();
-	for (const q of queues) {
-		if (!usable(q) || !queueLabel(q).trim() || q.gameSelectCategory === "CreateCustom") continue;
-		const id = queueGroup(q);
-		buckets.set(id, [...buckets.get(id) ?? [], q]);
-	}
-	return ORDER.filter((id) => buckets.has(id)).map((id) => ({
-		id,
-		queues: buckets.get(id).map((q, i) => ({
-			q,
-			i
-		})).sort((a, b) => (b.q.gameSelectPriority ?? 0) - (a.q.gameSelectPriority ?? 0) || a.i - b.i).map(({ q }) => q)
-	}));
-}
-function customLobbyBody(mode, form) {
-	return {
-		queueId: mode.id,
-		isCustom: true,
-		customGameLobby: {
-			lobbyName: form.name.trim(),
-			lobbyPassword: form.password,
-			configuration: {
-				gameMode: mode.gameMode,
-				mapId: mode.mapId,
-				mutators: { id: mode.gameTypeConfig.id },
-				spectatorPolicy: form.spectators,
-				teamSize: Math.min(5, Math.max(1, Math.round(form.teamSize)))
-			}
-		}
-	};
-}
-var GROUP, ORDER, usable, queueLabel, queueGroup, customModes;
-function init_queues() {
-	return (init_queues = __esmMin((() => {
-		GROUP = {
-			kSummonersRift: "sr",
-			kJade: "classic",
-			kARAM: "aram"
-		};
-		ORDER = [
-			"sr",
-			"classic",
-			"aram",
-			"other"
-		];
-		usable = (q) => q.queueAvailability === "Available" && q.isVisible !== false && q.gameMode !== "TFT";
-		queueLabel = (q) => (q.gameMode === "JADE" ? q.description || q.shortName || q.name : q.name?.trim() || q.shortName || q.description) ?? "";
-		queueGroup = (q) => q.gameSelectCategory === "kTraining" ? "sr" : GROUP[q.gameSelectModeGroup] ?? "other";
-		customModes = (queues) => queues.filter((q) => usable(q) && q.gameSelectCategory === "CreateCustom").sort((a, b) => queueLabel(a).localeCompare(queueLabel(b)));
 	})))();
 }
 
@@ -582,4 +582,4 @@ function init_CustomBrowser() {
 	})))();
 }
 
-export { init_Modes as a, queueGroup as c, init_Emblems as d, Modes as i, queueLabel as l, init_CustomBrowser as n, useDrawerClose as o, LAST_QUEUE_KEY as r, init_queues as s, CustomBrowser as t, ModeEmblem as u };
+export { init_Modes as a, init_Emblems as c, queueLabel as d, Modes as i, init_queues as l, init_CustomBrowser as n, useDrawerClose as o, LAST_QUEUE_KEY as r, ModeEmblem as s, CustomBrowser as t, queueGroup as u };

@@ -1,8 +1,7 @@
-import type { Signal } from '@preact/signals';
+import { useComputed, type Signal } from '@preact/signals';
 import { h, type JSX } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t, type TextKey } from '../i18n';
-import { saveError } from './report';
 import type { Lcu } from '../lcu';
 import { request } from '../lcu/request';
 import { Honor } from '../screens/honor/Honor';
@@ -17,9 +16,9 @@ import { queueGroup } from '../screens/modes/queues';
 import { applyTheme, mediaUrl } from '../theme/apply';
 import type { ThemeEngine } from '../theme/engine';
 import { MediaBackground } from '../ui/MediaBackground';
-import { profileRequest } from './nav';
+import { profileRequest, storeRequest } from './nav';
 import { Rail } from '../ui/Rail';
-import { Boundary, ScreenBoundary } from './Boundary';
+import { Boundary, RECOVERY, Safe, ScreenBoundary } from './Boundary';
 import { enabled, hideRiot, shown as layerShown } from './layer';
 import { Confirm } from './overlays/Confirm';
 import { InvitationCards } from './overlays/Invitations';
@@ -33,6 +32,9 @@ import { freezeRiot, isLite, liteAuto } from './perf';
 import { ChatDock } from '../screens/social/Chat';
 import { ContextChat, roomChatOpen, type RoomJoin } from '../screens/social/ContextChat';
 import { openParty } from '../screens/social/FriendCard';
+import { canWatch, watchFriend } from '../screens/social/spectate';
+import { SpectateNotice } from '../screens/social/SpectateNotice';
+import { ClientHealthNotice, useHealthWatch } from './ClientHealth';
 import { MemberMenu } from '../screens/lobby/MemberMenu';
 import type { LolChatFriendResource } from '../lcu/types';
 import { background, DEFAULT_BG, loadBg } from '../theme/background';
@@ -42,6 +44,8 @@ import { pendingClaims } from '../screens/events/data';
 import { idle, lazyView } from './lazy';
 import { useBackground } from './useBackground';
 import { useSound } from './sound';
+import { Ops } from '../endfield/ops/Ops';
+import { useLpWatch } from '../endfield/home/lpWatch';
 import { WindowBar } from './WindowBar';
 import { bootStatus, hideBoot } from './boot';
 import { exposeShell } from './devhook';
@@ -77,9 +81,9 @@ interface Screens {
   postgame?: (props: { lcu: Lcu }) => JSX.Element;
 }
 
-export type View = 'profile' | 'collection' | 'loot' | 'events' | 'clash' | 'store' | 'settings';
+export type View = 'profile' | 'collection' | 'loot' | 'events' | 'clash' | 'store' | 'ops' | 'settings';
 type Views = Partial<Record<View, (props: { lcu: Lcu }) => JSX.Element>>;
-const VIEW_LABEL: Record<View, TextKey> = { profile: 'navProfile', collection: 'navCollection', loot: 'colLoot', events: 'navEvents', clash: 'navClash', store: 'navStore', settings: 'navSettings' };
+const VIEW_LABEL: Record<View, TextKey> = { profile: 'navProfile', collection: 'navCollection', loot: 'colLoot', events: 'navEvents', clash: 'navClash', store: 'navStore', ops: 'navOps', settings: 'navSettings' };
 
 interface Props {
   root: HTMLElement;
@@ -95,8 +99,19 @@ interface Props {
 
 export function App({ root, lcu, themes, base, focused, dom, screens = { home: Home, lobby: Lobby, champselect: ChampSelect, ingame: InGame, honor: Honor, postgame: PostGame }, readyCheckOverlay: ReadyCheck = ReadyCheckOverlay, views = {} }: Props) {
   const domVersion = dom.value;
+  const csStatus = useComputed(() => lcu.champSelect.value.status);
+  const hasLobby = useComputed(() => !!lcu.lobby.value.data);
+  const lobbyQueue = useComputed(() => lcu.lobby.value.data?.gameConfig.queueId);
+  const flowQueue = useComputed(() => lcu.gameflowSession.value.data?.gameData?.queue?.id);
+  const lobbyRoom = useComputed(() => roomKey(lcu.lobby.value.data));
+  const champRoom = useComputed(() => (lcu.champSelect.value.data?.isSpectating ? '' : roomKey(lcu.champSelect.value.data?.chatDetails)));
+  const eogRoom = useComputed(() => roomKey(lcu.endOfGame.value.data));
+  const unread = useComputed(() => (lcu.conversations.value.data ?? []).filter((c) => c.type === 'chat').reduce((n, c) => n + (c.unreadMessageCount ?? 0), 0));
+  const lootDot = useComputed(() => (lcu.loot.value.data ?? []).some((l) => l.isNew && l.count > 0 && l.type !== 'CURRENCY'));
+  const readyShown = useComputed(() => showReadyCheck(lcu.readyCheck.value));
+  const myPuuid = useComputed(() => lcu.chatMe.value.data?.puuid);
   const route = screenFor(lcu.gameflowPhase.value);
-  const screen = route === 'champselect' && lcu.champSelect.value.status === 'unavailable' ? null : route;
+  const screen = useHeld(route === 'champselect' && csStatus.value === 'unavailable' ? null : route, RECOVERY.screenHoldMs);
   const phaseName = lcu.gameflowPhase.value.data ?? '';
   const visible = enabled.value && screen !== null;
   const theme = themes.active.value;
@@ -107,6 +122,7 @@ export function App({ root, lcu, themes, base, focused, dom, screens = { home: H
     else bootStatus(t(visible ? 'bootProfile' : 'bootClient'));
   }, [enabled.value, visible, profileReady]);
   const [confirmClose, setConfirmClose] = useState(false);
+  useHealthWatch();
   const [view, setView] = useState<View | null>(null);
   const [rightOpen, setRightOpen] = useState(false);
   const rightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -124,6 +140,7 @@ export function App({ root, lcu, themes, base, focused, dom, screens = { home: H
   const [profilePuuid, setProfilePuuid] = useState<string | null>(null);
   const [settingsArea, setSettingsArea] = useState<string | null>(null);
   const [lootStart, setLootStart] = useState<{ tab: LootTab; bannerId: string | null } | null>(null);
+  const [storeChampion, setStoreChampion] = useState<number | null>(null);
   const free = screen === 'home' || screen === 'lobby' || screen === 'postgame';
   useEffect(() => {
     if (!free) setView(null);
@@ -136,6 +153,13 @@ export function App({ root, lcu, themes, base, focused, dom, screens = { home: H
     setProfilePuuid(asked === lcu.chatMe.value.data?.puuid ? null : asked);
     setView('profile');
   }, [asked]);
+  const buyChampion = storeRequest.value;
+  useEffect(() => {
+    if (!buyChampion) return;
+    storeRequest.value = null;
+    setStoreChampion(buyChampion);
+    setView('store');
+  }, [buyChampion]);
   useEffect(() => {
     const next = NEXT[phaseName];
     if (visible && next) idle(next.preload);
@@ -159,7 +183,8 @@ export function App({ root, lcu, themes, base, focused, dom, screens = { home: H
     background.value = loadBg();
   }, []);
   const custom = useBackground(lcu, shownView ?? page ?? '');
-  useSound(root, shownView ?? page ?? '', visible, focused.value, lcu.audioSettings.value.data?.data);
+  useSound(root, shownView ?? page ?? '', visible, focused.value, lcu.audioSettings.value.data?.data, phaseName);
+  useLpWatch(phaseName);
   useEffect(() => {
     if (phaseName === 'TerminatedInError') window.Toast?.error(t('gameError'));
   }, [phaseName]);
@@ -178,8 +203,8 @@ export function App({ root, lcu, themes, base, focused, dom, screens = { home: H
     const id = setTimeout(() => setPanel(null), ENTER_LOBBY_MS);
     return () => clearTimeout(id);
   }, [entering]);
-  const readyVisible = visible && showReadyCheck(lcu.readyCheck.value);
-  const queueId = lcu.lobby.value.data?.gameConfig.queueId ?? lcu.gameflowSession.value.data?.gameData?.queue?.id;
+  const readyVisible = visible && readyShown.value;
+  const queueId = lobbyQueue.value ?? flowQueue.value;
   const currentQueue = (lcu.queues.value.data ?? []).find((q) => q.id === queueId) ?? null;
 
   useEffect(() => {
@@ -261,6 +286,7 @@ export function App({ root, lcu, themes, base, focused, dom, screens = { home: H
             setView('profile');
           },
         },
+        ...(canWatch(f) ? [{ label: t('spectate'), run: () => void watchFriend(lcu, f) }] : []),
         ...partyItem(f),
         ...(lcu.lobby.value.data ? [{ label: t('inviteToLobby'), run: () => void request('POST', '/lol-lobby/v2/lobby/invitations', [{ toSummonerId: f.summonerId }]).catch(() => {}) }] : []),
         { label: t('friendMove'), run: () => setMoving(f) },
@@ -268,19 +294,10 @@ export function App({ root, lcu, themes, base, focused, dom, screens = { home: H
       ]}
     />
   );
-  const room: { id?: string; password?: string; mucJwtDto?: unknown; type: RoomJoin['type'] } | null | undefined =
-    page === 'lobby'
-      ? lcu.lobby.value.data && { id: lcu.lobby.value.data.multiUserChatId, password: lcu.lobby.value.data.multiUserChatPassword, mucJwtDto: lcu.lobby.value.data.mucJwtDto, type: 'customGame' }
-      : screen === 'champselect'
-        ? lcu.champSelect.value.data?.chatDetails && { ...lcu.champSelect.value.data.chatDetails, id: lcu.champSelect.value.data.chatDetails.multiUserChatId, password: lcu.champSelect.value.data.chatDetails.multiUserChatPassword, type: 'championSelect' }
-        : screen === 'postgame'
-          ? lcu.endOfGame.value.data && { id: lcu.endOfGame.value.data.multiUserChatId, password: lcu.endOfGame.value.data.multiUserChatPassword, mucJwtDto: lcu.endOfGame.value.data.mucJwtDto, type: 'postGame' }
-          : null;
+  const room = page === 'lobby' ? roomOf(lobbyRoom.value, 'customGame') : screen === 'champselect' ? roomOf(champRoom.value, 'championSelect') : screen === 'postgame' ? roomOf(eogRoom.value, 'postGame') : null;
   const roomId = room?.id;
   const join: RoomJoin | undefined = room?.password && room.mucJwtDto ? { type: room.type, password: room.password, mucJwtDto: room.mucJwtDto as RoomJoin['mucJwtDto'] } : undefined;
-  const onError = (error: unknown) => {
-    console.error('[rlc]', error);
-    saveError(error);
+  const onError = () => {
     enabled.value = false;
     window.Toast?.error(t('screenFailed'));
   };
@@ -292,6 +309,7 @@ export function App({ root, lcu, themes, base, focused, dom, screens = { home: H
       data-screen={shownView ?? page ?? undefined}
       data-custom-bg={custom ? 'true' : undefined}
       data-room-chat={roomId && !shownView && roomChatOpen.value ? 'open' : undefined}
+      data-lobby={lcu.lobby.value.data?.gameConfig?.isCustom ? 'custom' : undefined}
       data-social={prefs.value.socialPinned && phaseName !== 'ChampSelect' ? 'pinned' : undefined}
       style={{
         '--rlc-bg-dim': bare ? '0' : String(Math.min(background.value.dim, MAX_DIM)),
@@ -300,37 +318,42 @@ export function App({ root, lcu, themes, base, focused, dom, screens = { home: H
       }}
     >
       <Boundary onError={onError}>
-        <MediaBackground src={custom?.src ?? mediaUrl(theme, page ?? '', base)} video={custom?.video} playing={focused.value && prefs.value.video && (!lite || !!custom) && phaseName !== 'InProgress'} />
+        <Safe reset={page}>
+          <MediaBackground src={custom?.src ?? mediaUrl(theme, page ?? '', base)} video={custom?.video} playing={focused.value && prefs.value.video && (!lite || !!custom) && phaseName !== 'InProgress'} />
+        </Safe>
         <div class="rlc-bg-dim" />
-        <Rail
-          items={withPanelClose([
-            { id: 'home', label: t('home'), active: page === 'home' && !shownView && panel !== 'modes', onSelect: () => (setView(null), setAtHome(true)) },
-            ...(screen === 'home' || screen === 'lobby' ? [{ id: 'play', label: t('play'), active: panel === 'modes', onSelect: () => setPanel(panel === 'modes' ? null : 'modes') }] : []),
-            ...(lcu.lobby.value.data ? [{ id: 'lobby', label: t('lobby'), active: page === 'lobby' && !shownView, onSelect: () => (setView(null), setAtHome(false)) }] : []),
-            ...(RAIL[screen] ? [{ id: screen, label: t(RAIL[screen]!), active: page === screen && !shownView, onSelect: () => setAtHome(false) }] : []),
-            ...(free
-              ? (Object.keys(VIEW_LABEL) as View[]).map((v) => ({
-                  id: v,
-                  label: t(VIEW_LABEL[v]),
-                  active: shownView === v,
-                  dot: (v === 'events' && claims > 0) || (v === 'loot' && (lcu.loot.value.data ?? []).some((l) => l.isNew && l.count > 0 && l.type !== 'CURRENCY')),
-                  onSelect: () => {
-                    if (v === 'profile') setProfilePuuid(null);
-                    if (v === 'settings') setSettingsArea(null);
-                    if (v === 'loot') setLootStart(null);
-                    setView(v);
-                  },
-                }))
-              : []),
-          ])}
-        />
+        <Safe reset={screen}>
+          <Rail
+            items={withPanelClose([
+              { id: 'home', label: t('home'), active: page === 'home' && !shownView && panel !== 'modes', onSelect: () => (setView(null), setAtHome(true)) },
+              ...(screen === 'home' || screen === 'lobby' ? [{ id: 'play', label: t('play'), active: panel === 'modes', onSelect: () => setPanel(panel === 'modes' ? null : 'modes') }] : []),
+              ...(hasLobby.value ? [{ id: 'lobby', label: t('lobby'), active: page === 'lobby' && !shownView, onSelect: () => (setView(null), setAtHome(false)) }] : []),
+              ...(RAIL[screen] ? [{ id: screen, label: t(RAIL[screen]!), active: page === screen && !shownView, onSelect: () => setAtHome(false) }] : []),
+              ...(free
+                ? (Object.keys(VIEW_LABEL) as View[]).map((v) => ({
+                    id: v,
+                    label: t(VIEW_LABEL[v]),
+                    active: shownView === v,
+                    dot: (v === 'events' && claims > 0) || (v === 'loot' && lootDot.value),
+                    onSelect: () => {
+                      if (v === 'profile') setProfilePuuid(null);
+                      if (v === 'settings') setSettingsArea(null);
+                      if (v === 'loot') setLootStart(null);
+                      if (v === 'store') setStoreChampion(null);
+                      setView(v);
+                    },
+                  }))
+                : []),
+            ])}
+          />
+        </Safe>
         <main class="rlc-screen">
           <ScreenBoundary key={shownView ?? page ?? screen} escalate={screen === 'champselect' && !shownView ? onError : undefined}>
           {shownView
             ? views[shownView]
               ? h(views[shownView]!, { lcu })
-              : shownView === 'profile' && (profilePuuid ?? lcu.chatMe.value.data?.puuid)
-                ? <Profile key={profilePuuid ?? 'me'} lcu={lcu} puuid={(profilePuuid ?? lcu.chatMe.value.data?.puuid)!} />
+              : shownView === 'profile' && (profilePuuid ?? myPuuid.value)
+                ? <Profile key={profilePuuid ?? 'me'} lcu={lcu} puuid={(profilePuuid ?? myPuuid.value)!} />
                 : shownView === 'collection'
                   ? <Collection lcu={lcu} />
                 : shownView === 'loot'
@@ -340,12 +363,14 @@ export function App({ root, lcu, themes, base, focused, dom, screens = { home: H
                 : shownView === 'clash'
                   ? <Clash lcu={lcu} />
                 : shownView === 'store'
-                  ? <Store lcu={lcu} />
+                  ? <Store key={storeChampion ?? 'store'} lcu={lcu} champion={storeChampion ?? undefined} />
+                : shownView === 'ops'
+                  ? <Ops lcu={lcu} onProfile={(puuid: string | null) => (setProfilePuuid(puuid), setView('profile'))} />
                 : shownView === 'settings'
                   ? <Settings key={settingsArea ?? 'start'} lcu={lcu} themes={themes} initialArea={settingsArea} />
                 : <section class="rlc-unknown"><h2>{t(VIEW_LABEL[shownView])}</h2></section>
             : page === 'home' && screens.home
-            ? h(screens.home, { version: lcu.build.value.data?.version ?? null, locale: lcu.regionLocale.value.data?.locale ?? null, onPlay: () => setPanel('modes'), onStore: () => setView('store'), onEvents: () => setView('events'), onLoot: (tab: LootTab, bannerId: string | null) => (setLootStart({ tab, bannerId }), setView('loot')) })
+            ? h(screens.home, { version: lcu.build.value.data?.version ?? null, locale: lcu.regionLocale.value.data?.locale ?? null, onPlay: () => setPanel('modes'), onStore: () => (setStoreChampion(null), setView('store')), onEvents: () => setView('events'), onLoot: (tab: LootTab, bannerId: string | null) => (setLootStart({ tab, bannerId }), setView('loot')), onProfile: () => (setProfilePuuid(null), setView('profile')), lcu })
             : page === 'lobby' && screens.lobby
               ? h(screens.lobby, { lcu, onModes: () => setPanel('modes') })
               : screen !== 'home' && screen !== 'lobby' && screen !== 'unknown' && screens[screen]
@@ -354,23 +379,34 @@ export function App({ root, lcu, themes, base, focused, dom, screens = { home: H
                   <Unknown phase={phaseName} />}
           </ScreenBoundary>
         </main>
-        <RightColumn
-          lcu={lcu}
-          open={rightOpen}
-          onOpen={() => holdRight(true)}
-          onClose={() => holdRight(false)}
-          chatOpen={chat.open}
-          chatUnread={(lcu.conversations.value.data ?? []).filter((c) => c.type === 'chat').reduce((n, c) => n + (c.unreadMessageCount ?? 0), 0)}
-          onChat={() => setChat((c) => ({ ...c, open: !c.open }))}
-          onFriend={(f) => void openChat(f)}
-          menuFor={friendMenu}
-          onProfile={() => {
-            setProfilePuuid(null);
-            setView('profile');
-          }}
-        />
-        {roomId && !shownView ? <ContextChat key={roomId} lcu={lcu} roomId={roomId} join={join} hidden={lobbyPanelOpen.value} /> : null}
-        <ChatDock lcu={lcu} open={chat.open} active={chat.active} onActivate={(id) => setChat({ open: true, active: id })} onClose={() => setChat((c) => ({ ...c, open: false }))} />
+        <Safe reset={screen}>
+          <RightColumn
+            lcu={lcu}
+            open={rightOpen}
+            onOpen={() => holdRight(true)}
+            onClose={() => holdRight(false)}
+            chatOpen={chat.open}
+            chatUnread={unread.value}
+            onChat={() => setChat((c) => ({ ...c, open: !c.open }))}
+            onFriend={(f) => void openChat(f)}
+            menuFor={friendMenu}
+            onWatch={(f) => void watchFriend(lcu, f)}
+            onProfile={() => {
+              setProfilePuuid(null);
+              setView('profile');
+            }}
+          />
+        </Safe>
+        <Safe reset={roomId}>{roomId && !shownView ? <ContextChat key={roomId} lcu={lcu} roomId={roomId} join={join} hidden={lobbyPanelOpen.value || panel === 'modes' || panel === 'custom'} /> : null}</Safe>
+        <Safe>
+          <SpectateNotice />
+        </Safe>
+        <Safe>
+          <ClientHealthNotice />
+        </Safe>
+        <Safe reset={chat.active}>
+          <ChatDock lcu={lcu} open={chat.open} active={chat.active} onActivate={(id) => setChat({ open: true, active: id })} onClose={() => setChat((c) => ({ ...c, open: false }))} />
+        </Safe>
         {removing ? (
           <Confirm
             message={`${t('removeFriendConfirm')} ${removing.gameName}`}
@@ -382,27 +418,41 @@ export function App({ root, lcu, themes, base, focused, dom, screens = { home: H
             onCancel={() => setRemoving(null)}
           />
         ) : null}
-        {moving ? <MoveFriend lcu={lcu} friend={moving} onClose={() => setMoving(null)} /> : null}
-        {panel === 'modes' ? (
-          <Modes
-            queues={lcu.queues.value.data ?? []}
-            current={lcu.lobby.value.data?.gameConfig.queueId ?? readSetting<number | null>(LAST_QUEUE_KEY, null)}
-            onClose={() => setPanel(null)}
-            onCustom={() => setPanel('custom')}
-            onDone={() => setEntering(true)}
-          />
-        ) : null}
-        {panel === 'custom' ? <CustomBrowser lcu={lcu} onClose={() => setPanel(null)} onDone={() => setEntering(true)} /> : null}
-        <QueuePill lcu={lcu} onLobby={page === 'lobby' && !shownView} onOpen={() => (setPanel(null), setView(null), setAtHome(false))} />
-        <Rewards lcu={lcu} />
-        <InvitationCards invitations={lcu.invitations.value.data ?? []} queues={lcu.queues.value.data ?? []} name={lcu.name} />
-        {readyVisible ? (
-          <ReadyCheck rc={lcu.readyCheck.value.data!} mode={currentQueue ? queueGroup(currentQueue) : 'sr'} queueName={currentQueue?.name} />
-        ) : visible && readyCheckPreview.value ? (
-          <ReadyCheckPreview queueName={currentQueue?.name} />
-        ) : null}
-        <SpotifyWidget />
-        <WindowBar onClose={() => setConfirmClose(true)} fullscreen={prefs.value.fullscreen} />
+        <Safe reset={moving}>{moving ? <MoveFriend lcu={lcu} friend={moving} onClose={() => setMoving(null)} /> : null}</Safe>
+        <Safe reset={panel}>
+          {panel === 'modes' ? (
+            <Modes
+              queues={lcu.queues.value.data ?? []}
+              current={lobbyQueue.value ?? readSetting<number | null>(LAST_QUEUE_KEY, null)}
+              onClose={() => setPanel(null)}
+              onCustom={() => setPanel('custom')}
+              onDone={() => setEntering(true)}
+            />
+          ) : null}
+          {panel === 'custom' ? <CustomBrowser lcu={lcu} onClose={() => setPanel(null)} onDone={() => setEntering(true)} /> : null}
+        </Safe>
+        <Safe reset={phaseName}>
+          <QueuePill lcu={lcu} onLobby={page === 'lobby' && !shownView} onOpen={() => (setPanel(null), setView(null), setAtHome(false))} />
+        </Safe>
+        <Safe reset={phaseName}>
+          <Rewards lcu={lcu} />
+        </Safe>
+        <Safe reset={phaseName}>
+          <InvitationCards invitations={lcu.invitations.value.data ?? []} queues={lcu.queues.value.data ?? []} name={lcu.name} />
+        </Safe>
+        <Safe escalate={onError}>
+          {readyVisible ? (
+            <ReadyNow lcu={lcu} overlay={ReadyCheck} mode={currentQueue ? queueGroup(currentQueue) : 'sr'} queueName={currentQueue?.name} audio={lcu.audioSettings.value.data?.data} />
+          ) : visible && readyCheckPreview.value ? (
+            <ReadyCheckPreview queueName={currentQueue?.name} audio={lcu.audioSettings.value.data?.data} />
+          ) : null}
+        </Safe>
+        <Safe>
+          <SpotifyWidget />
+        </Safe>
+        <Safe>
+          <WindowBar onClose={() => setConfirmClose(true)} fullscreen={prefs.value.fullscreen} />
+        </Safe>
         {confirmClose ? (
           <Confirm
             message={t('quitConfirm')}
@@ -417,4 +467,38 @@ export function App({ root, lcu, themes, base, focused, dom, screens = { home: H
       </Boundary>
     </div>
   );
+}
+
+function useHeld<T>(value: T | null, ms: number): T | null {
+  const last = useRef<T | null>(value);
+  const [, expire] = useState(0);
+  if (value !== null) last.current = value;
+  const gone = value === null && last.current !== null;
+  useLayoutEffect(() => {
+    if (!gone) return;
+    const id = setTimeout(() => {
+      last.current = null;
+      expire((n) => n + 1);
+    }, ms);
+    return () => clearTimeout(id);
+  }, [gone]);
+  return value ?? last.current;
+}
+
+type RoomJoinType = RoomJoin['type'];
+type Room = { id?: string; password?: string; mucJwtDto?: unknown; type: RoomJoinType };
+
+function roomKey(chat: { multiUserChatId?: string; multiUserChatPassword?: string; mucJwtDto?: unknown } | null | undefined): string {
+  return chat ? JSON.stringify([chat.multiUserChatId, chat.multiUserChatPassword, chat.mucJwtDto ?? null]) : '';
+}
+
+function roomOf(key: string, type: RoomJoinType): Room | null {
+  if (!key) return null;
+  const [id, password, mucJwtDto] = JSON.parse(key) as [string | undefined, string | undefined, unknown];
+  return { id, password, mucJwtDto: mucJwtDto ?? undefined, type };
+}
+
+function ReadyNow({ lcu, overlay: Overlay, ...rest }: { lcu: Lcu; overlay: typeof ReadyCheckOverlay } & Omit<Parameters<typeof ReadyCheckOverlay>[0], 'rc'>) {
+  const rc = lcu.readyCheck.value.data;
+  return rc ? <Overlay rc={rc} {...rest} /> : null;
 }

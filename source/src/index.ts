@@ -9,6 +9,9 @@ import { loadInstalled } from './plugins/market';
 import { setNavigationApi } from './screens/home/riotFrame';
 import { setKiwiHubApi } from './screens/events/kiwiHub';
 import { setRiotAudio } from './shell/readyCheckSound';
+import { silenceRiotMusic } from './shell/riotMusic';
+import { routeRiotSfx } from './shell/riotSfx';
+import { setUikitApi } from './shell/riotWindow';
 
 interface PenguContext {
   rcp?: { postInit?: (name: string, callback: (api: unknown) => void) => void };
@@ -27,7 +30,12 @@ export function init(context?: PenguContext): void {
     context?.rcp?.postInit?.('rcp-fe-lol-shared-components', setSharedComponentsApi);
     context?.rcp?.postInit?.('rcp-fe-lol-navigation', setNavigationApi);
     context?.rcp?.postInit?.('rcp-fe-lol-kiwi-hub', setKiwiHubApi);
-    context?.rcp?.postInit?.('rcp-fe-audio', setRiotAudio);
+    context?.rcp?.postInit?.('rcp-fe-lol-uikit', setUikitApi);
+    context?.rcp?.postInit?.('rcp-fe-audio', (api) => {
+      setRiotAudio(api);
+      silenceRiotMusic(api);
+    routeRiotSfx(api);
+    });
   } catch (e) {
     console.error('[rlc]', e);
   }

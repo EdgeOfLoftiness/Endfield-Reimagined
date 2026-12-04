@@ -1,6 +1,6 @@
 import { t as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n, r as locale } from "./i18n.js";
-import { c as A, m as init_hooks, n as u, p as d, t as init_jsxRuntime, x, y as init_preact } from "./vendor.js";
+import { S as init_preact, h as init_hooks, l as A, m as d, n as u, t as init_jsxRuntime, w as x } from "./vendor.js";
 import { a as clashDates, c as getJson, l as init_data } from "./screens-events.js";
 
 async function load(now = Date.now()) {

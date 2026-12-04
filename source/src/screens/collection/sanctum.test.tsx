@@ -62,6 +62,32 @@ test('Sanctum: chosen banner with catalog name, deadline, guarantee and balances
   expect(root.textContent).not.toMatch(/DariusSkin|kMythic/);
 });
 
+test('Sanctum: an animated banner (.webm) plays as a looping muted video over its still splash; its thumbnail uses the splash', async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
+  const load = loader({
+    '/lol-sanctum/v1/banners/selected/id': 'sona',
+    '/lol-sanctum/v1/banners': [banner('akali', 84102), banner('sona', 37077, { bannerBackgroundTexture: '/Sona_Skin77_sanctum.webm' })],
+    '/lol-inventory/v1/wallet/0': {},
+    '/lol-catalog/v1/items-list-details': [skinDetail(84102, 'Akali'), skinDetail(37077, 'Sona')],
+  });
+  act(() => render(<Sanctum load={load} />, root));
+  await settle();
+  await settle();
+  const hero = root.querySelector<HTMLElement>('.rlc-lt-hero')!;
+  expect(hero.style.backgroundImage).toBe('url("/s/37077.jpg")');
+  const video = hero.querySelector<HTMLVideoElement>(':scope > video.rlc-lt-hero-video')!;
+  expect(video.getAttribute('src')).toBe('/Sona_Skin77_sanctum.webm');
+  expect(video.getAttribute('poster')).toBe('/s/37077.jpg');
+  expect([video.muted, video.loop, video.autoplay]).toEqual([true, true, true]);
+  expect(play).toHaveBeenCalled();
+  const thumbs = [...root.querySelectorAll<HTMLButtonElement>('.rlc-lt-banners button')].map((b) => b.style.backgroundImage);
+  expect(thumbs).toEqual(['url("/art/akali.jpg")', 'url("/s/37077.jpg")']);
+  act(() => root.querySelector<HTMLButtonElement>('.rlc-lt-banners button[aria-label="Akali"]')!.click());
+  expect(root.querySelector('.rlc-lt-hero video')).toBeNull();
+  expect(root.querySelector<HTMLElement>('.rlc-lt-hero')!.style.backgroundImage).toBe('url("/art/akali.jpg")');
+  play.mockRestore();
+});
+
 test('empty Sanctum: no active banners (or an LCU failure) shows the notice', async () => {
   act(() => render(<Sanctum load={loader({ '/lol-sanctum/v1/banners': [banner('old', 1, { endDate: 100 })] })} />, root));
   await settle();

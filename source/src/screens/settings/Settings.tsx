@@ -15,20 +15,30 @@ import { dodgeAvailable } from '../../plugins/dodge';
 import { SpotifySettings } from '../../plugins/SpotifyWidget';
 import { request } from '../../lcu/request';
 import { getJson } from '../profile/data';
-import { pct, Range, Row, Seg, Switch } from './controls';
-import { ChatRows, GameFields, gamePeeks, KeysArea, searchNames, useGameData, type GameData } from './game';
+import { musicMuted, muteMusic, saveClientAudio, type AudioDoc, type ClientAudio as ClientAudioSettings } from '../../shell/sound';
+import { Card, fold, pct, Range, Row, SearchContext, Seg, Switch, VolumeRow } from './controls';
+import { ChatRows, GameFields, KeysArea, useGameData, type GameArea, type GameData } from './game';
+import { AboutRows, BlockListArea, ChampionVoiceRows, ClientGeneralRows, MoreUnreadsRow, NotificationRows, PrivacyArea, ReplaysArea, VoiceArea } from './client';
 
-type Area = 'look' | 'anim' | 'sound' | 'plug' | 'general' | 'notif' | 'chat' | 'game' | 'keys';
+type ClientArea = 'sound' | 'look' | 'anim' | 'notif' | 'voice' | 'privacy' | 'blocked' | 'plug' | 'general' | 'replays';
+type Area = ClientArea | GameArea;
 
 const ICONS: Record<Area, string> = {
+  sound: 'M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6',
   look: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 4a8 8 0 0 0 0 16z',
   anim: 'M4 12c4-8 12 8 16 0',
-  sound: 'M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6',
+  notif: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4',
+  voice: 'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
+  privacy: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4',
+  blocked: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M6.5 6.5l11 11',
+  replays: 'M4 5h16v14H4zM10 9v6l5-3z',
   plug: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4',
   general: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 3v3M12 18v3M3 12h3M18 12h3',
-  notif: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4',
-  chat: 'M4 5h16v11H9l-5 4z',
-  game: 'M6 9h12a3 3 0 0 1 3 3v2a3 3 0 0 1-5 2l-1-1H9l-1 1a3 3 0 0 1-5-2v-2a3 3 0 0 1 3-3z',
+  gaudio: 'M4 15v-3a8 8 0 0 1 16 0v3M4 15h3v5H4zM17 15h3v5h-3z',
+  controls: 'M12 3a5 5 0 0 1 5 5v8a5 5 0 0 1-10 0V8a5 5 0 0 1 5-5zM12 7v3',
+  hud: 'M4 5h16v14H4zM4 15h16M14 5v10',
+  gchat: 'M4 5h16v11H9l-5 4z',
+  graphics: 'M3 5h18v11H3zM8 20h8M12 16v4',
   keys: 'M5 8h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM7 12h.01M11 12h.01M15 12h2',
 };
 const Icon = ({ area }: { area: Area }) => (
@@ -37,28 +47,30 @@ const Icon = ({ area }: { area: Area }) => (
   </svg>
 );
 
-const AREAS: Array<[Area, TextKey, TextKey]> = [
-  ['look', 'stAppearance', 'stPurLook'],
-  ['anim', 'stAreaAnim', 'stPurAnim'],
-  ['sound', 'stAreaSound', 'stPurSound'],
-  ['plug', 'stAreaPlug', 'stPurPlug'],
-  ['general', 'stGeneral', 'stPurGeneral'],
-  ['notif', 'stAreaNotif', 'stPurNotif'],
-  ['chat', 'stAreaChat', 'stPurChat'],
-  ['game', 'stGame', 'stPurGame'],
-  ['keys', 'stAreaKeys', 'stPurKeys'],
+type Group = 'client' | 'game';
+export const AREAS: Array<[Area, TextKey, TextKey, Group]> = [
+  ['sound', 'stAreaSound', 'stPurSound', 'client'],
+  ['look', 'stAppearance', 'stPurLook', 'client'],
+  ['anim', 'stAreaAnim', 'stPurAnim', 'client'],
+  ['notif', 'stAreaNotif', 'stPurNotif', 'client'],
+  ['voice', 'stAreaVoice', 'stPurVoice', 'client'],
+  ['privacy', 'stAreaPrivacy', 'stPurPrivacy', 'client'],
+  ['blocked', 'stAreaBlocked', 'stPurBlocked', 'client'],
+  ['plug', 'stAreaPlug', 'stPurPlug', 'client'],
+  ['general', 'stGeneral', 'stPurGeneral', 'client'],
+  ['gaudio', 'stAreaGameAudio', 'stPurGameAudio', 'game'],
+  ['controls', 'stAreaControls', 'stPurControls', 'game'],
+  ['hud', 'stAreaHud', 'stPurHud', 'game'],
+  ['gchat', 'stAreaGameChat', 'stPurGameChat', 'game'],
+  ['graphics', 'stAreaGraphics', 'stPurGraphics', 'game'],
+  ['keys', 'stAreaKeys', 'stPurKeys', 'game'],
+  ['replays', 'stAreaReplays', 'stPurReplays', 'game'],
 ];
-
-const OWN_ROWS: Partial<Record<Area, TextKey[]>> = {
-  look: ['stBackground', 'stBgScreen', 'stBgSource', 'stBgRandom', 'stBgDim', 'stBgBlur'],
-  anim: ['stMotion', 'stVideo', 'stReadyAnim', 'stReadyStyle', 'stLobbyAnim'],
-  sound: ['stClicks', 'stClickVol'],
-  plug: ['stRunesAuto', 'stRunesMatchup', 'stRunesLock', 'stAllSplashes', 'mkAutoAccept', 'mkAcceptDelay', 'mkOffline', 'roseName', 'spName', 'spStatus', 'mkTitle'],
-  general: ['stOpenOnStart', 'perfLite', 'perfPotato', 'stShortcut', 'versionLabel', 'stReport'],
-  chat: ['socialPinned'],
-};
-
-const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const GROUPS: Array<[Group, TextKey]> = [
+  ['client', 'stGroupClient'],
+  ['game', 'stGroupGame'],
+];
+const LEGACY: Record<string, Area> = { game: 'controls', chat: 'notif' };
 
 const OPEN: Array<['last' | 'true' | 'false', TextKey]> = [
   ['last', 'stOpenLast'],
@@ -73,152 +85,184 @@ const MOTIONS: Array<[Prefs['motion'], TextKey]> = [
 ];
 const openKey = (v: Prefs['openOnStart']) => (v === null ? 'last' : v ? 'true' : 'false');
 
-function peeks(area: Area, themes: ThemeEngine, data: GameData): string[] {
-  const p = prefs.value;
-  const b = background.value;
+function AreaBody({ area, lcu, themes, data, setData }: { area: Area; lcu: Lcu; themes: ThemeEngine; data: GameData; setData: (fn: (d: GameData) => GameData) => void }) {
   switch (area) {
-    case 'look': {
-      const src = b.global.kind === 'splash' ? t('stBgSplash') : b.global.kind === 'file' ? t('stPeekCustomBg') : null;
-      return [themes.forGame.lol.value.label, ...(src ? [src] : []), ...(b.dim > 0 ? [`${t('stBgDim')} ${pct(b.dim)}`] : [])];
-    }
-    case 'anim':
-      return [t(MOTIONS.find(([m]) => m === p.motion)?.[1] ?? 'stMotionFull'), t(p.video ? 'stPeekVideoOn' : 'stPeekVideoOff')];
     case 'sound':
-      return [p.clicks ? `${t('stPeekClicks')} ${pct(p.clickVolume)}` : t('stPeekNoClicks'), ...gamePeeks(data, 'sound')];
-    case 'plug': {
-      const on = [p.runesAuto && t('stPeekRunes'), p.runesAuto && p.runesMatchup && t('stPeekMatchup'), p.allSplashes && t('stPeekSplashes'), p.autoAccept && t('stPeekAccept'), p.appearOffline && t('stPeekOffline')].filter((x): x is string => !!x);
-      return on.length ? on : [t('stPeekPlugOff')];
-    }
+      return (
+        <>
+          <ClientAudio lcu={lcu} />
+          <Sound />
+          <ChampionVoiceRows />
+        </>
+      );
+    case 'look':
+      return <Appearance lcu={lcu} />;
+    case 'anim':
+      return <Animations />;
+    case 'notif':
+      return (
+        <>
+          <ChatRows data={data} setData={setData} area="notif" title={t('stCardNotif')}>
+            <NotificationRows />
+          </ChatRows>
+          <ChatRows data={data} setData={setData} area="chat" title={t('stCardChat')}>
+            <MoreUnreadsRow />
+            <Row name={t('socialPinned')} desc={t('socialPinnedDesc')}>
+              <Switch label={t('socialPinned')} checked={prefs.value.socialPinned} onChange={(socialPinned) => setPrefs({ socialPinned })} />
+            </Row>
+          </ChatRows>
+        </>
+      );
+    case 'voice':
+      return <VoiceArea />;
+    case 'privacy':
+      return <PrivacyArea />;
+    case 'blocked':
+      return <BlockListArea />;
+    case 'replays':
+      return <ReplaysArea />;
+    case 'plug':
+      return <Plugins />;
     case 'general':
-      return [t(OPEN.find(([o]) => o === openKey(p.openOnStart))![1]), ...(p.allModes ? [t('stPeekAllModes')] : [])];
+      return <General lcu={lcu} themes={themes} />;
+    case 'keys':
+      return <KeysArea data={data} setData={setData} />;
     default:
-      return gamePeeks(data, area);
+      return <GameFields data={data} setData={setData} area={area} />;
   }
 }
 
-const markScrolled = (e: Event) => {
-  const el = e.currentTarget as HTMLElement;
-  if (el.scrollTop > 4) el.dataset.scrolled = '';
-  else delete el.dataset.scrolled;
-};
+const JUMP_MS = 1500;
+const areaTop = (box: HTMLElement, el: HTMLElement) => el.offsetTop - (box.querySelector<HTMLElement>('.rlc-st-area')?.offsetTop ?? 0);
 
 export function Settings({ lcu, themes, initialArea = null }: { lcu: Lcu; themes: ThemeEngine; initialArea?: string | null }) {
-  const [area, setArea] = useState<string | null>(initialArea);
-  const [focus, setFocus] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [data, setData] = useGameData();
-  const detail = useRef<HTMLDivElement>(null);
   const extra = extensions().settingsTabs;
-  useEffect(() => {
-    if (!focus || !detail.current) return;
-    for (const row of detail.current.querySelectorAll<HTMLElement>('[data-name]')) {
-      const hit = row.dataset.name === focus;
-      if (hit && row.dataset.hit !== 'true') row.scrollIntoView?.({ block: 'center' });
-      row.dataset.hit = hit ? 'true' : 'false';
-    }
-  });
-  const open = (a: string | null, f: string | null = null) => {
-    setArea(a);
-    setFocus(f);
-  };
-
-  if (area) {
-    const own = AREAS.find(([a]) => a === area);
-    const ext = extra.find((x) => x.id === area);
-    return (
-      <section class="rlc-settings rlc-st-panels" data-area={area} onScroll={markScrolled}>
-        <header class="rlc-st-head">
-          <button type="button" class="rlc-st-back" aria-label={t('back')} onClick={() => open(null)}>
-            {`‹ ${t('stTitle')}`}
-          </button>
-          <h2>
-            {own ? <Icon area={own[0]} /> : null}
-            {own ? t(own[1]) : ext?.label()}
-          </h2>
-        </header>
-        <div class="rlc-st-detail" ref={detail}>
-          {area === 'look' ? <Appearance lcu={lcu} /> : null}
-          {area === 'anim' ? <Animations /> : null}
-          {area === 'sound' ? (
-            <>
-              <Sound />
-              <GameFields data={data} setData={setData} area="sound" />
-            </>
-          ) : null}
-          {area === 'plug' ? <Plugins /> : null}
-          {area === 'general' ? <General lcu={lcu} themes={themes} /> : null}
-          {area === 'chat' ? (
-            <section class="rlc-st-card">
-              <Row name={t('socialPinned')} desc={t('socialPinnedDesc')}>
-                <Switch label={t('socialPinned')} checked={prefs.value.socialPinned} onChange={(socialPinned) => setPrefs({ socialPinned })} />
-              </Row>
-            </section>
-          ) : null}
-          {area === 'notif' || area === 'chat' ? (
-            <>
-              <ChatRows data={data} setData={setData} area={area} />
-              <GameFields data={data} setData={setData} area={area} />
-            </>
-          ) : null}
-          {area === 'game' ? <GameFields data={data} setData={setData} area="game" /> : null}
-          {area === 'keys' ? <KeysArea data={data} setData={setData} /> : null}
-          {ext ? <ext.render lcu={lcu} /> : null}
-        </div>
-      </section>
-    );
-  }
-
+  const start = initialArea ? (LEGACY[initialArea] ?? initialArea) : null;
+  const [active, setActive] = useState<string>(start ?? AREAS[0]![0]);
+  const [found, setFound] = useState(0);
+  const main = useRef<HTMLDivElement>(null);
+  const search = useRef<HTMLInputElement>(null);
   const q = fold(query.trim());
-  const names: Array<[Area, string]> = [...Object.entries(OWN_ROWS).flatMap(([a, keys]) => keys.map((k): [Area, string] => [a as Area, t(k)])), ...searchNames(data)];
-  const hits = q ? names.filter(([, n]) => fold(n).includes(q)) : [];
-  const shown = q ? AREAS.filter(([a, name, purpose]) => fold(t(name)).includes(q) || fold(t(purpose)).includes(q) || hits.some(([h]) => h === a)) : AREAS;
+
+  const pending = useRef<{ id: string; at: number } | null>(null);
+  const jumping = useRef(0);
+  const jump = (id: string, smooth = true) => {
+    setActive(id);
+    pending.current = { id, at: Date.now() };
+    jumping.current = Date.now();
+    const box = main.current;
+    const el = box?.querySelector<HTMLElement>(`.rlc-st-area[data-area="${id}"]`);
+    if (el && box) box.scrollTo?.({ top: areaTop(box, el), behavior: smooth ? 'smooth' : 'auto' });
+  };
+  useLayoutEffect(() => {
+    if (start) jump(start, false);
+  }, []);
+  useLayoutEffect(() => {
+    const p = pending.current;
+    if (p && Date.now() - p.at < 4000) jump(p.id, false);
+  }, [data.schema, data.input, data.chat]);
+  useEffect(() => {
+    const box = main.current;
+    if (!box) return;
+    const count = () => {
+      setFound(box.querySelectorAll('.rlc-st-line').length);
+      for (const el of box.querySelectorAll<HTMLElement>('.rlc-st-area, .rlc-st-card')) el.toggleAttribute('data-empty', !el.querySelector('.rlc-st-line'));
+    };
+    const watch = new MutationObserver(count);
+    watch.observe(box, { childList: true, subtree: true });
+    count();
+    return () => watch.disconnect();
+  }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        search.current?.focus();
+        search.current?.select();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  const onScroll = () => {
+    const box = main.current;
+    if (!box || q || Date.now() - jumping.current < JUMP_MS) return;
+    let current = active;
+    for (const el of box.querySelectorAll<HTMLElement>('.rlc-st-area')) if (areaTop(box, el) - box.scrollTop <= 60) current = el.dataset.area ?? current;
+    if (box.scrollTop + box.clientHeight >= box.scrollHeight - 4) current = box.querySelector<HTMLElement>('.rlc-st-area:last-of-type')?.dataset.area ?? current;
+    if (current !== active) setActive(current);
+  };
+  const sections: Array<{ id: string; name: string; purpose: string; group: string; icon: Area | null; body: () => preact.ComponentChildren }> = [
+    ...AREAS.map(([a, name, purpose, group]) => ({ id: a, name: t(name), purpose: t(purpose), group, icon: a, body: () => <AreaBody area={a} lcu={lcu} themes={themes} data={data} setData={setData} /> })),
+    ...extra.map((x) => ({ id: x.id, name: x.label(), purpose: '', group: 'ext', icon: null, body: () => <x.render lcu={lcu} /> })),
+  ];
+  const groups: Array<[string, string]> = [...GROUPS.map(([g, k]): [string, string] => [g, t(k)]), ...(extra.length ? [['ext', t('stExtensions')] as [string, string]] : [])];
+
   return (
-    <section class="rlc-settings rlc-st-panels" onScroll={markScrolled}>
-      <header class="rlc-st-head">
-        <h2>{t('stTitle')}</h2>
-        <input class="rlc-input rlc-st-search" type="search" placeholder={t('stSearch')} aria-label={t('stSearch')} value={query} onInput={(e) => setQuery(e.currentTarget.value)} />
-      </header>
-      {hits.length ? (
-        <div class="rlc-st-hits" role="group" aria-label={t('stFound')}>
-          {hits.slice(0, 12).map(([a, n]) => (
-            <button type="button" key={`${a}:${n}`} class="rlc-st-hit" onClick={() => open(a, n)}>
-              <b>{n}</b>
-              <span>{t(AREAS.find(([x]) => x === a)![1])}</span>
+    <section class="rlc-settings rlc-st-panels rlc-st-layout" data-searching={q ? 'true' : undefined}>
+      <aside class="rlc-st-side">
+        <h2 class="rlc-st-title">{t('stTitle')}</h2>
+        <label class="rlc-st-find">
+          <svg class="rlc-st-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M16 16l5 5" />
+          </svg>
+          <input
+            ref={search}
+            class="rlc-st-search"
+            type="search"
+            placeholder={t('stSearch')}
+            aria-label={t('stSearch')}
+            value={query}
+            onInput={(e) => setQuery(e.currentTarget.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && query) {
+                e.stopPropagation();
+                setQuery('');
+              }
+            }}
+          />
+          {query ? (
+            <button type="button" class="rlc-st-clear" aria-label={t('stClearSearch')} onClick={() => (setQuery(''), search.current?.focus())}>
+              ×
             </button>
-          ))}
-        </div>
-      ) : null}
-      {shown.length ? (
-        <div class="rlc-st-grid">
-          {shown.map(([a, name, purpose]) => (
-            <button type="button" key={a} class="rlc-st-tile" data-area={a} onClick={() => open(a)}>
-              <b class="rlc-st-tile-name">
-                <Icon area={a} />
-                {t(name)}
-              </b>
-              <span class="rlc-st-purpose">{t(purpose)}</span>
-              <span class="rlc-st-peek">
-                {peeks(a, themes, data).map((p) => (
-                  <span key={p} class="rlc-st-tag">
-                    {p}
-                  </span>
+          ) : (
+            <kbd>{t('stSearchKey')}</kbd>
+          )}
+        </label>
+        <nav class="rlc-st-nav" aria-label={t('stTitle')}>
+          {groups.map(([g, label]) => (
+            <div key={g} class="rlc-st-navgroup" data-group={g}>
+              <p>{label}</p>
+              {sections
+                .filter((s) => s.group === g)
+                .map((s) => (
+                  <button type="button" key={s.id} class="rlc-st-navitem" data-area={s.id} aria-current={!q && active === s.id ? 'true' : undefined} onClick={() => (setQuery(''), jump(s.id))}>
+                    {s.icon ? <Icon area={s.icon} /> : <span class="rlc-st-icon" />}
+                    <span>{s.name}</span>
+                  </button>
                 ))}
-              </span>
-            </button>
-          ))}
-        </div>
-      ) : (
-        <p class="rlc-muted">{t('stNothing')}</p>
-      )}
-      {extra.length ? (
-        <nav class="rlc-tabs-text rlc-st-ext" aria-label={t('stExtensions')}>
-          {extra.map((x) => (
-            <button type="button" key={x.id} onClick={() => open(x.id)}>
-              {x.label()}
-            </button>
+            </div>
           ))}
         </nav>
-      ) : null}
+      </aside>
+      <div class="rlc-st-main" ref={main} onScroll={onScroll}>
+        {q ? <p class="rlc-st-results" role="status">{found ? t('stResults').replace('{n}', String(found)) : t('stNothing')}</p> : null}
+        {sections.map((s, i) => (
+          <SearchContext.Provider key={s.id} value={{ q, scope: `${s.name} ${s.purpose}` }}>
+            <section class="rlc-st-area" data-area={s.id} data-group={s.group} aria-label={s.name}>
+              <header class="rlc-st-areahead">
+                {s.icon ? <Icon area={s.icon} /> : null}
+                <h2>{s.name}</h2>
+                {s.purpose ? <p>{s.purpose}</p> : null}
+                <small>{`${groups.find(([g]) => g === s.group)?.[1] ?? ''} · ${String(i + 1).padStart(2, '0')}`}</small>
+              </header>
+              {s.body()}
+            </section>
+          </SearchContext.Provider>
+        ))}
+      </div>
     </section>
   );
 }
@@ -255,21 +299,47 @@ function Animations() {
   );
 }
 
+function ClientAudio({ lcu }: { lcu: Lcu }) {
+  const stored = lcu.audioSettings.value.data as AudioDoc | null | undefined;
+  const a = stored?.data ?? {};
+  const [draft, setDraft] = useState<Partial<Record<VolumeKey, number>>>({});
+  const save = (data: ClientAudioSettings) => void saveClientAudio(stored, data);
+  const channel = (key: VolumeKey, name: TextKey, desc: TextKey, muted: boolean, mute: (m: boolean) => ClientAudioSettings) => (
+    <VolumeRow
+      name={t(name)}
+      desc={t(desc)}
+      dataKey={key}
+      muted={muted}
+      value={(draft[key] ?? a[key] ?? 100) / 100}
+      onMute={(m) => save(mute(m))}
+      onInput={(v) => setDraft((d) => ({ ...d, [key]: Math.round(v * 100) }))}
+      onChange={(v) => {
+        setDraft((d) => ({ ...d, [key]: undefined }));
+        save({ [key]: Math.round(v * 100) });
+      }}
+    />
+  );
+  const musicOff = musicMuted(a);
+  return (
+    <Card title={t('stClientAudio')} data-card="client-audio">
+      {channel('masterVolume', 'stMasterVolume', 'stMasterSoundDesc', a.masterSoundEnabled === false, (m) => ({ masterSoundEnabled: !m }))}
+      {channel('musicVolume', 'stMusic', 'stMusicDesc', musicOff, muteMusic)}
+      {channel('sfxVolume', 'stSfx', 'stSfxDesc', a.sfxEnabled === false, (m) => ({ sfxEnabled: !m }))}
+    </Card>
+  );
+}
+
+type VolumeKey = 'masterVolume' | 'musicVolume' | 'sfxVolume';
+
 function Sound() {
   const p = prefs.value;
   return (
-    <section class="rlc-st-card">
-      <h3>{t('stInClient')}</h3>
-      <Row name={t('stClicks')} desc={t('stClicksDesc')}>
-        <Switch label={t('stClicks')} checked={p.clicks} onChange={(clicks) => setPrefs({ clicks })} />
-      </Row>
-      <Row name={t('stClickVol')}>
-        <Range label={t('stClickVol')} value={p.clickVolume} min={0} max={1} step={0.05} text={pct(p.clickVolume)} onInput={(clickVolume) => setPrefs({ clickVolume })} />
-      </Row>
+    <Card title={t('stInClient')}>
+      <VolumeRow name={t('stClicks')} desc={t('stClicksDesc')} dataKey="clickVolume" muted={!p.clicks} value={p.clickVolume} step={0.05} onMute={(m) => setPrefs({ clicks: !m })} onInput={(clickVolume) => setPrefs({ clickVolume })} onChange={(clickVolume) => setPrefs({ clickVolume })} />
       <Row name={t('socChatSound')} desc={t('socChatSoundDesc')}>
         <Switch label={t('socChatSound')} checked={p.chatSound} onChange={(chatSound) => setPrefs({ chatSound })} />
       </Row>
-    </section>
+    </Card>
   );
 }
 
@@ -296,7 +366,23 @@ function Plugins() {
         <RoseRow />
         <SpotifySettings />
       </section>
-      <Marketplace />
+      <StoreToggle />
+    </>
+  );
+}
+
+function StoreToggle() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Card>
+        <Row name={t('mkTitle')} desc={t('stStoreDesc')}>
+          <button type="button" class="rlc-button" data-store={open ? 'open' : 'closed'} aria-expanded={open} onClick={() => setOpen(!open)}>
+            {t(open ? 'stStoreHide' : 'stStoreShow')}
+          </button>
+        </Row>
+      </Card>
+      {open ? <Marketplace /> : null}
     </>
   );
 }
@@ -336,14 +422,14 @@ function RoseRow() {
 function Appearance({ lcu }: { lcu: Lcu }) {
   return (
     <div class="rlc-st-appearance">
-      <section class="rlc-st-card">
+      <Card title={t('stCardHome')}>
         <Row name={t('homeBareSetting')} desc={t('homeBareDesc')}>
           <Switch label={t('homeBareSetting')} checked={prefs.value.homeBare} onChange={(homeBare) => setPrefs({ homeBare })} />
         </Row>
         <Row name={t('riftMapSetting')} desc={t('riftMapDesc')}>
           <Switch label={t('riftMapSetting')} checked={prefs.value.riftMap} onChange={(riftMap) => setPrefs({ riftMap })} />
         </Row>
-      </section>
+      </Card>
       <BackgroundSection lcu={lcu} />
     </div>
   );
@@ -382,8 +468,7 @@ function BackgroundSection({ lcu }: { lcu: Lcu }) {
     );
   };
   return (
-    <section class="rlc-st-bg rlc-st-card" data-name={t('stBackground')}>
-      <h3>{t('stBackground')}</h3>
+    <Card class="rlc-st-bg" title={t('stBackground')} data-name={t('stBackground')}>
       <Row name={t('stBgScreen')} desc={t('stBgScreenDesc')}>
         <div class="rlc-chip-row">
           {(['global', ...BG_SCREENS] as const).map((s) => (
@@ -415,7 +500,7 @@ function BackgroundSection({ lcu }: { lcu: Lcu }) {
       ) : null}
       {slider('stBgDim', 'stBgDimDesc', 'dim', DIM_MAX, 0.05, pct)}
       {slider('stBgBlur', 'stBgBlurDesc', 'blur', 20, 1, (v) => `${v}px`)}
-    </section>
+    </Card>
   );
 }
 
@@ -485,6 +570,7 @@ function General({ lcu, themes }: { lcu: Lcu; themes: ThemeEngine }) {
   const report = () => errorReport({ phase: lcu.gameflowPhase.value.data ?? null, theme: themes.forGame.lol.value.name });
   return (
     <section class="rlc-st-card rlc-st-general">
+      <ClientGeneralRows />
       <Row name={t('stOpenOnStart')} desc={t('stOpenOnStartDesc')}>
         <Seg label={t('stOpenOnStart')} value={openKey(p.openOnStart)} options={OPEN.map(([o, k]) => [o, t(k)])} onPick={(v) => setPrefs({ openOnStart: v === 'last' ? null : v === 'true' })} />
       </Row>
@@ -504,6 +590,7 @@ function General({ lcu, themes }: { lcu: Lcu; themes: ThemeEngine }) {
       <Row name={t('versionLabel')} desc={t('versionDesc')}>
         <span class="rlc-muted">{`Endfield Reimagined · ReimaginedLC ${__RLC_VERSION__}`}</span>
       </Row>
+      <AboutRows />
       <Row name={t('stReport')} desc={t(lastError() ? 'stReportDescErr' : 'stReportDesc')}>
         <button type="button" class="rlc-button" data-report="copy" onClick={() => void copyText(report(), t('stAiCopied'))}>
           {t('stReportCopy')}

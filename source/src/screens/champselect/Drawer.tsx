@@ -6,7 +6,9 @@ import { RoleIcon } from '../../ui/RoleIcon';
 import { readSetting, writeSetting } from '../../shell/storage';
 import { getJson } from '../profile/data';
 import { positionKey } from '../lobby/format';
+import { NO_BAN_ICON } from './logic';
 import { BRAVERY_ICON } from './Teams';
+import { local, localRect, viewHeight, viewWidth } from '../../ui/geometry';
 
 export function Drawer({ onClose, tools, children }: { onClose: () => void; tools?: ComponentChildren; children: ComponentChildren }) {
   return (
@@ -116,6 +118,7 @@ interface GridProps {
   wanted?: Set<number>;
   crowd?: Set<number>;
   bravery?: { selected: boolean; onPick: () => void };
+  none?: { selected: boolean; onPick: () => void };
   query?: string;
   order?: GridOrder;
   mastery?: Map<number, number>;
@@ -125,15 +128,15 @@ const NO_MASTERY = new Map<number, number>();
 
 export const CROWD_ICON ='/fe/lol-champ-select/images/config/champ-crowd-favorite.png';
 
-export function ChampionGrid({ ids, champions, selected, onPick, lanes, favorites, initialLane, onFavorite, onHover, blocked, wanted, crowd, bravery, query = '', order = 'name-asc', mastery = NO_MASTERY }: GridProps) {
+export function ChampionGrid({ ids, champions, selected, onPick, lanes, favorites, initialLane, onFavorite, onHover, blocked, wanted, crowd, bravery, none, query = '', order = 'name-asc', mastery = NO_MASTERY }: GridProps) {
   const [lane, setLane] = useState<Lane | 'ALL' | null>(initialLane);
   const [menu, setMenu] = useState<{ id: number; x: number; y: number; from: HTMLElement } | null>(null);
   const openMenu = (e: MouseEvent | KeyboardEvent, id: number) => {
     e.preventDefault();
     const from = e.currentTarget as HTMLElement;
-    const r = from.getBoundingClientRect();
+    const r = localRect(from);
     const mouse = e instanceof MouseEvent && (e.clientX || e.clientY);
-    setMenu({ id, x: mouse ? e.clientX : r.left, y: mouse ? e.clientY : r.bottom, from });
+    setMenu({ id, x: mouse ? local(e.clientX) : r.left, y: mouse ? local(e.clientY) : r.bottom, from });
   };
   const closeMenu = () => {
     menu?.from.focus();
@@ -163,6 +166,16 @@ export function ChampionGrid({ ids, champions, selected, onPick, lanes, favorite
         ))}
       </div>
       <div class="rlc-cs-grid" onMouseLeave={() => onHover?.(null)}>
+        {none && !q ? (
+          <div key="none" class="rlc-cs-tile" data-none="true">
+            <button type="button" class="rlc-cs-champ" aria-label={t('csBanNone')} title={t('csBanNone')} aria-pressed={none.selected} onMouseEnter={() => onHover?.(null)} onClick={none.onPick}>
+              <img src={NO_BAN_ICON} alt="" />
+            </button>
+            <span class="rlc-cs-tile-name" aria-hidden="true">
+              {t('csBanNone')}
+            </span>
+          </div>
+        ) : null}
         {bravery && !q ? (
           <div key="bravery" class="rlc-cs-tile" data-bravery="true">
             <button type="button" class="rlc-cs-champ" aria-label={t('csBravery')} title={t('csBraveryHint')} aria-pressed={bravery.selected} onMouseEnter={() => onHover?.(null)} onClick={bravery.onPick}>
@@ -229,7 +242,7 @@ function FavMenu({ name, at, favorited, onToggle, onClose }: { name: string; at:
   const [pos, setPos] = useState({ x: at.x, y: at.y });
   useLayoutEffect(() => {
     const el = ref.current!;
-    setPos({ x: fit(at.x, el.offsetWidth, innerWidth), y: fit(at.y, el.offsetHeight, innerHeight) });
+    setPos({ x: fit(at.x, el.offsetWidth, viewWidth()), y: fit(at.y, el.offsetHeight, viewHeight()) });
     el.querySelector<HTMLElement>('[role="menuitemcheckbox"]')?.focus();
   }, [at.x, at.y]);
   const onKey = (e: KeyboardEvent) => {

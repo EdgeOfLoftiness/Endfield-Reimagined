@@ -1,5 +1,5 @@
 
-import { setEnabled } from '../../shell/layer';
+import { t } from '../../i18n';
 import { liftModal } from '../store/purchase';
 
 interface ManagedIframe {
@@ -56,7 +56,7 @@ export function openClientAction(type: string, payload: object, doc: Document = 
       liftModal(doc, '[data-rlc-lift]');
     } else if (home && getComputedStyle(home).display === 'none') {
       clearInterval(id);
-      setEnabled(false);
+      window.Toast?.success(t('riotScreenHint'));
     } else if (Date.now() - started > 3000) clearInterval(id);
   }, 100);
   return true;

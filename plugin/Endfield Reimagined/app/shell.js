@@ -1,19 +1,19 @@
 import { t as __esmMin } from "./rolldown-runtime.js";
 import { a as t, i as setLocale, n as init_i18n } from "./i18n.js";
-import { _ as S, a as init_signals_core_module, b as k, c as A, d as T, g as K, i as g, l as F, m as init_hooks, n as u, o as j, p as d, r as init_signals_module, s as y, t as init_jsxRuntime, v as W, x, y as init_preact } from "./vendor.js";
+import { C as k, S as init_preact, a as g, b as S, c as y, f as T, h as init_hooks, i as useComputed, l as A, m as d, n as u, o as init_signals_core_module, r as init_signals_module, s as j, t as init_jsxRuntime, u as F, v as K, w as x, x as W } from "./vendor.js";
 import { i as loadEndpoints, l as init_request, n as init_lcu, r as init_capabilities, t as createLcu, u as request$1 } from "./lcu.js";
-import { D as Loader, E as useAction, O as init_Loader, T as init_useAction, a as Rail, b as useEscape, c as init_MediaBackground, f as init_useDecoded, i as init_Reveal, n as watchScrollEdges, o as init_Rail, p as useDecoded, r as Reveal, s as MediaBackground, t as init_scrollEdges, y as init_useEscape } from "./ui.js";
+import { F as init_useAction, I as useAction, L as Loader, O as init_useEscape, R as init_Loader, a as Rail, c as init_MediaBackground, g as layoutScale, h as init_geometry, i as init_Reveal, k as useEscape, m as useDecoded, n as watchScrollEdges, o as init_Rail, p as init_useDecoded, r as Reveal, s as MediaBackground, t as init_scrollEdges, v as localRect } from "./ui.js";
 import { n as init_Honor, t as Honor } from "./screens-honor.js";
-import { i as init_data, n as getJson } from "./screens-profile.js";
+import { a as init_Modes, c as init_Emblems, i as Modes, l as init_queues, n as init_CustomBrowser, r as LAST_QUEUE_KEY, s as ModeEmblem, t as CustomBrowser, u as queueGroup } from "./screens-modes.js";
+import { i as getJson, o as init_data } from "./screens-profile.js";
+import { A as currentTrack, F as LoopMusic, Ft as setAssetBase, I as init_backgroundMusic, L as musicLevel, M as nextTrackId, N as playTrack, Nt as asset, P as radioClock, Pt as init_assets, R as musicState, a as Ops, c as useMatchFoundMusic, i as useLpWatch, j as init_radio, n as mountSkin, o as init_Ops, r as init_lpWatch, s as init_readyCheckMusic, t as init_skin } from "./endfield.js";
 import { n as init_Home, t as Home } from "./screens-home.js";
+import { a as init_MemberMenu, d as init_format, i as MemberMenu, n as init_Lobby, o as friendDrag, p as useClock, r as lobbyPanelOpen, s as init_InviteFriends, t as Lobby, u as formatClock } from "./screens-lobby.js";
+import { A as presenceOf, C as FriendCard, D as init_FriendCard, E as friendName, O as isActive, S as watchSpectateEntry, T as activityLine, _ as init_spectate, a as init_FriendTools, b as watchFriend, c as init_SpectateNotice, d as roomChatOpen, f as ChatDock, h as canWatch, i as StatusEditor, j as profileIcon, k as openParty, l as ContextChat, n as Folder, o as EyeIcon, p as init_Chat, r as FriendRequests, s as SpectateNotice, t as AddFriend, u as init_ContextChat, w as PRESENCE_ORDER } from "./screens-social.js";
 import { n as init_InGame, t as InGame } from "./screens-ingame.js";
-import { a as init_MemberMenu, c as formatClock, d as useClock, i as MemberMenu, l as init_format, n as init_Lobby, o as friendDrag, r as lobbyPanelOpen, s as init_InviteFriends, t as Lobby } from "./screens-lobby.js";
-import { a as init_Modes, c as queueGroup, d as init_Emblems, i as Modes, n as init_CustomBrowser, r as LAST_QUEUE_KEY, s as init_queues, t as CustomBrowser, u as ModeEmblem } from "./screens-modes.js";
-import { H as init_assets, U as setAssetBase, n as mountSkin, t as init_skin } from "./endfield.js";
 import { _ as init_spotify, b as init_appearOffline, f as init_autoAccept, g as init_SpotifyWidget, h as SpotifyWidget, p as startAutoAccept, v as startSpotify, x as startAppearOffline } from "./plugins.js";
 import { a as mediaUrl, b as wantsRandom, d as background, g as pickRandom, h as loadBg, i as init_apply, m as init_background, n as init_engine, p as getMedia, r as applyTheme, s as DEFAULT_BG, t as createThemeEngine, u as SESSION_SEED, y as sourceFor } from "./theme.js";
 import { n as init_Unknown, t as Unknown } from "./screens-unknown.js";
-import { _ as openParty, a as init_FriendTools, c as roomChatOpen, d as FriendCard, f as PRESENCE_ORDER, g as isActive, h as init_FriendCard, i as StatusEditor, l as ChatDock, m as friendName, n as Folder, o as ContextChat, p as activityLine, r as FriendRequests, s as init_ContextChat, t as AddFriend, u as init_Chat, v as presenceOf, y as profileIcon } from "./screens-social.js";
 import { h as pendingClaims, l as init_data$1 } from "./screens-events.js";
 import { n as styles_default, t as init_styles } from "./styles.js";
 import { n as init_extensions, r as startServices } from "./extensions.js";
@@ -62,6 +62,7 @@ function sanitizePrefs(v) {
 		runesAuto: bool(o.runesAuto, DEFAULT_PREFS.runesAuto),
 		runesMatchup: bool(o.runesMatchup, DEFAULT_PREFS.runesMatchup),
 		runesApplyOnLock: bool(o.runesApplyOnLock, DEFAULT_PREFS.runesApplyOnLock),
+		runeView: oneOf(o.runeView, ["quick", "detail"], DEFAULT_PREFS.runeView),
 		allSplashes: bool(o.allSplashes, DEFAULT_PREFS.allSplashes),
 		autoAccept: bool(o.autoAccept, DEFAULT_PREFS.autoAccept),
 		acceptDelay: typeof o.acceptDelay === "number" && Number.isFinite(o.acceptDelay) ? Math.min(10, Math.max(0, Math.round(o.acceptDelay))) : DEFAULT_PREFS.acceptDelay,
@@ -78,11 +79,29 @@ function sanitizePrefs(v) {
 		spotifyStatus: bool(o.spotifyStatus, DEFAULT_PREFS.spotifyStatus),
 		dodge: bool(o.dodge, DEFAULT_PREFS.dodge),
 		homeBare: bool(o.homeBare, DEFAULT_PREFS.homeBare),
+		homeView: oneOf(o.homeView, ["deck", "bulletin"], DEFAULT_PREFS.homeView),
+		radioTrack: typeof o.radioTrack === "string" && /^[a-z0-9-]{1,48}$/.test(o.radioTrack) ? o.radioTrack : DEFAULT_PREFS.radioTrack,
+		radioMode: oneOf(o.radioMode, [
+			"repeat",
+			"playlist",
+			"shuffle"
+		], DEFAULT_PREFS.radioMode),
+		opsTab: oneOf(o.opsTab, [
+			"session",
+			"squad",
+			"replays",
+			"radio"
+		], DEFAULT_PREFS.opsTab),
 		sidebarGlass: bool(o.sidebarGlass, DEFAULT_PREFS.sidebarGlass),
 		riftMap: bool(o.riftMap, DEFAULT_PREFS.riftMap),
 		fullscreen: bool(o.fullscreen, DEFAULT_PREFS.fullscreen),
 		fullscreenOn: bool(o.fullscreenOn, DEFAULT_PREFS.fullscreenOn),
-		allModes: bool(o.allModes, DEFAULT_PREFS.allModes)
+		allModes: bool(o.allModes, DEFAULT_PREFS.allModes),
+		uiScale: oneOf(o.uiScale, [
+			"room",
+			"balanced",
+			"client"
+		], DEFAULT_PREFS.uiScale)
 	};
 }
 function setPrefs(patch) {
@@ -113,6 +132,7 @@ function init_prefs() {
 			runesAuto: true,
 			runesMatchup: true,
 			runesApplyOnLock: false,
+			runeView: "quick",
 			allSplashes: false,
 			autoAccept: false,
 			acceptDelay: 3,
@@ -125,11 +145,16 @@ function init_prefs() {
 			spotifyStatus: false,
 			dodge: false,
 			homeBare: false,
+			homeView: "deck",
+			radioTrack: "planters-trace",
+			radioMode: "repeat",
+			opsTab: "session",
 			sidebarGlass: false,
 			riftMap: true,
 			fullscreen: false,
 			fullscreenOn: false,
-			allModes: false
+			allModes: false,
+			uiScale: "balanced"
 		};
 		KEY = "rlc.prefs";
 		oneOf = (v, options, def) => options.includes(v) ? v : def;
@@ -137,6 +162,113 @@ function init_prefs() {
 		unit = (v, def) => typeof v === "number" && v >= 0 && v <= 1 ? v : def;
 		prefs = y(DEFAULT_PREFS);
 		loadPrefs = () => prefs.value = sanitizePrefs(readSetting(KEY, null));
+	})))();
+}
+
+function playSfx(kind, audio) {
+	const volume = prefs.value.clickVolume * sfxVolume(audio);
+	if (volume <= 0) return;
+	const a = new Audio(SOUNDS[kind]);
+	a.volume = volume;
+	a.play().catch(() => {});
+}
+function playChatSound(audio) {
+	if (prefs.value.chatSound) playSfx("chat", audio);
+}
+function saveClientAudio(doc, data) {
+	return request$1("PATCH", AUDIO_SETTINGS, {
+		schemaVersion: doc?.schemaVersion ?? 5,
+		data
+	}).then(() => void 0, () => void 0);
+}
+function sfxVolume(a) {
+	if (!a || a.masterSoundEnabled === false || a.sfxEnabled === false) return 0;
+	return (a.sfxVolume ?? 100) / 100 * ((a.masterVolume ?? 100) / 100);
+}
+function homeMusicVolume(a) {
+	if (!a || a.masterSoundEnabled === false || a.musicEnabled === false || a.clientAmbienceMusicEnabled === false) return 0;
+	return (a.musicVolume ?? 100) / 100 * ((a.masterVolume ?? 100) / 100);
+}
+function clickSound(target) {
+	const el = target?.closest("button, [role=\"button\"], [role=\"tab\"], a");
+	if (!el || el.disabled) return null;
+	if (el.matches("[data-variant=\"primary\"]")) return "confirm";
+	if (el.matches("[role=\"tab\"], .rlc-queue-chip, .rlc-mode-card, .rlc-rail-item")) return "tab";
+	return "click";
+}
+function useSound(root, screen, visible, focused, audio, phase = "") {
+	const p = prefs.value;
+	const volume = homeMusicVolume(audio);
+	const state = musicState({
+		visible,
+		focused,
+		phase,
+		framed: screen === "home" && homeIframe.value,
+		volume
+	});
+	const level = musicLevel({
+		focused,
+		volume
+	});
+	const track = currentTrack();
+	const repeat = p.radioMode === "repeat";
+	const music = T(null);
+	const audioNow = T(audio);
+	audioNow.current = audio;
+	A(() => {
+		if (state === "release" && !music.current) return;
+		if (!music.current) {
+			const made = new LoopMusic(void 0, void 0, track);
+			made.setTrack(track, repeat);
+			made.onEnded = () => playTrack(nextTrackId(prefs.value.radioMode, currentTrack().id));
+			radioClock.read = () => made.position();
+			music.current = made;
+		}
+		music.current.set(state, level);
+	}, [state, level]);
+	A(() => {
+		music.current?.setTrack(track, repeat);
+	}, [track.id, repeat]);
+	A(() => () => {
+		music.current?.set("release", 0);
+		radioClock.read = () => null;
+	}, []);
+	A(() => {
+		if (!visible || !p.clicks) return;
+		const onClick = (e) => {
+			const kind = clickSound(e.target);
+			if (kind) playSfx(kind, audioNow.current);
+		};
+		root.addEventListener("click", onClick, true);
+		return () => root.removeEventListener("click", onClick, true);
+	}, [
+		root,
+		visible,
+		p.clicks
+	]);
+}
+var SOUNDS, AUDIO_SETTINGS, musicMuted, muteMusic, homeIframe;
+function init_sound() {
+	return (init_sound = __esmMin((() => {
+		init_signals_module();
+		init_hooks();
+		init_backgroundMusic();
+		init_radio();
+		init_request();
+		init_prefs();
+		SOUNDS = {
+			click: "/fe/lol-parties/sfx-soc-ui-click-generic.ogg",
+			confirm: "/fe/lol-parties/sfx-gameselect-button-confirm-click.ogg",
+			tab: "/fe/lol-parties/sfx-uikit-grid-click.ogg",
+			chat: "/fe/lol-social/sounds/sfx-soc-notif-chat-rcvd.ogg"
+		};
+		AUDIO_SETTINGS = "/lol-settings/v1/local/lol-audio";
+		musicMuted = (a) => a?.musicEnabled === false || a?.clientAmbienceMusicEnabled === false;
+		muteMusic = (muted) => ({
+			musicEnabled: !muted,
+			clientAmbienceMusicEnabled: !muted
+		});
+		homeIframe = y(false);
 	})))();
 }
 
@@ -182,103 +314,132 @@ function init_report() {
 	})))();
 }
 
-function playSfx(kind, audio) {
-	const volume = prefs.value.clickVolume * sfxVolume(audio);
-	if (volume <= 0) return;
-	const a = new Audio(SOUNDS[kind]);
-	a.volume = volume;
-	a.play().catch(() => {});
-}
-function playChatSound(audio) {
-	if (prefs.value.chatSound) playSfx("chat", audio);
-}
-function sfxVolume(a) {
-	if (!a || a.masterSoundEnabled === false || a.sfxEnabled === false) return 0;
-	return (a.sfxVolume ?? 100) / 100 * ((a.masterVolume ?? 100) / 100);
-}
-function homeMusicVolume(a) {
-	if (!a || a.masterSoundEnabled === false || a.musicEnabled === false || a.clientAmbienceMusicEnabled === false) return 0;
-	return (a.musicVolume ?? 100) / 100 * ((a.masterVolume ?? 100) / 100);
-}
-function clickSound(target) {
-	const el = target?.closest("button, [role=\"button\"], [role=\"tab\"], a");
-	if (!el || el.disabled) return null;
-	if (el.matches("[data-variant=\"primary\"]")) return "confirm";
-	if (el.matches("[role=\"tab\"], .rlc-queue-chip, .rlc-mode-card, .rlc-rail-item")) return "tab";
-	return "click";
-}
-function useSound(root, screen, visible, focused, audio) {
-	const p = prefs.value;
-	const volume = homeMusicVolume(audio);
-	const playMusic = visible && focused && screen === "home" && !homeIframe.value && volume > 0;
-	const music = T(null);
-	const audioNow = T(audio);
-	audioNow.current = audio;
-	A(() => {
-		if (!playMusic) return;
-		const a = music.current = new Audio(SOUNDS.homeMusic);
-		a.loop = true;
-		a.volume = volume;
-		a.play().catch(() => {});
-		return () => {
-			music.current = null;
-			a.pause();
-			a.src = "";
-		};
-	}, [playMusic]);
-	A(() => {
-		if (music.current) music.current.volume = volume;
-	}, [volume]);
-	A(() => {
-		if (!visible || !p.clicks) return;
-		const onClick = (e) => {
-			const kind = clickSound(e.target);
-			if (kind) playSfx(kind, audioNow.current);
-		};
-		root.addEventListener("click", onClick, true);
-		return () => root.removeEventListener("click", onClick, true);
-	}, [
-		root,
-		visible,
-		p.clicks
-	]);
-}
-var SOUNDS, homeIframe;
-function init_sound() {
-	return (init_sound = __esmMin((() => {
-		init_signals_module();
-		init_hooks();
-		init_prefs();
-		SOUNDS = {
-			homeMusic: "/fe/lol-navigation/music-ac-home-main.ogg",
-			click: "/fe/lol-parties/sfx-soc-ui-click-generic.ogg",
-			confirm: "/fe/lol-parties/sfx-gameselect-button-confirm-click.ogg",
-			tab: "/fe/lol-parties/sfx-uikit-grid-click.ogg",
-			chat: "/fe/lol-social/sounds/sfx-soc-notif-chat-rcvd.ogg"
-		};
-		homeIframe = y(false);
-	})))();
-}
-
-function syncLayer() {
-	enabled.value = loadPrefs().openOnStart ?? readSetting("rlc.enabled", true) === true;
-	hideRiot.value = readSetting("rlc.hideRiot", true) !== false;
-}
-function setEnabled(value) {
-	enabled.value = value;
-	writeSetting("rlc.enabled", value);
-	window.Toast?.success(value ? t("layerOn") : t("layerOff"));
-}
-var enabled, shown, hideRiot, toggleEnabled;
-function init_layer() {
-	return (init_layer = __esmMin((() => {
-		init_signals_module();
+var RECOVERY, Retries, Boundary, ScreenBoundary, Safe;
+function init_Boundary() {
+	return (init_Boundary = __esmMin((() => {
+		init_preact();
 		init_i18n();
-		init_prefs();
-		enabled = y(false);
-		shown = y(false);
-		hideRiot = y(true);
-		toggleEnabled = () => setEnabled(!enabled.value);
+		init_Loader();
+		init_report();
+		init_jsxRuntime();
+		RECOVERY = {
+			delays: [
+				250,
+				1e3,
+				2500
+			],
+			widgetDelays: [
+				1e3,
+				3e3,
+				1e4
+			],
+			windowMs: 6e4,
+			screenHoldMs: 15e3
+		};
+		Retries = class {
+			fails = [];
+			timer;
+			fail(error, delays, retry) {
+				console.error("[rlc]", error);
+				saveError(error);
+				const now = Date.now();
+				this.fails = this.fails.filter((at) => now - at < RECOVERY.windowMs);
+				const wait = delays[this.fails.push(now) - 1];
+				clearTimeout(this.timer);
+				if (wait === void 0) return false;
+				this.timer = setTimeout(retry, wait);
+				return true;
+			}
+			reset() {
+				this.fails = [];
+				clearTimeout(this.timer);
+			}
+			stop() {
+				clearTimeout(this.timer);
+			}
+		};
+		Boundary = class extends S {
+			state = { failed: false };
+			retries = new Retries();
+			componentDidCatch(error) {
+				this.setState({ failed: true });
+				if (!this.retries.fail(error, RECOVERY.delays, () => this.setState({ failed: false }))) this.props.onError(error);
+			}
+			componentWillUnmount() {
+				this.retries.stop();
+			}
+			render() {
+				return this.state.failed ? u("div", {
+					class: "rlc-recover",
+					"aria-busy": "true"
+				}) : this.props.children;
+			}
+		};
+		ScreenBoundary = class extends S {
+			state = {
+				failed: false,
+				gaveUp: false
+			};
+			retries = new Retries();
+			componentDidCatch(error) {
+				const retrying = this.retries.fail(error, RECOVERY.delays, () => this.setState({ failed: false }));
+				this.setState({
+					failed: true,
+					gaveUp: !retrying
+				});
+				if (!retrying && this.props.escalate) this.props.escalate(error);
+			}
+			componentWillUnmount() {
+				this.retries.stop();
+			}
+			render() {
+				if (!this.state.failed) return this.props.children;
+				if (!this.state.gaveUp) return u("div", {
+					class: "rlc-lazy",
+					"aria-busy": "true",
+					children: u(Loader, {})
+				});
+				if (this.props.escalate) return null;
+				return u("div", {
+					class: "rlc-lazy",
+					"data-failed": "true",
+					role: "alert",
+					children: [u("p", { children: t("screenError") }), u("button", {
+						type: "button",
+						class: "rlc-button",
+						"data-variant": "primary",
+						onClick: () => {
+							this.retries.reset();
+							this.setState({
+								failed: false,
+								gaveUp: false
+							});
+						},
+						children: t("mkRetry")
+					})]
+				});
+			}
+		};
+		Safe = class extends S {
+			state = { failed: false };
+			retries = new Retries();
+			componentDidCatch(error) {
+				this.setState({ failed: true });
+				if (!this.retries.fail(error, this.props.escalate ? RECOVERY.delays : RECOVERY.widgetDelays, () => this.setState({ failed: false })) && this.props.escalate) this.props.escalate(error);
+			}
+			componentDidUpdate(prev) {
+				if (this.state.failed && prev.reset !== this.props.reset) {
+					this.retries.reset();
+					this.setState({ failed: false });
+				}
+			}
+			componentWillUnmount() {
+				this.retries.stop();
+			}
+			render() {
+				return this.state.failed ? null : this.props.children;
+			}
+		};
 	})))();
 }
 
@@ -317,6 +478,17 @@ function init_Confirm() {
 		init_i18n();
 		init_useEscape();
 		init_jsxRuntime();
+	})))();
+}
+
+var profileRequest, openProfile, storeRequest, openStoreChampion;
+function init_nav() {
+	return (init_nav = __esmMin((() => {
+		init_signals_module();
+		profileRequest = y(null);
+		openProfile = (puuid) => void (profileRequest.value = puuid);
+		storeRequest = y(null);
+		openStoreChampion = (championId) => void (storeRequest.value = championId);
 	})))();
 }
 
@@ -392,60 +564,25 @@ function init_lazy() {
 	})))();
 }
 
-var profileRequest, openProfile;
-function init_nav() {
-	return (init_nav = __esmMin((() => {
-		init_signals_module();
-		profileRequest = y(null);
-		openProfile = (puuid) => void (profileRequest.value = puuid);
-	})))();
+function syncLayer() {
+	enabled.value = loadPrefs().openOnStart ?? readSetting("rlc.enabled", true) === true;
+	hideRiot.value = readSetting("rlc.hideRiot", true) !== false;
 }
-
-var Boundary, ScreenBoundary;
-function init_Boundary() {
-	return (init_Boundary = __esmMin((() => {
-		init_preact();
+function setEnabled(value) {
+	enabled.value = value;
+	writeSetting("rlc.enabled", value);
+	window.Toast?.success(value ? t("layerOn") : t("layerOff"));
+}
+var enabled, shown, hideRiot, toggleEnabled;
+function init_layer() {
+	return (init_layer = __esmMin((() => {
+		init_signals_module();
 		init_i18n();
-		init_report();
-		init_jsxRuntime();
-		Boundary = class extends S {
-			state = { failed: false };
-			componentDidCatch(error) {
-				this.setState({ failed: true });
-				this.props.onError(error);
-			}
-			render() {
-				return this.state.failed ? null : this.props.children;
-			}
-		};
-		ScreenBoundary = class extends S {
-			state = { failed: false };
-			componentDidCatch(error) {
-				if (this.props.escalate) {
-					this.setState({ failed: true });
-					return this.props.escalate(error);
-				}
-				console.error("[rlc]", error);
-				saveError(error);
-				this.setState({ failed: true });
-			}
-			render() {
-				if (!this.state.failed) return this.props.children;
-				if (this.props.escalate) return null;
-				return u("div", {
-					class: "rlc-lazy",
-					"data-failed": "true",
-					role: "alert",
-					children: [u("p", { children: t("screenError") }), u("button", {
-						type: "button",
-						class: "rlc-button",
-						"data-variant": "primary",
-						onClick: () => this.setState({ failed: false }),
-						children: t("mkRetry")
-					})]
-				});
-			}
-		};
+		init_prefs();
+		enabled = y(false);
+		shown = y(false);
+		hideRiot = y(true);
+		toggleEnabled = () => setEnabled(!enabled.value);
 	})))();
 }
 
@@ -540,7 +677,7 @@ function QueuePill({ lcu, onLobby, onOpen }) {
 		was.current = onLobby;
 		const bar = onLobby ? document.querySelector(BAR) : null;
 		if (bar) barRect.current = {
-			rect: bar.getBoundingClientRect(),
+			rect: localRect(bar),
 			radius: getComputedStyle(bar).borderRadius
 		};
 		const el = ref.current;
@@ -550,7 +687,7 @@ function QueuePill({ lcu, onLobby, onOpen }) {
 		if (onLobby) {
 			if (!canAnimate) return void bump((n) => n + 1);
 			setStretching(true);
-			const pill = box(el.getBoundingClientRect(), el.offsetParent?.getBoundingClientRect(), `${el.offsetHeight / 2}px`);
+			const pill = box(localRect(el), el.offsetParent ? localRect(el.offsetParent) : void 0, `${el.offsetHeight / 2}px`);
 			el.querySelector(".rlc-qpill-body")?.animate([{ opacity: 1 }, { opacity: 0 }], {
 				duration: MS * .35,
 				fill: "forwards"
@@ -568,14 +705,14 @@ function QueuePill({ lcu, onLobby, onOpen }) {
 				duration: MS,
 				easing: "linear"
 			});
-			el.animate([pill, box(target.rect, el.offsetParent?.getBoundingClientRect(), target.radius)], {
+			el.animate([pill, box(target.rect, el.offsetParent ? localRect(el.offsetParent) : void 0, target.radius)], {
 				duration: MS,
 				easing: EASE,
 				fill: "forwards"
 			}).onfinish = () => setStretching(false);
 		} else if (canAnimate) {
-			const end = box(el.getBoundingClientRect(), el.offsetParent?.getBoundingClientRect(), `${el.offsetHeight / 2}px`);
-			el.animate([box(target.rect, el.offsetParent?.getBoundingClientRect(), target.radius), end], {
+			const end = box(localRect(el), el.offsetParent ? localRect(el.offsetParent) : void 0, `${el.offsetHeight / 2}px`);
+			el.animate([box(target.rect, el.offsetParent ? localRect(el.offsetParent) : void 0, target.radius), end], {
 				duration: MS,
 				easing: EASE
 			});
@@ -640,6 +777,7 @@ function init_QueuePill() {
 		init_format();
 		init_useAction();
 		init_prefs();
+		init_geometry();
 		init_jsxRuntime();
 		BAR = "#rlc-root .rlc-lobby .rlc-bar";
 		EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
@@ -825,7 +963,8 @@ function Fx({ style }) {
 	] });
 	return u("span", { class: "rlc-rcheck-fx" });
 }
-function ReadyCheckOverlay({ rc, mode = "sr", queueName, onRespond }) {
+function ReadyCheckOverlay({ rc, mode = "sr", queueName, audio, onRespond }) {
+	useMatchFoundMusic(rc.playerResponse, audio);
 	const accept = useAction(() => onRespond ? Promise.resolve(onRespond(true)) : request$1("POST", "/lol-matchmaking/v1/ready-check/accept"));
 	const decline = useAction(() => onRespond ? Promise.resolve(onRespond(false)) : request$1("POST", "/lol-matchmaking/v1/ready-check/decline"));
 	const remaining = Math.max(0, Math.ceil(10 - rc.timer));
@@ -916,7 +1055,7 @@ function ReadyCheckOverlay({ rc, mode = "sr", queueName, onRespond }) {
 		})]
 	});
 }
-function ReadyCheckPreview({ mode = "sr", queueName }) {
+function ReadyCheckPreview({ mode = "sr", queueName, audio }) {
 	const [timer, setTimer] = d(0);
 	const [response, setResponse] = d("None");
 	A(() => {
@@ -940,6 +1079,7 @@ function ReadyCheckPreview({ mode = "sr", queueName }) {
 		},
 		mode,
 		queueName,
+		audio,
 		onRespond: (ok) => setResponse(ok ? "Accepted" : "Declined")
 	});
 }
@@ -952,6 +1092,7 @@ function init_ReadyCheck() {
 		init_request();
 		init_Emblems();
 		init_useAction();
+		init_readyCheckMusic();
 		init_prefs();
 		init_jsxRuntime();
 		READY_CHECK_SECONDS = 10;
@@ -985,6 +1126,7 @@ function init_router() {
 			GameStart: "ingame",
 			InProgress: "ingame",
 			Reconnect: "ingame",
+			FailedToLaunch: "ingame",
 			WaitingForStats: "ingame",
 			PreEndOfGame: "honor",
 			EndOfGame: "postgame"
@@ -1097,6 +1239,226 @@ function init_perf() {
 	})))();
 }
 
+function healthOf(s) {
+	const state = s.login?.state;
+	const login = {
+		key: "login",
+		ok: state === "SUCCEEDED",
+		text: state === "SUCCEEDED" ? "ok" : state === "ERROR" ? s.login?.error?.description || s.login?.error?.errorCode || "error" : s.login?.isInLoginQueue ? "in queue" : state === "IN_PROGRESS" ? "logging in" : "no answer"
+	};
+	const readiness = s.config?.readiness;
+	const config = {
+		key: "config",
+		ok: readiness === "Ready",
+		text: readiness ? words(readiness) : "no answer"
+	};
+	const account = {
+		key: "account",
+		ok: !!s.account?.puuid,
+		text: s.account?.puuid ? "ok" : "not loaded"
+	};
+	const chatState = s.chat?.sessionState;
+	const friends = {
+		key: "friends",
+		ok: chatState === "loaded",
+		text: chatState ? words(chatState) : "no answer"
+	};
+	const flow = s.play?.state;
+	const parts = [
+		login,
+		config,
+		account,
+		friends,
+		{
+			key: "play",
+			ok: s.play?.isAvailable === true || flow === "InGameFlow",
+			text: flow === "Patching" ? "updating" : flow ? words(flow) : "no answer"
+		}
+	];
+	return {
+		parts,
+		ok: parts.every((p) => p.ok),
+		blocking: !login.ok || !config.ok || !account.ok,
+		leaving: state === "LOGGING_OUT"
+	};
+}
+async function read(fetcher, url) {
+	try {
+		const r = await fetcher(url);
+		return r.ok ? await r.json() : null;
+	} catch {
+		return null;
+	}
+}
+async function snapshot(fetcher) {
+	const [login, config, account, chat, play] = await Promise.all([
+		read(fetcher, "/lol-login/v1/session"),
+		read(fetcher, "/client-config/v1/status/player"),
+		read(fetcher, "/lol-summoner/v1/current-summoner"),
+		read(fetcher, "/lol-chat/v1/session"),
+		read(fetcher, "/lol-gameflow/v1/availability")
+	]);
+	return {
+		login,
+		config,
+		account,
+		chat,
+		play
+	};
+}
+function useHealthWatch(fetcher = (u, i) => fetch(u, i), now = Date.now, reload = reloadClient) {
+	const sickSince = T(null);
+	const wasBlocked = T(false);
+	A(() => {
+		let live = true;
+		let timer;
+		const tick = async () => {
+			const health = healthOf(await snapshot(fetcher));
+			if (!live) return;
+			const at = now();
+			let recovering = false;
+			if (health.ok || health.leaving) {
+				if (wasBlocked.current && !health.leaving) {
+					recovering = true;
+					setTimeout(() => live && reload(), HEALTH.reloadMs);
+				}
+				sickSince.current = null;
+				wasBlocked.current = false;
+			} else {
+				sickSince.current ??= at;
+				if (health.blocking && at - sickSince.current >= HEALTH.graceMs) wasBlocked.current = true;
+			}
+			clientHealth.value = {
+				health,
+				sickSince: sickSince.current,
+				recovering
+			};
+			timer = setTimeout(() => void tick(), health.ok ? HEALTH.wellPollMs : HEALTH.sickPollMs);
+		};
+		tick();
+		return () => {
+			live = false;
+			clearTimeout(timer);
+		};
+	}, []);
+}
+function useNow() {
+	const [now, setNow] = d(Date.now());
+	A(() => {
+		const id = setInterval(() => setNow(Date.now()), 1e3);
+		return () => clearInterval(id);
+	}, []);
+	return now;
+}
+function ClientHealthNotice({ fetcher = (u, i) => fetch(u, i) }) {
+	const now = useNow();
+	const [armed, setArmed] = d(false);
+	const [dismissed, setDismissed] = d(null);
+	A(() => {
+		if (!armed) return;
+		const id = setTimeout(() => setArmed(false), HEALTH.confirmMs);
+		return () => clearTimeout(id);
+	}, [armed]);
+	const state = clientHealth.value;
+	if (!state) return null;
+	const { health, sickSince, recovering } = state;
+	if (recovering) return u("div", {
+		class: "rlc-health",
+		role: "status",
+		"aria-live": "polite",
+		"data-level": "ok",
+		children: [u("b", { children: t("healthBack") }), u("small", { children: t("healthReloading") })]
+	});
+	if (health.ok || health.leaving || sickSince === null) return null;
+	const sick = now - sickSince;
+	if (sick < HEALTH.graceMs || dismissed === sickSince) return null;
+	const stuck = health.blocking && sick >= HEALTH.stuckMs;
+	const level = stuck ? "stuck" : health.blocking ? "connecting" : "partial";
+	const close = () => {
+		if (!armed) return setArmed(true);
+		fetcher("/process-control/v1/process/quit", { method: "POST" }).catch(() => void 0);
+	};
+	return u("div", {
+		class: "rlc-health",
+		role: "status",
+		"aria-live": "polite",
+		"data-level": level,
+		children: [
+			u("div", {
+				class: "rlc-health-head",
+				children: [
+					u("b", { children: t(stuck ? "healthStuck" : health.blocking ? "healthConnecting" : "healthPartial") }),
+					u("time", { children: formatClock(sick / 1e3) }),
+					!health.blocking ? u("button", {
+						type: "button",
+						class: "rlc-health-x",
+						"aria-label": t("close"),
+						title: t("close"),
+						onClick: () => setDismissed(sickSince),
+						children: "✕"
+					}) : null
+				]
+			}),
+			u("ul", {
+				class: "rlc-health-parts",
+				children: health.parts.map((p) => u("li", {
+					"data-ok": p.ok ? "true" : "false",
+					children: [u("small", { children: t(LABEL[p.key]) }), u("span", { children: p.ok ? t("healthOk") : p.text })]
+				}, p.key))
+			}),
+			u("p", {
+				class: "rlc-health-text",
+				children: t(stuck ? "healthStuckText" : health.blocking ? "healthConnectingText" : "healthPartialText")
+			}),
+			stuck ? u("div", {
+				class: "rlc-health-actions",
+				children: [u("button", {
+					type: "button",
+					class: "rlc-health-btn",
+					title: t("healthRiotHint"),
+					onClick: () => void (enabled.value = false),
+					children: t("healthShowRiot")
+				}), u("button", {
+					type: "button",
+					class: "rlc-health-btn",
+					"data-danger": "true",
+					onClick: close,
+					children: armed ? t("healthCloseSure") : t("healthClose")
+				})]
+			}) : null
+		]
+	});
+}
+var HEALTH, words, clientHealth, LABEL;
+function init_ClientHealth() {
+	return (init_ClientHealth = __esmMin((() => {
+		init_signals_module();
+		init_hooks();
+		init_i18n();
+		init_format();
+		init_layer();
+		init_reload();
+		init_jsxRuntime();
+		HEALTH = {
+			graceMs: 12e3,
+			stuckMs: 6e4,
+			sickPollMs: 4e3,
+			wellPollMs: 3e4,
+			reloadMs: 2500,
+			confirmMs: 4e3
+		};
+		words = (s) => s.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase();
+		clientHealth = y(null);
+		LABEL = {
+			login: "healthLogin",
+			config: "healthConfig",
+			account: "healthAccount",
+			friends: "healthFriends",
+			play: "healthPlay"
+		};
+	})))();
+}
+
 function useMySplash(lcu, open) {
 	const [skin, setSkin] = d(null);
 	A(() => {
@@ -1121,7 +1483,7 @@ function useMySplash(lcu, open) {
 	}, [lcu, skin]);
 	return useDecoded(url);
 }
-function RightColumn({ lcu, open: wanted, onOpen, onClose, onFriend, onProfile, menuFor, chatOpen = false, chatUnread = 0, onChat }) {
+function RightColumn({ lcu, open: wanted, onOpen, onClose, onFriend, onProfile, menuFor, onWatch, chatOpen = false, chatUnread = 0, onChat }) {
 	const champ = lcu.gameflowPhase.value.data === "ChampSelect";
 	const pinned = prefs.value.socialPinned && !champ;
 	const locked = champ || chatOpen && !pinned;
@@ -1134,8 +1496,8 @@ function RightColumn({ lcu, open: wanted, onOpen, onClose, onFriend, onProfile, 
 	const [editing, setEditing] = d(null);
 	const aside = T(null);
 	const showCard = (f, row) => {
-		const box = aside.current.getBoundingClientRect();
-		const top = row.getBoundingClientRect().top - box.top;
+		const box = localRect(aside.current);
+		const top = localRect(row).top - box.top;
 		setHover({
 			friend: f,
 			top: Math.max(8, Math.min(top, box.height - CARD_ROOM))
@@ -1269,6 +1631,7 @@ function RightColumn({ lcu, open: wanted, onOpen, onClose, onFriend, onProfile, 
 								avatar,
 								onFriend,
 								menuFor,
+								onWatch,
 								onHover: showCard,
 								onLeave: () => setHover(null),
 								onEdit: setEditing
@@ -1333,7 +1696,7 @@ function RightColumn({ lcu, open: wanted, onOpen, onClose, onFriend, onProfile, 
 		]
 	});
 }
-function FriendFolders({ lcu, friends, groups, query, avatar, onFriend, menuFor, onHover, onLeave, onEdit }) {
+function FriendFolders({ lcu, friends, groups, query, avatar, onFriend, menuFor, onWatch, onHover, onLeave, onEdit }) {
 	const q = query.trim().toLowerCase();
 	const shown = q ? friends.filter((f) => friendName(f).toLowerCase().includes(q)) : friends;
 	const folders = [...groups];
@@ -1365,15 +1728,26 @@ function FriendFolders({ lcu, friends, groups, query, avatar, onFriend, menuFor,
 			},
 			children: [u("div", {
 				class: "rlc-rc-label",
-				children: [u("button", {
-					type: "button",
-					class: "rlc-rc-friend-main",
-					onClick: () => onFriend?.(f),
-					children: [u("span", {
-						class: "rlc-rc-fname",
-						children: friendName(f)
-					}), u("small", { children: activityLine(lcu, f) })]
-				}), menuFor?.(f)]
+				children: [
+					u("button", {
+						type: "button",
+						class: "rlc-rc-friend-main",
+						onClick: () => onFriend?.(f),
+						children: [u("span", {
+							class: "rlc-rc-fname",
+							children: friendName(f)
+						}), u("small", { children: activityLine(lcu, f) })]
+					}),
+					onWatch && canWatch(f) ? u("button", {
+						type: "button",
+						class: "rlc-rc-watch",
+						"aria-label": `${t("spectate")} · ${friendName(f)}`,
+						title: t("spectate"),
+						onClick: () => onWatch(f),
+						children: u(EyeIcon, {})
+					}) : null,
+					menuFor?.(f)
+				]
 			}), u("button", {
 				type: "button",
 				class: "rlc-rc-cell rlc-rc-avatar",
@@ -1613,12 +1987,15 @@ function init_RightColumn() {
 		init_FriendTools();
 		init_InviteFriends();
 		init_MemberMenu();
+		init_spectate();
+		init_SpectateNotice();
 		init_data();
 		init_useAction();
 		init_useDecoded();
 		init_useEscape();
 		init_Confirm();
 		init_prefs();
+		init_geometry();
 		init_jsxRuntime();
 		byPresence = (a, b) => PRESENCE_ORDER.indexOf(presenceOf(a)) - PRESENCE_ORDER.indexOf(presenceOf(b)) || friendName(a).localeCompare(friendName(b));
 		groupLabel = (g) => g.name === "**Default" ? t("groupGeneral") : g.name;
@@ -1969,8 +2346,19 @@ function App({ root, lcu, themes, base, focused, dom, screens = {
 	postgame: PostGame
 }, readyCheckOverlay: ReadyCheck = ReadyCheckOverlay, views = {} }) {
 	const domVersion = dom.value;
+	const csStatus = useComputed(() => lcu.champSelect.value.status);
+	const hasLobby = useComputed(() => !!lcu.lobby.value.data);
+	const lobbyQueue = useComputed(() => lcu.lobby.value.data?.gameConfig.queueId);
+	const flowQueue = useComputed(() => lcu.gameflowSession.value.data?.gameData?.queue?.id);
+	const lobbyRoom = useComputed(() => roomKey(lcu.lobby.value.data));
+	const champRoom = useComputed(() => lcu.champSelect.value.data?.isSpectating ? "" : roomKey(lcu.champSelect.value.data?.chatDetails));
+	const eogRoom = useComputed(() => roomKey(lcu.endOfGame.value.data));
+	const unread = useComputed(() => (lcu.conversations.value.data ?? []).filter((c) => c.type === "chat").reduce((n, c) => n + (c.unreadMessageCount ?? 0), 0));
+	const lootDot = useComputed(() => (lcu.loot.value.data ?? []).some((l) => l.isNew && l.count > 0 && l.type !== "CURRENCY"));
+	const readyShown = useComputed(() => showReadyCheck(lcu.readyCheck.value));
+	const myPuuid = useComputed(() => lcu.chatMe.value.data?.puuid);
 	const route = screenFor(lcu.gameflowPhase.value);
-	const screen = route === "champselect" && lcu.champSelect.value.status === "unavailable" ? null : route;
+	const screen = useHeld(route === "champselect" && csStatus.value === "unavailable" ? null : route, RECOVERY.screenHoldMs);
 	const phaseName = lcu.gameflowPhase.value.data ?? "";
 	const visible = enabled.value && screen !== null;
 	const theme = themes.active.value;
@@ -1985,6 +2373,7 @@ function App({ root, lcu, themes, base, focused, dom, screens = {
 		profileReady
 	]);
 	const [confirmClose, setConfirmClose] = d(false);
+	useHealthWatch();
 	const [view, setView] = d(null);
 	const [rightOpen, setRightOpen] = d(false);
 	const rightTimer = T(null);
@@ -2005,6 +2394,7 @@ function App({ root, lcu, themes, base, focused, dom, screens = {
 	const [profilePuuid, setProfilePuuid] = d(null);
 	const [settingsArea, setSettingsArea] = d(null);
 	const [lootStart, setLootStart] = d(null);
+	const [storeChampion, setStoreChampion] = d(null);
 	const free = screen === "home" || screen === "lobby" || screen === "postgame";
 	A(() => {
 		if (!free) setView(null);
@@ -2017,6 +2407,13 @@ function App({ root, lcu, themes, base, focused, dom, screens = {
 		setProfilePuuid(asked === lcu.chatMe.value.data?.puuid ? null : asked);
 		setView("profile");
 	}, [asked]);
+	const buyChampion = storeRequest.value;
+	A(() => {
+		if (!buyChampion) return;
+		storeRequest.value = null;
+		setStoreChampion(buyChampion);
+		setView("store");
+	}, [buyChampion]);
 	A(() => {
 		const next = NEXT[phaseName];
 		if (visible && next) idle(next.preload);
@@ -2044,7 +2441,8 @@ function App({ root, lcu, themes, base, focused, dom, screens = {
 		background.value = loadBg();
 	}, []);
 	const custom = useBackground(lcu, shownView ?? page ?? "");
-	useSound(root, shownView ?? page ?? "", visible, focused.value, lcu.audioSettings.value.data?.data);
+	useSound(root, shownView ?? page ?? "", visible, focused.value, lcu.audioSettings.value.data?.data, phaseName);
+	useLpWatch(phaseName);
 	A(() => {
 		if (phaseName === "TerminatedInError") window.Toast?.error(t("gameError"));
 	}, [phaseName]);
@@ -2063,8 +2461,8 @@ function App({ root, lcu, themes, base, focused, dom, screens = {
 		const id = setTimeout(() => setPanel(null), ENTER_LOBBY_MS);
 		return () => clearTimeout(id);
 	}, [entering]);
-	const readyVisible = visible && showReadyCheck(lcu.readyCheck.value);
-	const queueId = lcu.lobby.value.data?.gameConfig.queueId ?? lcu.gameflowSession.value.data?.gameData?.queue?.id;
+	const readyVisible = visible && readyShown.value;
+	const queueId = lobbyQueue.value ?? flowQueue.value;
 	const currentQueue = (lcu.queues.value.data ?? []).find((q) => q.id === queueId) ?? null;
 	A(() => {
 		if (!readyVisible || focused.peek()) return;
@@ -2152,6 +2550,10 @@ function App({ root, lcu, themes, base, focused, dom, screens = {
 				setView("profile");
 			}
 		},
+		...canWatch(f) ? [{
+			label: t("spectate"),
+			run: () => void watchFriend(lcu, f)
+		}] : [],
 		...partyItem(f),
 		...lcu.lobby.value.data ? [{
 			label: t("inviteToLobby"),
@@ -2166,31 +2568,14 @@ function App({ root, lcu, themes, base, focused, dom, screens = {
 			run: () => setRemoving(f)
 		}
 	] });
-	const room = page === "lobby" ? lcu.lobby.value.data && {
-		id: lcu.lobby.value.data.multiUserChatId,
-		password: lcu.lobby.value.data.multiUserChatPassword,
-		mucJwtDto: lcu.lobby.value.data.mucJwtDto,
-		type: "customGame"
-	} : screen === "champselect" ? lcu.champSelect.value.data?.chatDetails && {
-		...lcu.champSelect.value.data.chatDetails,
-		id: lcu.champSelect.value.data.chatDetails.multiUserChatId,
-		password: lcu.champSelect.value.data.chatDetails.multiUserChatPassword,
-		type: "championSelect"
-	} : screen === "postgame" ? lcu.endOfGame.value.data && {
-		id: lcu.endOfGame.value.data.multiUserChatId,
-		password: lcu.endOfGame.value.data.multiUserChatPassword,
-		mucJwtDto: lcu.endOfGame.value.data.mucJwtDto,
-		type: "postGame"
-	} : null;
+	const room = page === "lobby" ? roomOf(lobbyRoom.value, "customGame") : screen === "champselect" ? roomOf(champRoom.value, "championSelect") : screen === "postgame" ? roomOf(eogRoom.value, "postGame") : null;
 	const roomId = room?.id;
 	const join = room?.password && room.mucJwtDto ? {
 		type: room.type,
 		password: room.password,
 		mucJwtDto: room.mucJwtDto
 	} : void 0;
-	const onError = (error) => {
-		console.error("[rlc]", error);
-		saveError(error);
+	const onError = () => {
 		enabled.value = false;
 		window.Toast?.error(t("screenFailed"));
 	};
@@ -2199,6 +2584,7 @@ function App({ root, lcu, themes, base, focused, dom, screens = {
 		"data-screen": shownView ?? page ?? void 0,
 		"data-custom-bg": custom ? "true" : void 0,
 		"data-room-chat": roomId && !shownView && roomChatOpen.value ? "open" : void 0,
+		"data-lobby": lcu.lobby.value.data?.gameConfig?.isCustom ? "custom" : void 0,
 		"data-social": prefs.value.socialPinned && phaseName !== "ChampSelect" ? "pinned" : void 0,
 		style: {
 			"--rlc-bg-dim": bare ? "0" : String(Math.min(background.value.dim, MAX_DIM)),
@@ -2208,57 +2594,64 @@ function App({ root, lcu, themes, base, focused, dom, screens = {
 		children: u(Boundary, {
 			onError,
 			children: [
-				u(MediaBackground, {
-					src: custom?.src ?? mediaUrl(theme, page ?? "", base),
-					video: custom?.video,
-					playing: focused.value && prefs.value.video && (!lite || !!custom) && phaseName !== "InProgress"
+				u(Safe, {
+					reset: page,
+					children: u(MediaBackground, {
+						src: custom?.src ?? mediaUrl(theme, page ?? "", base),
+						video: custom?.video,
+						playing: focused.value && prefs.value.video && (!lite || !!custom) && phaseName !== "InProgress"
+					})
 				}),
 				u("div", { class: "rlc-bg-dim" }),
-				u(Rail, { items: withPanelClose([
-					{
-						id: "home",
-						label: t("home"),
-						active: page === "home" && !shownView && panel !== "modes",
-						onSelect: () => (setView(null), setAtHome(true))
-					},
-					...screen === "home" || screen === "lobby" ? [{
-						id: "play",
-						label: t("play"),
-						active: panel === "modes",
-						onSelect: () => setPanel(panel === "modes" ? null : "modes")
-					}] : [],
-					...lcu.lobby.value.data ? [{
-						id: "lobby",
-						label: t("lobby"),
-						active: page === "lobby" && !shownView,
-						onSelect: () => (setView(null), setAtHome(false))
-					}] : [],
-					...RAIL[screen] ? [{
-						id: screen,
-						label: t(RAIL[screen]),
-						active: page === screen && !shownView,
-						onSelect: () => setAtHome(false)
-					}] : [],
-					...free ? Object.keys(VIEW_LABEL).map((v) => ({
-						id: v,
-						label: t(VIEW_LABEL[v]),
-						active: shownView === v,
-						dot: v === "events" && claims > 0 || v === "loot" && (lcu.loot.value.data ?? []).some((l) => l.isNew && l.count > 0 && l.type !== "CURRENCY"),
-						onSelect: () => {
-							if (v === "profile") setProfilePuuid(null);
-							if (v === "settings") setSettingsArea(null);
-							if (v === "loot") setLootStart(null);
-							setView(v);
-						}
-					})) : []
-				]) }),
+				u(Safe, {
+					reset: screen,
+					children: u(Rail, { items: withPanelClose([
+						{
+							id: "home",
+							label: t("home"),
+							active: page === "home" && !shownView && panel !== "modes",
+							onSelect: () => (setView(null), setAtHome(true))
+						},
+						...screen === "home" || screen === "lobby" ? [{
+							id: "play",
+							label: t("play"),
+							active: panel === "modes",
+							onSelect: () => setPanel(panel === "modes" ? null : "modes")
+						}] : [],
+						...hasLobby.value ? [{
+							id: "lobby",
+							label: t("lobby"),
+							active: page === "lobby" && !shownView,
+							onSelect: () => (setView(null), setAtHome(false))
+						}] : [],
+						...RAIL[screen] ? [{
+							id: screen,
+							label: t(RAIL[screen]),
+							active: page === screen && !shownView,
+							onSelect: () => setAtHome(false)
+						}] : [],
+						...free ? Object.keys(VIEW_LABEL).map((v) => ({
+							id: v,
+							label: t(VIEW_LABEL[v]),
+							active: shownView === v,
+							dot: v === "events" && claims > 0 || v === "loot" && lootDot.value,
+							onSelect: () => {
+								if (v === "profile") setProfilePuuid(null);
+								if (v === "settings") setSettingsArea(null);
+								if (v === "loot") setLootStart(null);
+								if (v === "store") setStoreChampion(null);
+								setView(v);
+							}
+						})) : []
+					]) })
+				}),
 				u("main", {
 					class: "rlc-screen",
 					children: u(ScreenBoundary, {
 						escalate: screen === "champselect" && !shownView ? onError : void 0,
-						children: shownView ? views[shownView] ? k(views[shownView], { lcu }) : shownView === "profile" && (profilePuuid ?? lcu.chatMe.value.data?.puuid) ? u(Profile, {
+						children: shownView ? views[shownView] ? k(views[shownView], { lcu }) : shownView === "profile" && (profilePuuid ?? myPuuid.value) ? u(Profile, {
 							lcu,
-							puuid: profilePuuid ?? lcu.chatMe.value.data?.puuid
+							puuid: profilePuuid ?? myPuuid.value
 						}, profilePuuid ?? "me") : shownView === "collection" ? u(Collection, { lcu }) : shownView === "loot" ? u("section", {
 							class: "rlc-loot-view",
 							children: u(Loot, {
@@ -2266,7 +2659,13 @@ function App({ root, lcu, themes, base, focused, dom, screens = {
 								tab: lootStart?.tab,
 								bannerId: lootStart?.bannerId ?? null
 							}, lootStart ? `${lootStart.tab}:${lootStart.bannerId ?? ""}` : "loot")
-						}) : shownView === "events" ? u(Events, { lcu }) : shownView === "clash" ? u(Clash, { lcu }) : shownView === "store" ? u(Store, { lcu }) : shownView === "settings" ? u(Settings, {
+						}) : shownView === "events" ? u(Events, { lcu }) : shownView === "clash" ? u(Clash, { lcu }) : shownView === "store" ? u(Store, {
+							lcu,
+							champion: storeChampion ?? void 0
+						}, storeChampion ?? "store") : shownView === "ops" ? u(Ops, {
+							lcu,
+							onProfile: (puuid) => (setProfilePuuid(puuid), setView("profile"))
+						}) : shownView === "settings" ? u(Settings, {
 							lcu,
 							themes,
 							initialArea: settingsArea
@@ -2277,54 +2676,68 @@ function App({ root, lcu, themes, base, focused, dom, screens = {
 							version: lcu.build.value.data?.version ?? null,
 							locale: lcu.regionLocale.value.data?.locale ?? null,
 							onPlay: () => setPanel("modes"),
-							onStore: () => setView("store"),
+							onStore: () => (setStoreChampion(null), setView("store")),
 							onEvents: () => setView("events"),
 							onLoot: (tab, bannerId) => (setLootStart({
 								tab,
 								bannerId
-							}), setView("loot"))
+							}), setView("loot")),
+							onProfile: () => (setProfilePuuid(null), setView("profile")),
+							lcu
 						}) : page === "lobby" && screens.lobby ? k(screens.lobby, {
 							lcu,
 							onModes: () => setPanel("modes")
 						}) : screen !== "home" && screen !== "lobby" && screen !== "unknown" && screens[screen] ? k(screens[screen], { lcu }) : u(Unknown, { phase: phaseName })
 					}, shownView ?? page ?? screen)
 				}),
-				u(RightColumn, {
-					lcu,
-					open: rightOpen,
-					onOpen: () => holdRight(true),
-					onClose: () => holdRight(false),
-					chatOpen: chat.open,
-					chatUnread: (lcu.conversations.value.data ?? []).filter((c) => c.type === "chat").reduce((n, c) => n + (c.unreadMessageCount ?? 0), 0),
-					onChat: () => setChat((c) => ({
-						...c,
-						open: !c.open
-					})),
-					onFriend: (f) => void openChat(f),
-					menuFor: friendMenu,
-					onProfile: () => {
-						setProfilePuuid(null);
-						setView("profile");
-					}
+				u(Safe, {
+					reset: screen,
+					children: u(RightColumn, {
+						lcu,
+						open: rightOpen,
+						onOpen: () => holdRight(true),
+						onClose: () => holdRight(false),
+						chatOpen: chat.open,
+						chatUnread: unread.value,
+						onChat: () => setChat((c) => ({
+							...c,
+							open: !c.open
+						})),
+						onFriend: (f) => void openChat(f),
+						menuFor: friendMenu,
+						onWatch: (f) => void watchFriend(lcu, f),
+						onProfile: () => {
+							setProfilePuuid(null);
+							setView("profile");
+						}
+					})
 				}),
-				roomId && !shownView ? u(ContextChat, {
-					lcu,
-					roomId,
-					join,
-					hidden: lobbyPanelOpen.value
-				}, roomId) : null,
-				u(ChatDock, {
-					lcu,
-					open: chat.open,
-					active: chat.active,
-					onActivate: (id) => setChat({
-						open: true,
-						active: id
-					}),
-					onClose: () => setChat((c) => ({
-						...c,
-						open: false
-					}))
+				u(Safe, {
+					reset: roomId,
+					children: roomId && !shownView ? u(ContextChat, {
+						lcu,
+						roomId,
+						join,
+						hidden: lobbyPanelOpen.value || panel === "modes" || panel === "custom"
+					}, roomId) : null
+				}),
+				u(Safe, { children: u(SpectateNotice, {}) }),
+				u(Safe, { children: u(ClientHealthNotice, {}) }),
+				u(Safe, {
+					reset: chat.active,
+					children: u(ChatDock, {
+						lcu,
+						open: chat.open,
+						active: chat.active,
+						onActivate: (id) => setChat({
+							open: true,
+							active: id
+						}),
+						onClose: () => setChat((c) => ({
+							...c,
+							open: false
+						}))
+					})
 				}),
 				removing ? u(Confirm, {
 					message: `${t("removeFriendConfirm")} ${removing.gameName}`,
@@ -2335,44 +2748,66 @@ function App({ root, lcu, themes, base, focused, dom, screens = {
 					},
 					onCancel: () => setRemoving(null)
 				}) : null,
-				moving ? u(MoveFriend, {
-					lcu,
-					friend: moving,
-					onClose: () => setMoving(null)
-				}) : null,
-				panel === "modes" ? u(Modes, {
-					queues: lcu.queues.value.data ?? [],
-					current: lcu.lobby.value.data?.gameConfig.queueId ?? readSetting("rlc.lastQueue", null),
-					onClose: () => setPanel(null),
-					onCustom: () => setPanel("custom"),
-					onDone: () => setEntering(true)
-				}) : null,
-				panel === "custom" ? u(CustomBrowser, {
-					lcu,
-					onClose: () => setPanel(null),
-					onDone: () => setEntering(true)
-				}) : null,
-				u(QueuePill, {
-					lcu,
-					onLobby: page === "lobby" && !shownView,
-					onOpen: () => (setPanel(null), setView(null), setAtHome(false))
+				u(Safe, {
+					reset: moving,
+					children: moving ? u(MoveFriend, {
+						lcu,
+						friend: moving,
+						onClose: () => setMoving(null)
+					}) : null
 				}),
-				u(Rewards, { lcu }),
-				u(InvitationCards, {
-					invitations: lcu.invitations.value.data ?? [],
-					queues: lcu.queues.value.data ?? [],
-					name: lcu.name
+				u(Safe, {
+					reset: panel,
+					children: [panel === "modes" ? u(Modes, {
+						queues: lcu.queues.value.data ?? [],
+						current: lobbyQueue.value ?? readSetting("rlc.lastQueue", null),
+						onClose: () => setPanel(null),
+						onCustom: () => setPanel("custom"),
+						onDone: () => setEntering(true)
+					}) : null, panel === "custom" ? u(CustomBrowser, {
+						lcu,
+						onClose: () => setPanel(null),
+						onDone: () => setEntering(true)
+					}) : null]
 				}),
-				readyVisible ? u(ReadyCheck, {
-					rc: lcu.readyCheck.value.data,
-					mode: currentQueue ? queueGroup(currentQueue) : "sr",
-					queueName: currentQueue?.name
-				}) : visible && readyCheckPreview.value ? u(ReadyCheckPreview, { queueName: currentQueue?.name }) : null,
-				u(SpotifyWidget, {}),
-				u(WindowBar, {
+				u(Safe, {
+					reset: phaseName,
+					children: u(QueuePill, {
+						lcu,
+						onLobby: page === "lobby" && !shownView,
+						onOpen: () => (setPanel(null), setView(null), setAtHome(false))
+					})
+				}),
+				u(Safe, {
+					reset: phaseName,
+					children: u(Rewards, { lcu })
+				}),
+				u(Safe, {
+					reset: phaseName,
+					children: u(InvitationCards, {
+						invitations: lcu.invitations.value.data ?? [],
+						queues: lcu.queues.value.data ?? [],
+						name: lcu.name
+					})
+				}),
+				u(Safe, {
+					escalate: onError,
+					children: readyVisible ? u(ReadyNow, {
+						lcu,
+						overlay: ReadyCheck,
+						mode: currentQueue ? queueGroup(currentQueue) : "sr",
+						queueName: currentQueue?.name,
+						audio: lcu.audioSettings.value.data?.data
+					}) : visible && readyCheckPreview.value ? u(ReadyCheckPreview, {
+						queueName: currentQueue?.name,
+						audio: lcu.audioSettings.value.data?.data
+					}) : null
+				}),
+				u(Safe, { children: u(SpotifyWidget, {}) }),
+				u(Safe, { children: u(WindowBar, {
 					onClose: () => setConfirmClose(true),
 					fullscreen: prefs.value.fullscreen
-				}),
+				}) }),
 				confirmClose ? u(Confirm, {
 					message: t("quitConfirm"),
 					confirmLabel: t("quit"),
@@ -2386,13 +2821,52 @@ function App({ root, lcu, themes, base, focused, dom, screens = {
 		})
 	}, theme.name);
 }
+function useHeld(value, ms) {
+	const last = T(value);
+	const [, expire] = d(0);
+	if (value !== null) last.current = value;
+	const gone = value === null && last.current !== null;
+	F(() => {
+		if (!gone) return;
+		const id = setTimeout(() => {
+			last.current = null;
+			expire((n) => n + 1);
+		}, ms);
+		return () => clearTimeout(id);
+	}, [gone]);
+	return value ?? last.current;
+}
+function roomKey(chat) {
+	return chat ? JSON.stringify([
+		chat.multiUserChatId,
+		chat.multiUserChatPassword,
+		chat.mucJwtDto ?? null
+	]) : "";
+}
+function roomOf(key, type) {
+	if (!key) return null;
+	const [id, password, mucJwtDto] = JSON.parse(key);
+	return {
+		id,
+		password,
+		mucJwtDto: mucJwtDto ?? void 0,
+		type
+	};
+}
+function ReadyNow({ lcu, overlay: Overlay, ...rest }) {
+	const rc = lcu.readyCheck.value.data;
+	return rc ? u(Overlay, {
+		rc,
+		...rest
+	}) : null;
+}
 var ChampSelect, PostGame, Collection, Loot, Settings, Profile, Store, Events, Clash, NEXT, RAIL, MAX_DIM, RIGHT_OPEN_MS, RIGHT_CLOSE_MS, ENTER_LOBBY_MS, RIOT_ROOT_ID, VIEW_LABEL;
 function init_App() {
 	return (init_App = __esmMin((() => {
+		init_signals_module();
 		init_preact();
 		init_hooks();
 		init_i18n();
-		init_report();
 		init_request();
 		init_Honor();
 		init_Home();
@@ -2419,6 +2893,9 @@ function init_App() {
 		init_Chat();
 		init_ContextChat();
 		init_FriendCard();
+		init_spectate();
+		init_SpectateNotice();
+		init_ClientHealth();
 		init_MemberMenu();
 		init_background();
 		init_RightColumn();
@@ -2427,6 +2904,8 @@ function init_App() {
 		init_lazy();
 		init_useBackground();
 		init_sound();
+		init_Ops();
+		init_lpWatch();
 		init_WindowBar();
 		init_boot();
 		init_devhook();
@@ -2466,6 +2945,7 @@ function init_App() {
 			events: "navEvents",
 			clash: "navClash",
 			store: "navStore",
+			ops: "navOps",
 			settings: "navSettings"
 		};
 	})))();
@@ -2505,6 +2985,58 @@ function init_commands() {
 		init_i18n();
 		init_layer();
 		GROUP = "Endfield Reimagined";
+	})))();
+}
+
+function layoutFor(zoom, mode) {
+	if (!(zoom > 1) || mode === "client") return 1;
+	const size = mode === "room" ? 1 : 1 + (zoom - 1) * UI_SCALE.balanced;
+	return Math.round(zoom / size * 1e4) / 1e4;
+}
+function applyLayout(root, k) {
+	const s = root.style;
+	if (k === 1) {
+		s.removeProperty("width");
+		s.removeProperty("height");
+		s.removeProperty("transform");
+		return;
+	}
+	s.width = `${innerWidth * k}px`;
+	s.height = `${innerHeight * k}px`;
+	s.transform = `scale(${1 / k})`;
+}
+function watchLayout(root) {
+	let media = null;
+	const update = () => {
+		const k = layoutFor(globalThis.devicePixelRatio || 1, prefs.value.uiScale);
+		applyLayout(root, k);
+		layoutScale.value = k;
+	};
+	const onZoom = () => {
+		watchZoom();
+		update();
+	};
+	const watchZoom = () => {
+		media?.removeEventListener?.("change", onZoom);
+		media = globalThis.matchMedia?.(`(resolution: ${globalThis.devicePixelRatio || 1}dppx)`) ?? null;
+		media?.addEventListener?.("change", onZoom);
+	};
+	watchZoom();
+	window.addEventListener("resize", update);
+	const stop = j(update);
+	return () => {
+		stop();
+		window.removeEventListener("resize", update);
+		media?.removeEventListener?.("change", onZoom);
+	};
+}
+var UI_SCALE;
+function init_uiScale() {
+	return (init_uiScale = __esmMin((() => {
+		init_signals_module();
+		init_geometry();
+		init_prefs();
+		UI_SCALE = { balanced: .3 };
 	})))();
 }
 
@@ -2554,6 +3086,32 @@ function init_riotNotices() {
 
 function setRiotAudio(api) {
 	riotAudio = api && typeof api.getChannel === "function" ? api : null;
+	muteRiotReadyCheck(riotAudio, () => enabled.peek());
+}
+function muteRiotReadyCheck(api, active) {
+	if (!api) return 0;
+	let patched = 0;
+	for (const name of PROBES) {
+		const channel = api.getChannel(name);
+		if (!channel || typeof channel.createSound !== "function") continue;
+		let probe;
+		try {
+			probe = channel.createSound(null);
+		} catch {
+			continue;
+		}
+		const proto = probe && typeof probe === "object" ? Object.getPrototypeOf(probe) : null;
+		quiet(() => probe?.dispose?.());
+		if (!proto || proto === Object.prototype || typeof proto.play !== "function" || proto[MUTED]) continue;
+		const play = proto.play;
+		proto.play = function(...args) {
+			if (active() && READY_CHECK_SOUND.test(urlOf(this))) return Promise.resolve(this);
+			return play.apply(this, args);
+		};
+		proto[MUTED] = true;
+		patched++;
+	}
+	return patched;
 }
 function stopAcceptLoop(api = riotAudio) {
 	const channel = api?.getChannel(CHANNEL);
@@ -2599,18 +3157,29 @@ function startReadyCheckSound(lcu, api = () => riotAudio) {
 		halt();
 	};
 }
-var ACCEPT_LOOP, CHANNEL, WATCH_MS, STEP_MS, riotAudio, urlOf;
+var ACCEPT_LOOP, CHANNEL, WATCH_MS, STEP_MS, READY_CHECK_SOUND, PROBES, MUTED, riotAudio, urlOf, quiet;
 function init_readyCheckSound() {
 	return (init_readyCheckSound = __esmMin((() => {
 		init_signals_module();
+		init_layer();
 		ACCEPT_LOOP = "sfx-readycheck-ringmagic-accepted-loop";
 		CHANNEL = "sfx-ui";
 		WATCH_MS = 1e4;
 		STEP_MS = 200;
+		READY_CHECK_SOUND = /\/sfx-readycheck-[^/]*$/i;
+		PROBES = ["sfx-ui", "music"];
+		MUTED = "__efReadyCheckMuted";
 		riotAudio = null;
 		urlOf = (sound) => {
 			const url = typeof sound.get === "function" ? sound.get("url") : sound.url;
 			return typeof url === "string" ? url : "";
+		};
+		quiet = (fn) => {
+			try {
+				Promise.resolve(fn()).catch(() => {});
+			} catch {
+				return;
+			}
 		};
 	})))();
 }
@@ -2629,6 +3198,7 @@ async function start() {
 	root.dataset.visible = "false";
 	document.body.append(root);
 	watchScrollEdges(root);
+	watchLayout(root);
 	watchRiotNotices();
 	let observer;
 	try {
@@ -2670,9 +3240,8 @@ async function start() {
 		const themes = await createThemeEngine(base);
 		registerCommands(themes);
 		watchPhase(lcu);
-		const onError = (error) => {
-			console.error("[rlc]", error);
-			saveError(error);
+		watchSpectateEntry(lcu);
+		const onError = () => {
 			enabled.value = false;
 			window.Toast?.error(t("screenFailed"));
 		};
@@ -2699,7 +3268,6 @@ async function start() {
 var base;
 function init_start() {
 	return (init_start = __esmMin((() => {
-		init_report();
 		init_signals_module();
 		init_preact();
 		init_i18n();
@@ -2714,12 +3282,14 @@ function init_start() {
 		init_perf();
 		init_prefs();
 		init_reload();
+		init_spectate();
 		init_fullscreen();
 		init_extensions();
 		init_appearOffline();
 		init_autoAccept();
 		init_spotify();
 		init_scrollEdges();
+		init_uiScale();
 		init_riotNotices();
 		init_readyCheckSound();
 		init_assets();
@@ -2729,4 +3299,129 @@ function init_start() {
 	})))();
 }
 
-export { init_Confirm as A, init_report as B, init_Rewards as C, init_lazy as D, openProfile as E, syncLayer as F, init_storage as G, init_prefs as H, homeIframe as I, readSetting as K, init_sound as L, init_layer as M, setEnabled as N, lazyView as O, shown as P, playChatSound as R, choiceOf as S, init_nav as T, prefs as U, lastError as V, setPrefs as W, writePotato as _, init_hotkey as a, readyCheckPreview as b, init_App as c, showBoot as d, init_RightColumn as f, readPotato as g, liteAuto as h, setRiotAudio as i, enabled as j, Confirm as k, hideBoot as l, isLite as m, start as n, registerHotkey as o, init_perf as p, writeSetting as q, init_readyCheckSound as r, RIOT_ROOT_ID as s, init_start as t, init_boot as u, READY_STYLES as v, selectChoice as w, ChoicePicker as x, init_ReadyCheck as y, errorReport as z };
+function holdRiotMusic(api, active) {
+	const channel = api?.getChannel(RIOT_MUSIC);
+	if (!isChannel(channel) || channel.__efMusicHeld) return null;
+	const set = channel.set;
+	let wanted = channel.get("volume");
+	channel.set = function(key, value) {
+		if (key !== "volume") return set.call(this, key, value);
+		wanted = value;
+		return set.call(this, key, active() ? 0 : value);
+	};
+	channel.__efMusicHeld = true;
+	return () => {
+		try {
+			set.call(channel, "volume", active() ? 0 : typeof wanted === "number" ? wanted : 1);
+		} catch {
+			return;
+		}
+	};
+}
+function silenceRiotMusic(api) {
+	const sync = holdRiotMusic(api && typeof api.getChannel === "function" ? api : null, () => enabled.peek());
+	if (!sync) return () => {};
+	return j(() => {
+		enabled.value;
+		sync();
+	});
+}
+var RIOT_MUSIC, isChannel;
+function init_riotMusic() {
+	return (init_riotMusic = __esmMin((() => {
+		init_signals_module();
+		init_layer();
+		RIOT_MUSIC = "music";
+		isChannel = (c) => !!c && typeof c.get === "function" && typeof c.set === "function";
+	})))();
+}
+
+function riotSfxRoute(src) {
+	if (typeof src !== "string") return null;
+	return SILENCED_SOUNDS.some((r) => r.test(src)) ? asset(SILENCE) : null;
+}
+function routeRiotSfx(api, active = () => enabled.peek()) {
+	const riot = api && typeof api.getChannel === "function" ? api : null;
+	let routed = 0;
+	for (const name of SFX_CHANNELS) {
+		const channel = riot?.getChannel(name);
+		if (!isSfxChannel(channel) || channel.__efSfxRouted) continue;
+		const create = channel.createSound;
+		channel.createSound = function(src, options) {
+			const to = active() ? riotSfxRoute(src) : null;
+			return create.call(this, to ?? src, options);
+		};
+		channel.__efSfxRouted = true;
+		routed++;
+	}
+	return routed;
+}
+var SFX_CHANNELS, SILENCE, SILENCED_SOUNDS, isSfxChannel;
+function init_riotSfx() {
+	return (init_riotSfx = __esmMin((() => {
+		init_assets();
+		init_layer();
+		SFX_CHANNELS = ["sfx-ui", "sfx-notifications"];
+		SILENCE = "audio/silence.wav";
+		SILENCED_SOUNDS = [
+			/sfx-gameselect-trans-to-lobby\.ogg$/,
+			/sfx-lobby-banner-intro-flare\.ogg$/,
+			/sfx-parties-member-banner-invited\.ogg$/
+		];
+		isSfxChannel = (c) => !!c && typeof c.createSound === "function";
+	})))();
+}
+
+function setUikitApi(api) {
+	const get = api?.getWindowManager;
+	if (typeof get !== "function") return;
+	try {
+		manager = get.call(api) ?? null;
+	} catch {
+		manager = null;
+	}
+}
+async function windowSizes() {
+	try {
+		const list = await manager?.getValidWindowSizes?.();
+		const valid = Array.isArray(list) ? list.filter(isSize) : [];
+		if (valid.length) return valid.map(({ width, height, scale }) => ({
+			width,
+			height,
+			scale
+		})).sort((a, b) => a.scale - b.scale);
+	} catch {
+		return FALLBACK_SIZES;
+	}
+	return FALLBACK_SIZES;
+}
+var FALLBACK_SIZES, manager, isSize;
+function init_riotWindow() {
+	return (init_riotWindow = __esmMin((() => {
+		FALLBACK_SIZES = [
+			{
+				width: 1024,
+				height: 576,
+				scale: .8
+			},
+			{
+				width: 1280,
+				height: 720,
+				scale: 1
+			},
+			{
+				width: 1600,
+				height: 900,
+				scale: 1.25
+			}
+		];
+		manager = null;
+		isSize = (s) => !!s && [
+			s.width,
+			s.height,
+			s.scale
+		].every((n) => typeof n === "number" && Number.isFinite(n) && n > 0);
+	})))();
+}
+
+export { playChatSound as $, init_Rewards as A, openStoreChampion as B, readPotato as C, readyCheckPreview as D, init_ReadyCheck as E, syncLayer as F, errorReport as G, init_Confirm as H, init_lazy as I, homeIframe as J, init_report as K, lazyView as L, enabled as M, init_layer as N, ChoicePicker as O, shown as P, muteMusic as Q, init_nav as R, liteAuto as S, READY_STYLES as T, Safe as U, Confirm as V, init_Boundary as W, init_sound as X, homeMusicVolume as Y, musicMuted as Z, init_boot as _, routeRiotSfx as a, init_storage as at, init_perf as b, init_start as c, setRiotAudio as d, saveClientAudio as et, init_hotkey as f, hideBoot as g, init_App as h, init_riotSfx as i, setPrefs as it, selectChoice as j, choiceOf as k, start as l, RIOT_ROOT_ID as m, setUikitApi as n, init_prefs as nt, init_riotMusic as o, readSetting as ot, registerHotkey as p, lastError as q, windowSizes as r, prefs as rt, silenceRiotMusic as s, writeSetting as st, init_riotWindow as t, sfxVolume as tt, init_readyCheckSound as u, showBoot as v, writePotato as w, isLite as x, init_RightColumn as y, openProfile as z };

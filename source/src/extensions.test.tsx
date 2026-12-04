@@ -20,7 +20,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const tab = (text: string) => [...root.querySelectorAll<HTMLButtonElement>('.rlc-tabs-text button')].find((b) => b.textContent === text);
+const tab = (text: string) => [...root.querySelectorAll<HTMLButtonElement>('.rlc-st-navitem')].find((b) => b.textContent === text);
 const themes = () => fakeThemes(signal({ name: 'glass', label: 'Glass', tokens: {}, transition: 'wipe', backgrounds: {} }), [{ name: 'glass', label: 'Glass' }], vi.fn());
 
 test('without an extension nothing changes: no Extras tab', () => {

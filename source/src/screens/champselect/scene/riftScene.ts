@@ -2,7 +2,7 @@ import { clamp01, fitBox, orbit, outCubic, pinLifts, smooth, toScreen, type Area
 import { attribs, buffer, program, texture, themeColors, type GL, type Program, type Rgb } from './gl';
 import { homeOf, pinTimes, type Lane, type Point, type Side } from './rift';
 import { LIGHT, loadRift, MESH_STRIDE, SPRITE_STRIDE, TEX, THICK, type RiftAssets } from './riftAssets';
-import { createStage, type Frame } from './stage';
+import { createStage, SCENE_FPS, type Frame } from './stage';
 
 const COMMON = `
 precision highp float;
@@ -326,7 +326,7 @@ export function mountRift(canvas: HTMLCanvasElement, host: HTMLElement, initial:
       res = null;
     },
     draw,
-  });
+  }, { fps: SCENE_FPS });
   if (!stage) return null;
 
   const fail = () => {

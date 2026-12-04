@@ -8,6 +8,7 @@ import type { LolLootContextMenu, LolLootPlayerLoot, LolLootPlayerLootUpdate } f
 import { Confirm } from '../../shell/overlays/Confirm';
 import { useAction } from '../../ui/useAction';
 import { useEscape } from '../../ui/useEscape';
+import { openStoreChampion } from '../../shell/nav';
 import { Reveal, type RevealItem } from '../../ui/Reveal';
 import { MythicShop } from './MythicShop';
 import { fill, Sanctum } from './Sanctum';
@@ -151,6 +152,11 @@ function Craft({ lcu }: { lcu: Lcu }) {
   });
 
   const orange = raw.find((l) => l.lootId === 'CURRENCY_cosmetic')?.count ?? lcu.orangeEssence.value.data?.count ?? 0;
+  const balance = (id: string): number | null => {
+    if (id === 'CURRENCY_champion') return lcu.wallet.value.data?.lol_blue_essence ?? raw.find((l) => l.lootId === id)?.count ?? null;
+    if (id === 'CURRENCY_cosmetic') return orange;
+    return raw.find((l) => l.lootId === id)?.count ?? 0;
+  };
   const keys = raw.find((l) => l.lootId === 'MATERIAL_key');
   const fragments = raw.find((l) => l.lootId === 'MATERIAL_key_fragment');
   const mythic = raw.find((l) => l.lootId === 'CURRENCY_mythic');
@@ -214,7 +220,17 @@ function Craft({ lcu }: { lcu: Lcu }) {
             <p class="rlc-muted">
               {focus.isRental && (lootGroup(focus) === 'champions' || lootGroup(focus) === 'skins') ? `${t('lootShard')} · ` : ''}×{n.format(focus.count)}
             </p>
-            <Actions key={focus.lootId} lootId={focus.lootId} count={focus.count} cache={menus} units={(pool) => rerollUnits(pool, raw).length} onAction={(menu, pool, repeat, ids) => (menu.actionType === 'REROLL' ? setReroll({ menu, loot: focus, pool }) : setConfirm({ menu, loot: focus, repeat, ids }))} busy={craft.pending} />
+            <Actions
+              key={focus.lootId}
+              lootId={focus.lootId}
+              count={focus.count}
+              cache={menus}
+              units={(pool) => rerollUnits(pool, raw).length}
+              onAction={(menu, pool, repeat, ids) => (menu.actionType === 'REROLL' ? setReroll({ menu, loot: focus, pool }) : setConfirm({ menu, loot: focus, repeat, ids }))}
+              busy={craft.pending}
+              balance={balance}
+              onBuyChampion={championToBuy(focus) ? () => openStoreChampion(championToBuy(focus)!) : null}
+            />
           </>
         ) : (
           <p class="rlc-muted">{t('lootPick')}</p>
@@ -297,7 +313,25 @@ function craftIds(lootId: string, menu: LolLootContextMenu, recipes: Recipe[]): 
   return recipe.slots.map((s) => (s.lootIds.includes(lootId) ? lootId : s.lootIds[0]!));
 }
 
-function Actions({ lootId, count, cache, units, onAction, busy }: { lootId: string; count: number; cache: MenuCache; units: (pool: string[]) => number; onAction: (m: LolLootContextMenu, pool: string[], repeat: number, ids: string[]) => void; busy: boolean }) {
+export const PURCHASE_CHAMPION = 'purchase_champion';
+const isPurchaseChampion = (m: LolLootContextMenu) => String(m.actionType ?? '').toLowerCase() === PURCHASE_CHAMPION;
+
+export function championToBuy(l: Pick<LolLootPlayerLoot, 'parentStoreItemId' | 'storeItemId'>): number | null {
+  if (l.parentStoreItemId > 0) return l.parentStoreItemId;
+  return l.storeItemId > 1000 ? Math.floor(l.storeItemId / 1000) : null;
+}
+
+export function shortfall(m: LolLootContextMenu, repeat: number, balance: (lootId: string) => number | null): string | null {
+  const cost = -(m.essenceQuantity ?? 0) * repeat;
+  if (cost <= 0 || !m.essenceType) return null;
+  const have = balance(m.essenceType);
+  if (have === null || have >= cost) return null;
+  const n = new Intl.NumberFormat(locale());
+  const essence = m.essenceType === 'CURRENCY_cosmetic' ? t('lootOrange') : m.essenceType === 'CURRENCY_champion' ? t('blueEssence') : m.essenceType === 'CURRENCY_mythic' ? t('lootMythicEssence') : m.essenceType;
+  return t('lootNeedEssence').replace('{essence}', essence).replace('{have}', n.format(have)).replace('{need}', n.format(cost));
+}
+
+function Actions({ lootId, count, cache, units, onAction, busy, balance, onBuyChampion }: { lootId: string; count: number; cache: MenuCache; units: (pool: string[]) => number; onAction: (m: LolLootContextMenu, pool: string[], repeat: number, ids: string[]) => void; busy: boolean; balance: (lootId: string) => number | null; onBuyChampion: (() => void) | null }) {
   const [state, setState] = useState<MenuState>({ menu: [], pool: [], recipes: [] });
   useEffect(() => {
     let live = true;
@@ -317,17 +351,27 @@ function Actions({ lootId, count, cache, units, onAction, busy }: { lootId: stri
   }, [lootId, count, cache]);
   if (!state.menu.length) return null;
   const short = units(state.pool) < REROLL_SLOTS;
+  const poor = state.menu.map((m) => (m.enabled && !isPurchaseChampion(m) ? shortfall(m, 1, balance) : null)).find(Boolean) ?? null;
   return (
     <div class="rlc-lt-actions">
       {state.menu.map((m) => {
+        if (isPurchaseChampion(m))
+          return onBuyChampion ? (
+            <button key={m.name} type="button" class="rlc-button" data-variant="pill" data-action="purchase-champion" onClick={onBuyChampion}>
+              {t('lootBuyChampion')}
+            </button>
+          ) : null;
         const blocked = m.actionType === 'REROLL' && short;
+        const lacking = shortfall(m, 1, balance);
+        const all = count > 1 && m.enabled && (m.actionType === 'OPEN' || m.actionType === 'DISENCHANT');
+        const lackingAll = all ? shortfall(m, count, balance) : null;
         return (
           <Fragment key={m.name}>
-            <button type="button" class="rlc-button" data-variant="pill" disabled={!m.enabled || blocked || busy} title={blocked ? t('lootRerollNeed') : undefined} onClick={() => onAction(m, state.pool, 1, craftIds(lootId, m, state.recipes))}>
+            <button type="button" class="rlc-button" data-variant="pill" disabled={!m.enabled || blocked || !!lacking || busy} title={lacking ?? (blocked ? t('lootRerollNeed') : undefined)} onClick={() => onAction(m, state.pool, 1, craftIds(lootId, m, state.recipes))}>
               {actionLabel(m)}
             </button>
-            {count > 1 && m.enabled && (m.actionType === 'OPEN' || m.actionType === 'DISENCHANT') ? (
-              <button type="button" class="rlc-button" data-variant="pill" disabled={busy} onClick={() => onAction(m, state.pool, count, craftIds(lootId, m, state.recipes))}>
+            {all ? (
+              <button type="button" class="rlc-button" data-variant="pill" disabled={busy || !!lackingAll} title={lackingAll ?? undefined} onClick={() => onAction(m, state.pool, count, craftIds(lootId, m, state.recipes))}>
                 {`${t('lootAll')} ×${count}`}
               </button>
             ) : null}
@@ -335,6 +379,7 @@ function Actions({ lootId, count, cache, units, onAction, busy }: { lootId: stri
         );
       })}
       {state.menu.some((m) => m.actionType === 'REROLL') && short ? <small class="rlc-muted">{t('lootRerollNeed')}</small> : null}
+      {poor ? <small class="rlc-muted rlc-lt-short">{poor}</small> : null}
     </div>
   );
 }

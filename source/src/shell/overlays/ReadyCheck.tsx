@@ -7,7 +7,9 @@ import type { LolMatchmakingMatchmakingReadyCheckResource } from '../../lcu/type
 import { ModeEmblem } from '../../screens/modes/Emblems';
 import type { ModeGroupId } from '../../screens/modes/queues';
 import { useAction } from '../../ui/useAction';
+import { useMatchFoundMusic } from '../../endfield/readyCheckMusic';
 import { prefs, type ReadyStyle } from '../prefs';
+import type { ClientAudio } from '../sound';
 
 export const READY_CHECK_SECONDS = 10;
 
@@ -49,7 +51,8 @@ function Fx({ style }: { style: ReadyStyle }) {
   return <span class="rlc-rcheck-fx" />;
 }
 
-export function ReadyCheckOverlay({ rc, mode = 'sr', queueName, onRespond }: { rc: LolMatchmakingMatchmakingReadyCheckResource; mode?: ModeGroupId | 'custom'; queueName?: string; onRespond?: (accept: boolean) => void }) {
+export function ReadyCheckOverlay({ rc, mode = 'sr', queueName, audio, onRespond }: { rc: LolMatchmakingMatchmakingReadyCheckResource; mode?: ModeGroupId | 'custom'; queueName?: string; audio?: ClientAudio | null; onRespond?: (accept: boolean) => void }) {
+  useMatchFoundMusic(rc.playerResponse, audio);
   const accept = useAction(() => (onRespond ? Promise.resolve(onRespond(true)) : request('POST', '/lol-matchmaking/v1/ready-check/accept')));
   const decline = useAction(() => (onRespond ? Promise.resolve(onRespond(false)) : request('POST', '/lol-matchmaking/v1/ready-check/decline')));
   const remaining = Math.max(0, Math.ceil(READY_CHECK_SECONDS - rc.timer));
@@ -109,7 +112,7 @@ export function ReadyCheckOverlay({ rc, mode = 'sr', queueName, onRespond }: { r
 
 export const readyCheckPreview = signal(false);
 
-export function ReadyCheckPreview({ mode = 'sr', queueName }: { mode?: ModeGroupId | 'custom'; queueName?: string }) {
+export function ReadyCheckPreview({ mode = 'sr', queueName, audio }: { mode?: ModeGroupId | 'custom'; queueName?: string; audio?: ClientAudio | null }) {
   const [timer, setTimer] = useState(0);
   const [response, setResponse] = useState<'None' | 'Accepted' | 'Declined'>('None');
   useEffect(() => {
@@ -123,5 +126,5 @@ export function ReadyCheckPreview({ mode = 'sr', queueName }: { mode?: ModeGroup
     return () => clearTimeout(id);
   }, [timer >= READY_CHECK_SECONDS + 1, response]);
   const rc = { state: 'InProgress', playerResponse: response, timer, declinerIds: [], suppressUx: false, dodgeWarning: 'None' } as LolMatchmakingMatchmakingReadyCheckResource;
-  return <ReadyCheckOverlay rc={rc} mode={mode} queueName={queueName} onRespond={(ok) => setResponse(ok ? 'Accepted' : 'Declined')} />;
+  return <ReadyCheckOverlay rc={rc} mode={mode} queueName={queueName} audio={audio} onRespond={(ok) => setResponse(ok ? 'Accepted' : 'Declined')} />;
 }

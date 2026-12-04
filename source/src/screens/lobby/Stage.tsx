@@ -5,7 +5,9 @@ import type { Lcu } from '../../lcu';
 import type { LolLobbyLobbyInvitationDto, LolLobbyLobbyParticipantDto } from '../../lcu/types';
 import { Rank } from '../../ui/Rank';
 import { useDecoded } from '../../ui/useDecoded';
+import { local } from '../../ui/geometry';
 import { useInviteName } from './Invites';
+import { ContextMenu, type MenuItem } from './MemberMenu';
 import { PositionIcons } from './Positions';
 
 export type Participant = LolLobbyLobbyParticipantDto;
@@ -32,6 +34,7 @@ interface ColumnProps {
   editPositions?: boolean;
   rankQueue?: string | null;
   menu?: ComponentChildren;
+  actions?: MenuItem[];
   empty?: ComponentChildren;
   slots?: ComponentChildren;
   searching?: boolean;
@@ -39,9 +42,10 @@ interface ColumnProps {
   peek?: string;
 }
 
-export function Column({ member, profile, name, splash: splashOf, isLocal = false, showPositions = false, scarce, forceScarce, primaryOnly, label, editPositions = false, rankQueue = null, menu, empty, slots, searching = false, banner, peek }: ColumnProps) {
+export function Column({ member, profile, name, splash: splashOf, isLocal = false, showPositions = false, scarce, forceScarce, primaryOnly, label, editPositions = false, rankQueue = null, menu, actions, empty, slots, searching = false, banner, peek }: ColumnProps) {
   const splash = useDecoded(useSplash(member, profile, splashOf));
   const resolved = useName(member, name);
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   if (!member) {
     return (
       <div class="rlc-col" data-empty="true">
@@ -61,8 +65,23 @@ export function Column({ member, profile, name, splash: splashOf, isLocal = fals
     </>
   );
   const waiting = member.ready === false && !member.isBot && !searching;
+  const hasActions = !!actions?.length;
   return (
-    <div class="rlc-col" data-local={isLocal ? 'true' : undefined} data-unready={waiting ? 'true' : undefined} data-ef-banner={banner} data-ef-peek={peek}>
+    <div
+      class="rlc-col"
+      data-local={isLocal ? 'true' : undefined}
+      data-unready={waiting ? 'true' : undefined}
+      data-ef-banner={banner}
+      data-ef-peek={peek}
+      onContextMenu={
+        hasActions
+          ? (e) => {
+              e.preventDefault();
+              setMenuAt({ x: local(e.clientX), y: local(e.clientY) });
+            }
+          : undefined
+      }
+    >
       {waiting ? (
         <span class="rlc-col-wait" role="status" aria-label={t('socNotReady')} title={t('socNotReady')}>
           <i />
@@ -73,6 +92,7 @@ export function Column({ member, profile, name, splash: splashOf, isLocal = fals
       {splash ? <div class="rlc-col-splash" style={{ backgroundImage: `url("${splash}")` }} /> : null}
       <div class="rlc-col-info">{body}</div>
       {menu}
+      {menuAt && hasActions ? <ContextMenu items={actions!} at={menuAt} onClose={() => setMenuAt(null)} /> : null}
     </div>
   );
 }

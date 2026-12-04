@@ -94,30 +94,41 @@ $R .rlc-cs-sort-dir { color: var(--ef-accent-text); font-weight: 800; }
 $R .rlc-cs-sort .rlc-queue-chip[aria-pressed=true] .rlc-cs-sort-dir { color: var(--ef-fg); }
 
 $R .rlc-cs-wave {
+  --ef-pulse: 224, 112, 154;
+  --ef-pulse-hi: 239, 160, 190;
   position: absolute;
   inset: 0;
-  z-index: 3;
+  z-index: 0;
+  overflow: hidden;
   pointer-events: none;
 }
-$R .rlc-cs-wave::before,
-$R .rlc-cs-wave::after {
-  content: "";
-  position: absolute;
-  inset: 0;
+$R .rlc-cs-wave[data-urgent] { --ef-pulse: 226, 85, 107; --ef-pulse-hi: 255, 150, 165; }
+$R .rlc-cs-wave-edge, $R .rlc-cs-wave-ring { position: absolute; inset: 0; }
+$R .rlc-cs-wave-edge {
+  box-shadow: inset 0 0 120px 10px rgba(var(--ef-pulse), .3), inset 0 0 34px 2px rgba(var(--ef-pulse), .4);
+  animation: ef-cs-pulse-edge 1s ease-out both;
 }
-$R .rlc-cs-wave::before {
-  box-shadow: inset 0 0 0 2px rgba(232, 138, 169, .9), inset 0 0 90px 4px rgba(184, 41, 106, .38);
-  animation: ef-cs-wave-edge 1s ease-out infinite;
+$R .rlc-cs-wave-ring {
+  box-shadow:
+    inset 0 0 0 1.5px rgba(var(--ef-pulse-hi), .85),
+    inset 0 0 30px 8px rgba(var(--ef-pulse), .42),
+    0 0 34px 10px rgba(var(--ef-pulse), .38);
+  animation: ef-cs-pulse-in 1s cubic-bezier(.22, .6, .3, 1) both;
 }
-$R .rlc-cs-wave::after {
-  border: 3px solid var(--ef-accent-text);
-  box-shadow: 0 0 28px 3px rgba(224, 112, 154, .6), inset 0 0 28px 3px rgba(224, 112, 154, .38);
-  animation: ef-cs-wave-in 1s cubic-bezier(.2, .55, .35, 1) infinite;
+$R .rlc-cs-wave-ring[data-trail] {
+  box-shadow: inset 0 0 0 1px rgba(var(--ef-pulse-hi), .45), inset 0 0 46px 14px rgba(var(--ef-pulse), .22), 0 0 46px 14px rgba(var(--ef-pulse), .2);
+  animation-delay: .16s;
 }
-@keyframes ef-cs-wave-edge { 0% { opacity: .3; } 10% { opacity: 1; } 60%, 100% { opacity: 0; } }
-@keyframes ef-cs-wave-in { 0% { opacity: 1; transform: scale(1); } 65% { opacity: .7; } 100% { opacity: 0; transform: scale(.8); } }
-$R[data-motion=reduced] .rlc-cs-wave::after, $R[data-motion=off] .rlc-cs-wave::after { display: none; }
-$R[data-motion=off] .rlc-cs-wave::before { animation: none; opacity: .55; }
+@keyframes ef-cs-pulse-edge { 0% { opacity: .35; } 12% { opacity: 1; } 70%, 100% { opacity: 0; } }
+@keyframes ef-cs-pulse-in {
+  0% { opacity: 0; transform: scale(1.02); }
+  12% { opacity: 1; }
+  70% { opacity: .55; }
+  100% { opacity: 0; transform: scale(.84); }
+}
+$R[data-motion=reduced] .rlc-cs-wave-ring[data-trail] { display: none; }
+$R[data-motion=off] .rlc-cs-wave-ring { display: none; }
+$R[data-motion=off] .rlc-cs-wave-edge { animation: none; opacity: .55; }
 $R .rlc-cs-champ { border-radius: 0; border-width: 1px; border-color: var(--ef-border); }
 $R .rlc-cs-champ:hover { border-color: var(--ef-border-strong); }
 $R .rlc-cs-champ[aria-pressed=true] { border-color: var(--ef-accent); box-shadow: 0 0 0 1px var(--ef-accent); }
@@ -163,3 +174,40 @@ $R .rlc-cs-view button::before { content: ""; width: 6px; height: 6px; backgroun
 $R .rlc-cs-view button:hover { color: var(--ef-fg); border-color: var(--ef-accent); }
 $R .rlc-cs-view button[aria-pressed=true] { background: var(--ef-hatch-dark), var(--ef-signal); border-color: var(--ef-signal); color: var(--ef-fg); }
 $R .rlc-cs-view button[aria-pressed=true]::before { background: var(--ef-fg); }
+
+$R .rlc-spec-card {
+  border-radius: 0;
+  border-color: var(--ef-border-strong);
+  background: linear-gradient(var(--ef-signal), var(--ef-signal)) left top / 3px 100% no-repeat, rgba(11, 20, 38, .96);
+  backdrop-filter: none;
+}
+$R .rlc-spec-mark { display: block; flex: none; width: 84px; height: 84px; background: url('img/endfield-logo.png') center / contain no-repeat; opacity: .92; }
+$R .rlc-spec-kicker { color: var(--ef-accent); font-family: var(--ef-wide); font-stretch: 112%; }
+$R .rlc-spec-card h2 {
+  font-family: var(--ef-wide);
+  font-stretch: 112%;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ef-fg);
+}
+$R .rlc-spec-text { color: var(--ef-fg-muted); }
+$R .rlc-spec-clock small { color: var(--ef-fg-subtle); font-family: var(--ef-wide); }
+$R .rlc-spec-clock time { font-family: var(--ef-wide); font-stretch: 112%; font-weight: 800; color: var(--ef-fg); }
+$R .rlc-spec-progress { background: rgba(239, 225, 214, .12); }
+$R .rlc-spec-progress > i { background: var(--ef-chroma); }
+$R .rlc-spec-sides { font-family: var(--ef-wide); font-stretch: 112%; }
+$R .rlc-spec-sides [data-side='blue'] { color: var(--ef-slate-lt); }
+$R .rlc-spec-sides [data-side='red'] { color: var(--ef-accent); }
+$R .rlc-spec-seat { border-radius: 0; border-color: var(--ef-border); background: rgba(10, 10, 26, .6); }
+$R .rlc-spec-seat[data-side='blue'] { box-shadow: inset 3px 0 0 var(--ef-slate-lt); }
+$R .rlc-spec-seat[data-side='red'] { box-shadow: inset -3px 0 0 var(--ef-signal); }
+$R .rlc-spec-seat[data-friend='true'] { border-color: var(--ef-accent); background: var(--ef-signal-soft); }
+$R .rlc-spec-champ, $R .rlc-spec-spells img, $R .rlc-spec-spells i { border-radius: 0; background: var(--ef-ink); }
+$R .rlc-spec-who b { color: var(--ef-fg); }
+$R .rlc-spec-friend { color: var(--ef-accent); font-family: var(--ef-wide); }
+$R .rlc-spec-lane { color: var(--ef-fg-subtle); }
+$R .rlc-spec-lane small { font-family: var(--ef-wide); font-stretch: 112%; }
+$R .rlc-spec-note { color: var(--ef-gold); }
+$R .rlc-spec-leave { border-radius: 0; border-color: var(--ef-border-strong); font-family: var(--ef-wide); font-stretch: 112%; }
+$R .rlc-spec-leave:hover { background: var(--ef-signal); color: var(--ef-fg); }

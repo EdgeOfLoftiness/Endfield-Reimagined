@@ -3,6 +3,7 @@ import type { LolPerksPerkPageResource } from '../../lcu/types';
 export interface Style {
   id: number;
   name: string;
+  tooltip?: string;
   iconPath: string;
   allowedSubStyles: number[];
   defaultSubStyle: number;

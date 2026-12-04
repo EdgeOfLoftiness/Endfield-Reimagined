@@ -1,0 +1,96 @@
+
+$R .rlc-re { border-radius: 0; border: 1px solid var(--ef-border-strong); }
+$R .rlc-re::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  z-index: 2;
+  pointer-events: none;
+  background: var(--ef-crop-mark);
+  opacity: .7;
+}
+$R .rlc-re-name, $R .rlc-re-list, $R .rlc-re-list-item, $R .rlc-re-gcard, $R .rlc-re-tip { border-radius: 0; }
+$R .rlc-re-name { border-color: var(--ef-border-strong); background: rgba(10, 10, 26, .55); }
+$R .rlc-re-list { border-color: var(--ef-border-strong); background: var(--ef-panel); }
+$R .rlc-re-list-item[aria-checked=true] { box-shadow: inset 2px 0 var(--ef-signal); }
+$R .rlc-re-icon, $R .rlc-re-close { border-color: var(--ef-border-strong); }
+
+$R .rlc-re-tabs button {
+  font: 700 9.5px var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .2em;
+}
+$R .rlc-re-tabs button[aria-selected=true] { border-bottom-color: var(--ef-signal); color: var(--ef-fg); }
+
+$R .rlc-re-views { border-radius: 0; border-color: var(--ef-border-strong); }
+$R .rlc-re-views button {
+  padding: 6px 12px;
+  font: 700 9.5px var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+$R .rlc-re-views button[aria-pressed=true] { background: var(--ef-fg); color: var(--ef-ink); }
+
+$R .rlc-re-label {
+  font: 700 8.5px var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .22em;
+}
+$R .rlc-re-line-text b {
+  font: 800 10px var(--ef-wide);
+  font-stretch: 112%;
+  letter-spacing: .1em;
+}
+$R .rlc-re-line-text span { color: var(--ef-fg-muted); }
+$R .rlc-re[data-mode=overlay] .rlc-re-line-text b { font-size: calc(10 * var(--re-px)); }
+$R .rlc-re-line[data-kind=shard] .rlc-re-line-text span { color: var(--ef-fg); }
+
+$R .rlc-re-tip { border-color: var(--ef-border-strong); background: var(--ef-panel); box-shadow: 0 10px 28px rgba(10, 10, 26, .7); }
+$R .rlc-re-tip b {
+  font: 800 10.5px var(--ef-wide);
+  font-stretch: 112%;
+  letter-spacing: .12em;
+}
+$R .rlc-re-tip span { color: var(--ef-fg-muted); }
+
+$R .rlc-re-gcard { border-color: var(--ef-border); background: rgba(10, 10, 26, .58); }
+$R .rlc-re-gcard:hover, $R .rlc-re-gcard:focus-visible { border-color: var(--c); background: rgba(239, 225, 214, .05); }
+$R .rlc-re-gcard b { font-weight: 800; letter-spacing: .01em; }
+
+$R .rlc-re-foot { padding-top: 8px; border-top: 1px solid var(--ef-border); }
+$R .rlc-re-quick { border-right-color: var(--ef-border); }
+$R .rlc-re-hint { color: var(--ef-fg-subtle); }
+$R .rlc-re-credit { color: var(--ef-fg-subtle); font: 600 9px var(--ef-wide); letter-spacing: .12em; }
+
+$R .rlc-re-flabel {
+  color: var(--ef-fg-subtle);
+  font: 700 8.5px var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .22em;
+}
+$R .rlc-re-lane { color: var(--ef-fg); }
+$R .rlc-re-lane .rlc-role { color: var(--ef-gold); }
+$R .rlc-re-lane small { color: var(--ef-fg-subtle); }
+$R .rlc-re-vs-all {
+  border-radius: 0;
+  border-color: var(--ef-border-strong);
+  font: 700 9px var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+$R .rlc-re-vs-all[aria-pressed=true] { background: var(--ef-fg); color: var(--ef-ink); }
+$R .rlc-re-vs-champ[aria-pressed=true] { outline-color: var(--ef-signal); }
+$R .rlc-re-gcard-stats em { color: var(--rlc-color-win, #5fc79a); }
+$R .rlc-re-recicon { color: var(--ef-accent); }
+
+$R .rlc-cs-rune-btn {
+  border-radius: 0;
+  border-color: var(--ef-border-strong);
+  background: rgba(10, 10, 26, .6);
+  font: 700 9px var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .18em;
+}
+$R .rlc-cs-rune-btn:hover, $R .rlc-cs-rune-btn:focus-visible { border-color: var(--ef-signal); background: rgba(184, 41, 106, .14); }

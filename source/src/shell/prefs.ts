@@ -16,6 +16,7 @@ export interface Prefs {
   runesAuto: boolean;
   runesMatchup: boolean;
   runesApplyOnLock: boolean;
+  runeView: 'quick' | 'detail';
   allSplashes: boolean;
   autoAccept: boolean;
   acceptDelay: number;
@@ -28,11 +29,16 @@ export interface Prefs {
   spotifyStatus: boolean;
   dodge: boolean;
   homeBare: boolean;
+  homeView: 'deck' | 'bulletin';
+  radioTrack: string;
+  radioMode: 'repeat' | 'playlist' | 'shuffle';
+  opsTab: 'session' | 'squad' | 'replays' | 'radio';
   sidebarGlass: boolean;
   riftMap: boolean;
   fullscreen: boolean;
   fullscreenOn: boolean;
   allModes: boolean;
+  uiScale: 'room' | 'balanced' | 'client';
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -48,6 +54,7 @@ export const DEFAULT_PREFS: Prefs = {
   runesAuto: true,
   runesMatchup: true,
   runesApplyOnLock: false,
+  runeView: 'quick',
   allSplashes: false,
   autoAccept: false,
   acceptDelay: 3,
@@ -60,11 +67,16 @@ export const DEFAULT_PREFS: Prefs = {
   spotifyStatus: false,
   dodge: false,
   homeBare: false,
+  homeView: 'deck',
+  radioTrack: 'planters-trace',
+  radioMode: 'repeat',
+  opsTab: 'session',
   sidebarGlass: false,
   riftMap: true,
   fullscreen: false,
   fullscreenOn: false,
   allModes: false,
+  uiScale: 'balanced',
 };
 const KEY = 'rlc.prefs';
 const oneOf = <T extends string>(v: unknown, options: readonly T[], def: T): T => (options.includes(v as T) ? (v as T) : def);
@@ -86,6 +98,7 @@ export function sanitizePrefs(v: unknown): Prefs {
     runesAuto: bool(o.runesAuto, DEFAULT_PREFS.runesAuto),
     runesMatchup: bool(o.runesMatchup, DEFAULT_PREFS.runesMatchup),
     runesApplyOnLock: bool(o.runesApplyOnLock, DEFAULT_PREFS.runesApplyOnLock),
+    runeView: oneOf(o.runeView, ['quick', 'detail'], DEFAULT_PREFS.runeView),
     allSplashes: bool(o.allSplashes, DEFAULT_PREFS.allSplashes),
     autoAccept: bool(o.autoAccept, DEFAULT_PREFS.autoAccept),
     acceptDelay: typeof o.acceptDelay === 'number' && Number.isFinite(o.acceptDelay) ? Math.min(10, Math.max(0, Math.round(o.acceptDelay))) : DEFAULT_PREFS.acceptDelay,
@@ -98,11 +111,16 @@ export function sanitizePrefs(v: unknown): Prefs {
     spotifyStatus: bool(o.spotifyStatus, DEFAULT_PREFS.spotifyStatus),
     dodge: bool(o.dodge, DEFAULT_PREFS.dodge),
     homeBare: bool(o.homeBare, DEFAULT_PREFS.homeBare),
+    homeView: oneOf(o.homeView, ['deck', 'bulletin'], DEFAULT_PREFS.homeView),
+    radioTrack: typeof o.radioTrack === 'string' && /^[a-z0-9-]{1,48}$/.test(o.radioTrack) ? o.radioTrack : DEFAULT_PREFS.radioTrack,
+    radioMode: oneOf(o.radioMode, ['repeat', 'playlist', 'shuffle'], DEFAULT_PREFS.radioMode),
+    opsTab: oneOf(o.opsTab, ['session', 'squad', 'replays', 'radio'], DEFAULT_PREFS.opsTab),
     sidebarGlass: bool(o.sidebarGlass, DEFAULT_PREFS.sidebarGlass),
     riftMap: bool(o.riftMap, DEFAULT_PREFS.riftMap),
     fullscreen: bool(o.fullscreen, DEFAULT_PREFS.fullscreen),
     fullscreenOn: bool(o.fullscreenOn, DEFAULT_PREFS.fullscreenOn),
     allModes: bool(o.allModes, DEFAULT_PREFS.allModes),
+    uiScale: oneOf(o.uiScale, ['room', 'balanced', 'client'], DEFAULT_PREFS.uiScale),
   };
 }
 

@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
@@ -6,8 +7,9 @@ import { forgetDossiers } from '../profile/data';
 import { PROFILE_PREFS_KEY, resetProfilePrefs } from '../profile/prefs';
 import { resetWalls } from '../walls';
 import { BannerPicker } from './BannerPicker';
-import { assignBanners, LOCAL_BANNER, ME, OWN_BANNER_KEY, ownBanner, resetBannerPool, syncOwnBanner, type Assigned } from './banners';
+import { assignBanners, BANNER_ART, LOCAL_BANNER, ME, OWN_BANNER_KEY, ownBanner, resetBannerPool, syncOwnBanner, type Assigned } from './banners';
 import { LobbyTools } from './LobbyTools';
+import { MusicTool, musicStatus, resetAudioView } from './MusicTool';
 import { forgetPlates, PlatePeek } from './PlatePeek';
 
 let root: HTMLElement;
@@ -29,6 +31,7 @@ beforeEach(() => {
   resetWalls();
   forgetDossiers();
   forgetPlates();
+  resetAudioView();
   background.value = DEFAULT_BG;
   root = document.body.appendChild(document.createElement('div'));
   root.id = 'rlc-root';
@@ -111,6 +114,132 @@ test('tools: invite follows the app, the wallpaper button shows the current wall
   expect(root.querySelector<HTMLElement>('.ef-wp-panel')!.hidden).toBe(true);
 });
 
+const audioPatches = () =>
+  vi
+    .mocked(fetch)
+    .mock.calls.filter(([url, init]) => url === '/lol-settings/v1/local/lol-audio' && init?.method === 'PATCH')
+    .map(([, init]) => JSON.parse(String(init!.body)) as { schemaVersion: number; data: Record<string, unknown> });
+
+test('music status: muted, client muted, or what is actually heard (music times master)', () => {
+  expect(musicStatus({ musicVolume: 50, masterVolume: 40 })).toBe('20%');
+  expect(musicStatus({})).toBe('100%');
+  expect(musicStatus({ musicEnabled: false })).toBe('MUTED');
+  expect(musicStatus({ clientAmbienceMusicEnabled: false })).toBe('MUTED');
+  expect(musicStatus({ masterSoundEnabled: false, musicVolume: 80 })).toBe('CLIENT MUTED');
+});
+
+test('music tool: one click mutes or plays the background music through the client audio settings', async () => {
+  const doc = { schemaVersion: 7, data: { musicVolume: 60, masterVolume: 50 } };
+  act(() =>
+    render(
+      <LobbyTools canInvite inviteLabel="Invite" onInvite={() => {}}>
+        <MusicTool doc={doc} />
+      </LobbyTools>,
+      root,
+    ),
+  );
+  const tool = root.querySelector<HTMLElement>('.ef-tool[data-kind="music"]')!;
+  const toggle = tool.querySelector<HTMLButtonElement>('.ef-mu-toggle')!;
+  expect(tool.querySelector('small')!.textContent).toBe('30%');
+  expect(toggle.getAttribute('aria-pressed')).toBe('false');
+  expect(tool.querySelector('.ef-mu-eq')).not.toBeNull();
+  await act(async () => toggle.click());
+  expect(audioPatches().at(-1)).toEqual({ schemaVersion: 7, data: { musicEnabled: false, clientAmbienceMusicEnabled: false } });
+  expect(tool.dataset.muted).toBe('true');
+  expect(tool.querySelector('small')!.textContent).toBe('MUTED');
+  expect(toggle.getAttribute('aria-label')).toBe('Play background music');
+  await act(async () => toggle.click());
+  expect(audioPatches().at(-1)!.data).toEqual({ musicEnabled: true, clientAmbienceMusicEnabled: true });
+  expect(tool.dataset.muted).toBeUndefined();
+});
+
+test('music tool: playing again from zero volume brings it back to 50%', async () => {
+  act(() => render(<MusicTool doc={{ data: { musicVolume: 0, musicEnabled: false } }} />, root));
+  await act(async () => root.querySelector<HTMLButtonElement>('.ef-mu-toggle')!.click());
+  expect(audioPatches().at(-1)).toEqual({ schemaVersion: 5, data: { musicEnabled: true, clientAmbienceMusicEnabled: true, musicVolume: 50 } });
+  expect(root.querySelector('.ef-tool small')!.textContent).toBe('50%');
+});
+
+test('music tool: the panel shows the track, its credit and the real output, with music and client volumes; it closes like the gallery', async () => {
+  const doc = { schemaVersion: 7, data: { musicVolume: 100, masterVolume: 2 } };
+  act(() =>
+    render(
+      <LobbyTools canInvite inviteLabel="Invite" onInvite={() => {}}>
+        <MusicTool doc={doc} />
+      </LobbyTools>,
+      root,
+    ),
+  );
+  await settle();
+  const open = root.querySelector<HTMLButtonElement>('.ef-mu-open')!;
+  const panel = root.querySelector<HTMLElement>('.ef-mu-panel')!;
+  expect(panel.hidden).toBe(true);
+  act(() => open.click());
+  expect(open.getAttribute('aria-expanded')).toBe('true');
+  expect(panel.hidden).toBe(false);
+  expect(panel.querySelector('.ef-mu-track b')!.textContent).toBe("The Planter's Trace");
+  expect(panel.querySelector('.ef-mu-track small')!.textContent).toContain('Metal Scar Radio');
+  expect(panel.querySelector('.ef-mu-out')!.textContent).toBe('OUTPUT 2%');
+  expect([...panel.querySelectorAll('.rlc-st-line')].map((l) => l.getAttribute('data-name'))).toEqual(['Music', 'Client']);
+
+  const master = panel.querySelector<HTMLInputElement>('input[data-key="lobby-masterVolume"]')!;
+  master.value = '0.4';
+  act(() => void master.dispatchEvent(new Event('input', { bubbles: true })));
+  expect(panel.querySelector('.ef-mu-out')!.textContent).toBe('OUTPUT 40%');
+  await act(async () => void master.dispatchEvent(new Event('change', { bubbles: true })));
+  expect(audioPatches().at(-1)).toEqual({ schemaVersion: 7, data: { masterVolume: 40 } });
+  expect(master.parentElement!.querySelector('output')!.textContent).toBe('40%');
+  expect(panel.querySelector('.ef-mu-out')!.textContent).toBe('OUTPUT 40%');
+
+  const music = panel.querySelector<HTMLInputElement>('input[data-key="lobby-musicVolume"]')!;
+  music.value = '0.25';
+  act(() => void music.dispatchEvent(new Event('input', { bubbles: true })));
+  await act(async () => void music.dispatchEvent(new Event('change', { bubbles: true })));
+  expect(audioPatches().at(-1)!.data).toEqual({ musicVolume: 25 });
+  expect(music.parentElement!.querySelector('output')!.textContent).toBe('25%');
+  expect(panel.querySelector('.ef-mu-out')!.textContent).toBe('OUTPUT 10%');
+  expect(root.querySelector('.ef-tool[data-kind="music"] small')!.textContent).toBe('10%');
+
+  await act(async () => panel.querySelector<HTMLButtonElement>('[data-key="lobby-musicVolume:mute"]')!.click());
+  expect(audioPatches().at(-1)!.data).toEqual({ musicEnabled: false, clientAmbienceMusicEnabled: false });
+  expect(panel.querySelector('.ef-mu-out')!.textContent).toBe('OUTPUT 0%');
+
+  act(() => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+  expect(panel.hidden).toBe(true);
+  act(() => open.click());
+  act(() => void document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+  expect(panel.hidden).toBe(true);
+});
+
+test('tools: opening the music panel closes the wallpaper gallery and the other way round', async () => {
+  act(() =>
+    render(
+      <LobbyTools canInvite inviteLabel="Invite" onInvite={() => {}}>
+        <MusicTool doc={{ data: {} }} />
+      </LobbyTools>,
+      root,
+    ),
+  );
+  await settle();
+  const wall = root.querySelector<HTMLButtonElement>('.ef-tool[data-kind="wallpaper"]')!;
+  const open = root.querySelector<HTMLButtonElement>('.ef-mu-open')!;
+  const order = [...root.querySelectorAll('.ef-lobby-tools > .ef-tool, .ef-lobby-tools > .ef-lobby-music > .ef-tool')].map((el) => (el as HTMLElement).dataset.kind);
+  expect(order).toEqual(['invite', 'wallpaper', 'music']);
+  act(() => wall.click());
+  act(() => {
+    open.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    open.click();
+  });
+  expect(root.querySelector<HTMLElement>('.ef-wp-panel')!.hidden).toBe(true);
+  expect(root.querySelector<HTMLElement>('.ef-mu-panel')!.hidden).toBe(false);
+  act(() => {
+    wall.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    wall.click();
+  });
+  expect(root.querySelector<HTMLElement>('.ef-mu-panel')!.hidden).toBe(true);
+  expect(root.querySelector<HTMLElement>('.ef-wp-panel')!.hidden).toBe(false);
+});
+
 test('tools: invite is disabled when the app has no invite to open', () => {
   act(() => render(<LobbyTools canInvite={false} inviteLabel="Invite" onInvite={() => {}} />, root));
   expect(root.querySelector<HTMLButtonElement>('.ef-tool[data-kind="invite"]')!.disabled).toBe(true);
@@ -171,7 +300,7 @@ test('banners: a chosen own banner is yours alone, and whoever had it gets anoth
 test('banner picker: lists the banners with their artists, marks yours, saves a pick and closes; Esc closes too', async () => {
   resetBannerPool();
   syncOwnBanner();
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.endsWith('banners/lista.json') ? Response.json(['ef-xaihi', 'noxus', 'ef-si']) : new Response(null, { status: 404 }))));
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.endsWith('banners/lista.json') ? Response.json(['ef-xaihi', 'lny2023', 'ef-si']) : new Response(null, { status: 404 }))));
   const host = root.appendChild(document.createElement('div'));
   act(() => render(<BannerPicker />, host));
   await settle();
@@ -179,17 +308,84 @@ test('banner picker: lists the banners with their artists, marks yours, saves a 
   expect(button.getAttribute('aria-label')).toBe('Change your banner');
   act(() => button.click());
   const tiles = [...root.querySelectorAll<HTMLButtonElement>('.ef-bn-tile')];
-  expect(tiles.map((t) => t.dataset.banner)).toEqual(['ef-xaihi', 'noxus', 'ef-si']);
+  expect(tiles.map((t) => t.dataset.banner)).toEqual(['ef-xaihi', 'lny2023', 'ef-si']);
   expect(tiles[0]!.getAttribute('aria-pressed')).toBe('true');
-  expect(tiles[1]!.title).toBe('ART MAMAKO');
+  expect(tiles[1]!.title).toBe('ART 科学');
   act(() => tiles[1]!.click());
-  expect(ownBanner.value).toBe('noxus');
-  expect(store.get(OWN_BANNER_KEY)).toBe('noxus');
+  expect(ownBanner.value).toBe('lny2023');
+  expect(store.get(OWN_BANNER_KEY)).toBe('lny2023');
   expect(root.querySelector('.ef-bn-panel')).toBeNull();
   act(() => button.click());
-  expect(root.querySelector('.ef-bn-tile[aria-pressed="true"]')!.getAttribute('data-banner')).toBe('noxus');
+  expect(root.querySelector('.ef-bn-tile[aria-pressed="true"]')!.getAttribute('data-banner')).toBe('lny2023');
   act(() => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
   expect(root.querySelector('.ef-bn-panel')).toBeNull();
+  act(() => render(null, host));
+  ownBanner.value = LOCAL_BANNER;
+  resetBannerPool();
+});
+
+test('every banner in lista.json has its image, its artist and its lobby rule with the ART credit', () => {
+  const list = JSON.parse(readFileSync('public/endfield/img/banners/lista.json', 'utf8')) as string[];
+  const css = readFileSync('src/endfield/css/41-lobby-banners.css', 'utf8');
+  expect(list.length).toBe(41);
+  expect(list).toContain(LOCAL_BANNER);
+  expect(Object.keys(BANNER_ART).sort()).toEqual([...list].sort());
+  for (const name of list) {
+    expect(existsSync(`public/endfield/img/banners/${name}.jpg`), name).toBe(true);
+    expect(css, name).toContain(`[data-ef-banner="${name}"] .rlc-col-info::after { content: "ART  ${BANNER_ART[name]}"; }`);
+  }
+});
+
+test('banner picker: opens toward the side with more room and never taller than that room', async () => {
+  resetBannerPool();
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.endsWith('banners/lista.json') ? Response.json(['ef-xaihi', 'lny2023']) : new Response(null, { status: 404 }))));
+  const height = Object.getOwnPropertyDescriptor(window, 'innerHeight');
+  Object.defineProperty(window, 'innerHeight', { value: 720, configurable: true });
+  const host = root.appendChild(document.createElement('div'));
+  act(() => render(<BannerPicker />, host));
+  await settle();
+  const button = host.querySelector<HTMLButtonElement>('.ef-bn-button')!;
+  const at = (top: number) => void (button.getBoundingClientRect = () => ({ top, bottom: top + 24, right: 900, left: 876, width: 24, height: 24, x: 876, y: top, toJSON: () => ({}) }));
+  const panel = () => root.querySelector<HTMLElement>('.ef-bn-panel')!;
+  at(300);
+  act(() => button.click());
+  expect(panel().style.top).toBe('330px');
+  expect(panel().style.maxHeight).toBe('382px');
+  act(() => button.click());
+  at(500);
+  act(() => button.click());
+  expect(panel().style.top).toBe('auto');
+  expect(panel().style.bottom).toBe('226px');
+  expect(panel().style.maxHeight).toBe('430px');
+  act(() => button.click());
+  if (height) Object.defineProperty(window, 'innerHeight', height);
+  else delete (window as { innerHeight?: number }).innerHeight;
+  act(() => render(null, host));
+  resetBannerPool();
+});
+
+test('banner picker: with many banners it opens scrolled to yours', async () => {
+  resetBannerPool();
+  const names = Array.from({ length: 42 }, (_, i) => `op-${i}`);
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.endsWith('banners/lista.json') ? Response.json(names) : new Response(null, { status: 404 }))));
+  ownBanner.value = 'op-30';
+  const scrolled: number[] = [];
+  const spies = [
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.dataset.banner === 'op-30' ? 700 : 0;
+    }),
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(100),
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(400),
+    vi.spyOn(Element.prototype, 'scrollTop', 'set').mockImplementation((v: number) => void scrolled.push(v)),
+  ];
+  const host = root.appendChild(document.createElement('div'));
+  act(() => render(<BannerPicker />, host));
+  await settle();
+  act(() => host.querySelector<HTMLButtonElement>('.ef-bn-button')!.click());
+  expect(root.querySelectorAll('.ef-bn-tile')).toHaveLength(42);
+  expect(root.querySelector('.ef-bn-tile[aria-pressed="true"] span')!.textContent).toBe('31');
+  expect(scrolled).toEqual([550]);
+  for (const s of spies) s.mockRestore();
   act(() => render(null, host));
   ownBanner.value = LOCAL_BANNER;
   resetBannerPool();

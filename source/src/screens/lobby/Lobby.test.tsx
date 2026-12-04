@@ -6,6 +6,7 @@ import type { Lcu } from '../../lcu';
 import { fakeLcu, friend, leader, lobby, member, queue, ready, search } from '../../test/fixtures';
 import { formatClock } from './format';
 import { Lobby } from './Lobby';
+import { profileRequest } from '../../shell/nav';
 
 let root: HTMLElement;
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -195,14 +196,24 @@ test('rank: in a ranked queue each member shows icon • rank LP; outside it, no
   expect(root.querySelector('.rlc-rank')).toBeNull();
 });
 
-test('invite lists online friends outside the lobby and sends the invite', () => {
-  const online = friend({ gameName: 'Bob', availability: 'chat', summonerId: 77 });
-  mount(withSignals({ friends: ready([online, friend({ gameName: 'Away', availability: 'offline' }), friend({ gameName: 'Mobile', availability: 'mobile' }), friend({ gameName: 'Zack', puuid: zack.puuid })]) }));
+test('invite lists the friends Riot lets you invite (online or away, not in the lobby) and sends every checked one at once', async () => {
+  const bob = friend({ gameName: 'Bob', gameTag: 'LAS', availability: 'chat', summonerId: 77 });
+  const amy = friend({ gameName: 'Amy', gameTag: 'LAS', availability: 'away', summonerId: 78 });
+  const others = [friend({ gameName: 'Off', availability: 'offline' }), friend({ gameName: 'Phone', availability: 'mobile' }), friend({ gameName: 'Busy', availability: 'dnd' }), friend({ gameName: 'Zack', puuid: zack.puuid, summonerId: zack.summonerId })];
+  mount(withSignals({ friends: ready([bob, amy, ...others]) }));
   act(() => btn('Invite')!.click());
-  const names = [...root.querySelectorAll('.rlc-friend')].map((f) => f.textContent);
-  expect(names).toEqual(['Bob']);
-  act(() => btn('Bob')!.click());
-  expect(call('/lol-lobby/v2/lobby/invitations')![1].body).toBe('[{"toSummonerId":77}]');
+  await settle();
+  const players = () => [...root.querySelectorAll<HTMLButtonElement>('.rlc-inv-player')];
+  expect(players().map((p) => p.textContent)).toEqual(['Bob#LAS', 'Amy#LAS']);
+  const send = btn('Send invites')!;
+  expect(send.disabled).toBe(true);
+  act(() => players()[0]!.click());
+  act(() => players()[1]!.click());
+  expect(players().map((p) => p.getAttribute('aria-checked'))).toEqual(['true', 'true']);
+  act(() => btn('Send invites')!.click());
+  await settle();
+  expect(JSON.parse(call('/lol-lobby/v2/lobby/invitations')![1].body)).toEqual([{ toSummonerId: 77 }, { toSummonerId: 78 }]);
+  expect(root.querySelector('.rlc-invite-friends')).toBeNull();
 });
 
 test('a null lobby in the lobby phase does not break', () => {
@@ -373,4 +384,53 @@ test('your card has the banner button and your banner; the other cards do not', 
   expect(cols[0]!.dataset.efBanner).toBe('ef-xaihi');
   expect(cols[0]!.querySelector('.ef-bn-button')).not.toBeNull();
   expect(cols[1]!.querySelector('.ef-bn-button')).toBeNull();
+});
+
+const rightClick = (el: Element) => act(() => void el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 300, clientY: 200 })));
+const menuItems = () => [...root.querySelectorAll('.rlc-menu[data-floating] button')].map((b) => b.textContent);
+const menuItem = (text: string) => [...root.querySelectorAll<HTMLButtonElement>('.rlc-menu[data-floating] button')].find((b) => b.textContent === text)!;
+
+test('right click on a teammate (not leader): friend request, block with confirmation, View profile', async () => {
+  const ana = leader({ summonerName: 'Ana' });
+  const mine = member({ summonerName: 'Zack' });
+  mount(withSignals({ lobby: ready(lobby([ana, mine], mine)) }));
+  const cols = root.querySelectorAll('.rlc-col');
+  rightClick(cols[1]!);
+  expect(menuItems()).toEqual([]);
+  rightClick(cols[0]!);
+  expect(menuItems()).toEqual(['Send friend request', 'Block', 'View profile']);
+  act(() => menuItem('View profile').click());
+  expect(profileRequest.value).toBe(ana.puuid);
+  profileRequest.value = null;
+  expect(menuItems()).toEqual([]);
+  rightClick(cols[0]!);
+  act(() => menuItem('Send friend request').click());
+  expect(JSON.parse(call('/lol-chat/v2/friend-requests')![1].body)).toEqual({ direction: 'out', puuid: ana.puuid });
+  await settle();
+  rightClick(cols[0]!);
+  expect(menuItems()).toEqual(['Block', 'View profile']);
+  act(() => menuItem('Block').click());
+  expect(call('/lol-chat/v1/blocked-players')).toBeUndefined();
+  expect(root.querySelector('[role="dialog"]')!.textContent).toContain('Block this player? Ana');
+  act(() => root.querySelector<HTMLButtonElement>('[role="dialog"] button[data-variant="primary"]')!.click());
+  expect(JSON.parse(call('/lol-chat/v1/blocked-players')![1].body)).toEqual({ summonerId: ana.summonerId, puuid: ana.puuid });
+});
+
+test('right click as leader: owner tools and View profile; a friend gets no friend request; your own card has no menu', () => {
+  mount(withSignals({ friends: ready([friend({ puuid: zack.puuid })]) }));
+  const cols = root.querySelectorAll('.rlc-col');
+  rightClick(cols[0]!);
+  expect(menuItems()).toEqual([]);
+  rightClick(cols[1]!);
+  expect(menuItems()).toEqual(['Promote to leader', 'Kick', 'Allow invites', 'View profile']);
+  act(() => menuItem('Promote to leader').click());
+  expect(call(`/lol-lobby/v2/lobby/members/${zack.summonerId}/promote`)![1]).toEqual({ method: 'POST' });
+  act(() => root.querySelectorAll<HTMLButtonElement>('.rlc-col-menu')[0]!.click());
+  expect([...root.querySelectorAll('.rlc-menu button')].map((b) => b.textContent)).toEqual(['Promote to leader', 'Kick', 'Allow invites', 'View profile']);
+});
+
+test('right click as leader while in queue: no owner tools, like the client', () => {
+  mount(withSignals({ gameflowPhase: ready('Matchmaking'), search: ready(search({ timeInQueue: 5 })) }));
+  rightClick(root.querySelectorAll('.rlc-col')[1]!);
+  expect(menuItems()).toEqual(['Send friend request', 'Block', 'View profile']);
 });

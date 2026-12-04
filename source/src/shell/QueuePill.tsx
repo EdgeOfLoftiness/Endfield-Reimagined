@@ -5,6 +5,7 @@ import { request } from '../lcu/request';
 import { formatClock, useClock } from '../screens/lobby/format';
 import { useAction } from '../ui/useAction';
 import { prefs } from './prefs';
+import { localRect, type Box } from '../ui/geometry';
 
 const BAR = '#rlc-root .rlc-lobby .rlc-bar';
 const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
@@ -12,7 +13,7 @@ const MS = 420;
 
 const still = () => prefs.value.motion === 'off' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
-const box = (r: DOMRect, o: DOMRect | undefined, radius: string): Keyframe => ({
+const box = (r: Box, o: Box | undefined, radius: string): Keyframe => ({
   left: `${r.left - (o?.left ?? 0)}px`,
   top: `${r.top - (o?.top ?? 0)}px`,
   width: `${r.width}px`,
@@ -30,7 +31,7 @@ export function QueuePill({ lcu, onLobby, onOpen }: { lcu: Lcu; onLobby: boolean
   const cancel = useAction(() => request('DELETE', '/lol-lobby/v2/lobby/matchmaking/search'));
   const ref = useRef<HTMLDivElement>(null);
   const was = useRef(onLobby);
-  const barRect = useRef<{ rect: DOMRect; radius: string } | null>(null);
+  const barRect = useRef<{ rect: Box; radius: string } | null>(null);
   const [stretching, setStretching] = useState(false);
   const [, bump] = useState(0);
   const entering = searching && onLobby && !was.current;
@@ -39,7 +40,7 @@ export function QueuePill({ lcu, onLobby, onOpen }: { lcu: Lcu; onLobby: boolean
     const prev = was.current;
     was.current = onLobby;
     const bar = onLobby ? document.querySelector<HTMLElement>(BAR) : null;
-    if (bar) barRect.current = { rect: bar.getBoundingClientRect(), radius: getComputedStyle(bar).borderRadius };
+    if (bar) barRect.current = { rect: localRect(bar), radius: getComputedStyle(bar).borderRadius };
     const el = ref.current;
     if (!searching || prev === onLobby || !el) return;
     const target = barRect.current;
@@ -47,15 +48,15 @@ export function QueuePill({ lcu, onLobby, onOpen }: { lcu: Lcu; onLobby: boolean
     if (onLobby) {
       if (!canAnimate) return void bump((n) => n + 1);
       setStretching(true);
-      const pill = box(el.getBoundingClientRect(), el.offsetParent?.getBoundingClientRect(), `${el.offsetHeight / 2}px`);
+      const pill = box(localRect(el), el.offsetParent ? localRect(el.offsetParent) : undefined, `${el.offsetHeight / 2}px`);
       el.querySelector<HTMLElement>('.rlc-qpill-body')?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MS * 0.35, fill: 'forwards' });
       const wrap = bar?.parentElement;
       if (wrap) wrap.style.animation = 'none';
       bar?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.85 }, { opacity: 1 }], { duration: MS, easing: 'linear' });
-      el.animate([pill, box(target!.rect, el.offsetParent?.getBoundingClientRect(), target!.radius)], { duration: MS, easing: EASE, fill: 'forwards' }).onfinish = () => setStretching(false);
+      el.animate([pill, box(target!.rect, el.offsetParent ? localRect(el.offsetParent) : undefined, target!.radius)], { duration: MS, easing: EASE, fill: 'forwards' }).onfinish = () => setStretching(false);
     } else if (canAnimate) {
-      const end = box(el.getBoundingClientRect(), el.offsetParent?.getBoundingClientRect(), `${el.offsetHeight / 2}px`);
-      el.animate([box(target!.rect, el.offsetParent?.getBoundingClientRect(), target!.radius), end], { duration: MS, easing: EASE });
+      const end = box(localRect(el), el.offsetParent ? localRect(el.offsetParent) : undefined, `${el.offsetHeight / 2}px`);
+      el.animate([box(target!.rect, el.offsetParent ? localRect(el.offsetParent) : undefined, target!.radius), end], { duration: MS, easing: EASE });
       el.querySelector<HTMLElement>('.rlc-qpill-body')?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: MS });
     }
   });

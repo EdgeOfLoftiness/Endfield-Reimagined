@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { background, deleteMedia, putMedia, setBackground, type BgSettings } from '../../theme/background';
 import { two } from '../format';
@@ -35,12 +36,14 @@ export async function applyWall(file: string | null): Promise<void> {
 
 const DIALOG = { role: 'dialog' } as Record<string, string>;
 
-export function LobbyTools({ canInvite, inviteLabel, onInvite }: { canInvite: boolean; inviteLabel: string; onInvite: () => void }) {
+export function LobbyTools({ canInvite, inviteLabel, onInvite, children }: { canInvite: boolean; inviteLabel: string; onInvite: () => void; children?: ComponentChildren }) {
   const walls = useWalls();
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  const wallButton = useRef<HTMLButtonElement>(null);
+  const wallPanel = useRef<HTMLDivElement>(null);
   const current = currentWall(background.value);
   const index = current.kind === 'wall' ? walls.findIndex((w) => w.file === current.file) : -1;
 
@@ -52,7 +55,8 @@ export function LobbyTools({ canInvite, inviteLabel, onInvite }: { canInvite: bo
     const root = box.current?.closest('#rlc-root');
     root?.setAttribute('data-ef-gallery', '');
     const onDown = (e: PointerEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (!wallButton.current?.contains(target) && !wallPanel.current?.contains(target)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -89,6 +93,7 @@ export function LobbyTools({ canInvite, inviteLabel, onInvite }: { canInvite: bo
       </button>
       <button
         type="button"
+        ref={wallButton}
         class="ef-tool"
         data-kind="wallpaper"
         aria-label="Lobby wallpaper"
@@ -105,7 +110,8 @@ export function LobbyTools({ canInvite, inviteLabel, onInvite }: { canInvite: bo
           <small>{index >= 0 ? `${two(index + 1)} / ${walls.length}` : current.kind === 'custom' ? 'CUSTOM' : 'THEME'}</small>
         </span>
       </button>
-      <div class="ef-wp-panel" {...DIALOG} aria-label="Lobby wallpaper" hidden={!open}>
+      {children}
+      <div class="ef-wp-panel" ref={wallPanel} {...DIALOG} aria-label="Lobby wallpaper" hidden={!open}>
         <p class="ef-wp-head">LOBBY WALLPAPER  //  ENDFIELD</p>
         <div class="ef-wp-grid">
           {opened ? (

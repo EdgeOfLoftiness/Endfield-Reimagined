@@ -1,10 +1,46 @@
 import { n as __exportAll, t as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n, r as locale } from "./i18n.js";
-import { c as A, d as T, m as init_hooks, n as u, p as d, t as init_jsxRuntime, x, y as init_preact } from "./vendor.js";
-import { A as init_Confirm, H as init_prefs, U as prefs, k as Confirm } from "./shell.js";
+import { S as init_preact, f as T, h as init_hooks, l as A, m as d, n as u, t as init_jsxRuntime, w as x } from "./vendor.js";
 import { l as init_request, u as request } from "./lcu.js";
-import { E as useAction, S as init_Crossfade, T as init_useAction, b as useEscape, f as init_useDecoded, p as useDecoded, x as Crossfade, y as init_useEscape } from "./ui.js";
-import { i as init_data, n as getJson } from "./screens-profile.js";
+import { F as init_useAction, I as useAction, O as init_useEscape, S as init_Crossfade, d as init_RoleIcon, f as roleOf, h as init_geometry, k as useEscape, u as RoleIcon, v as localRect, x as Crossfade } from "./ui.js";
+import { i as getJson, o as init_data } from "./screens-profile.js";
+import { C as useRandomWall, E as wallUrl, S as init_walls, x as backdropTone } from "./endfield.js";
+import { H as init_Confirm, V as Confirm, it as setPrefs, nt as init_prefs, rt as prefs } from "./shell.js";
+
+function RecommendIcon({ size = 14 }) {
+	return u("svg", {
+		class: "rlc-re-recicon",
+		viewBox: "0 0 16 16",
+		width: size,
+		height: size,
+		"aria-hidden": "true",
+		children: [
+			u("path", {
+				d: "M5.5 3.3 8 .8l2.5 2.5M12.7 5.5 15.2 8l-2.5 2.5M10.5 12.7 8 15.2l-2.5-2.5M3.3 10.5.8 8l2.5-2.5",
+				fill: "none",
+				stroke: "currentColor",
+				"stroke-width": "1.3",
+				"stroke-linecap": "square"
+			}),
+			u("path", {
+				d: "M9.6 3.9 5.7 8.6h2.6l-1.9 3.5 3.9-4.7H7.7z",
+				fill: "currentColor"
+			}),
+			u("path", {
+				d: "M13.2 1.2h1.6v1.6",
+				fill: "none",
+				stroke: "currentColor",
+				"stroke-width": "1",
+				opacity: ".6"
+			})
+		]
+	});
+}
+function init_RecommendIcon() {
+	return (init_RecommendIcon = __esmMin((() => {
+		init_jsxRuntime();
+	})))();
+}
 
 function slotsOf(style) {
 	const keystone = style.slots.find((s) => /KeyStone/i.test(s.type))?.perks ?? style.slots[0]?.perks ?? [];
@@ -155,16 +191,9 @@ async function recommendVs(region, championId, position, enemyId) {
 		general: enemyId > 0
 	};
 }
-var OPGG_POSITIONS, opgg, OPGG_REGION, MIN_GAMES, POSITIONS, opggPosition, cache;
+var opgg, OPGG_REGION, MIN_GAMES, POSITIONS, opggPosition, cache;
 function init_opgg() {
 	return (init_opgg = __esmMin((() => {
-		OPGG_POSITIONS = [
-			"TOP",
-			"JUNGLE",
-			"MID",
-			"ADC",
-			"SUPPORT"
-		];
 		opgg = { get: async (url) => {
 			const r = await fetch(url);
 			return r.ok ? r.json() : null;
@@ -195,42 +224,6 @@ function spellOrder([a, b], me) {
 		spell1Id: a,
 		spell2Id: b
 	};
-}
-function backdropChampion(pageName, champions, mastery) {
-	const name = fold(pageName);
-	let best = null;
-	for (const [id, c] of champions) {
-		const n = fold(c.name);
-		if (n && (!best || n.length > best.len) && new RegExp(`(^|[^a-z0-9])${escape(n)}($|[^a-z0-9])`).test(name)) best = {
-			id,
-			len: n.length
-		};
-	}
-	if (best) return best.id;
-	return mastery.reduce((a, m) => !a || m.championPoints > a.championPoints ? m : a, null)?.championId ?? 0;
-}
-function useBackdrop(lcu, pageName, artSkin) {
-	const [champions, setChampions] = d(new Map());
-	const [mastery, setMastery] = d([]);
-	const puuid = artSkin ? null : lcu.chatMe.value.data?.puuid;
-	A(() => {
-		if (artSkin) return;
-		let live = true;
-		lcu.game.champions().then((c) => live && setChampions(c)).catch(() => {});
-		if (puuid) getJson(`/lol-champion-mastery/v1/${encodeURIComponent(puuid)}/champion-mastery`).then((m) => live && setMastery(m ?? []));
-		return () => void (live = false);
-	}, [!artSkin, puuid]);
-	const champion = artSkin ? 0 : backdropChampion(pageName, champions, mastery);
-	const skin = artSkin || champion * 1e3;
-	const [url, setUrl] = d(null);
-	A(() => {
-		setUrl(null);
-		if (!skin) return;
-		let live = true;
-		lcu.game.splash(skin).then((u) => live && setUrl(u)).catch(() => {});
-		return () => void (live = false);
-	}, [skin]);
-	return useDecoded(url);
 }
 function target(pages, prefer) {
 	const editable = pages.filter((p) => p.isEditable);
@@ -284,7 +277,65 @@ function useApplyOnLock(lcu, reco, locked, sessionId) {
 		enemy
 	]);
 }
-function RuneEditor({ lcu, mode, initialPageId = null, reco = null, artSkin = null, onClose }) {
+function recTitle(page) {
+	const descriptor = page.keystone?.recommendationDescriptor ?? "";
+	const base = descriptor.length <= 48 ? descriptor.split(",").map((s) => s.trim()) : [];
+	const raw = page.primaryRecommendationAttribute ?? "";
+	const extra = ATTRIBUTES[raw] ?? raw.replace(/^k(?=[A-Z])/, "").replace(/([a-z])([A-Z])/g, "$1 $2");
+	const parts = [...base, extra].filter((x, i, all) => !!x && all.indexOf(x) === i);
+	return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} & ${parts[parts.length - 1]}` : parts[0] ?? page.keystone?.name ?? "";
+}
+function useOpggRecs(reco, lane, vs, on) {
+	const matchup = prefs.value.runesMatchup;
+	const wanted = vs ?? reco?.laneEnemy ?? 0;
+	const enemy = reco && matchup && wanted > 0 && reco.enemies.includes(wanted) ? wanted : 0;
+	const champion = reco?.championId ?? 0;
+	const [state, setState] = d({
+		recs: void 0,
+		general: false
+	});
+	A(() => {
+		if (!on || champion <= 0) return;
+		let live = true;
+		setState({
+			recs: void 0,
+			general: false
+		});
+		recommendVs(OPGG_REGION, champion, lane, enemy).then((r) => live && setState(r));
+		return () => void (live = false);
+	}, [
+		on,
+		champion,
+		lane,
+		enemy
+	]);
+	const askVs = matchup && vs === null && enemy === 0 && !!reco?.enemies.some((id) => id > 0);
+	return {
+		...state,
+		enemy,
+		askVs,
+		matchup
+	};
+}
+function useGamePages(reco, lane) {
+	const champion = reco?.championId ?? 0;
+	const position = lane ? roleOf(lane) : "NONE";
+	const map = reco?.mapId ?? 11;
+	const [pages, setPages] = d(void 0);
+	A(() => {
+		if (champion <= 0) return void setPages(null);
+		let live = true;
+		setPages(void 0);
+		getJson(`/lol-perks/v1/recommended-pages/champion/${champion}/position/${encodeURIComponent(position)}/map/${map}`).then((r) => live && setPages(Array.isArray(r) ? r.filter((p) => p.perks?.length === 9 && p.keystone) : null));
+		return () => void (live = false);
+	}, [
+		champion,
+		position,
+		map
+	]);
+	return pages;
+}
+function RuneEditor({ lcu, mode, initialPageId = null, initialTab = "editor", reco = null, onClose }) {
 	const [styles, setStyles] = d([]);
 	const [perks, setPerks] = d(new Map());
 	const [inventory, setInventory] = d(null);
@@ -316,13 +367,35 @@ function RuneEditor({ lcu, mode, initialPageId = null, reco = null, artSkin = nu
 		page?.lastModified,
 		styles.length
 	]);
-	const [detail, setDetail] = d(false);
+	const view = prefs.value.runeView;
+	const detail = view === "detail";
+	const [tab, setTab] = d(reco ? initialTab : "editor");
+	const [source, setSource] = d("game");
+	const [vs, setVs] = d(null);
+	const [open, setOpen] = d(null);
 	const [listOpen, setListOpen] = d(false);
-	const [recoOpen, setRecoOpen] = d(!!reco && prefs.value.runesAuto);
 	const [deleting, setDeleting] = d(false);
 	const [tip, setTip] = d(null);
 	const root = T(null);
-	useEscape(() => !deleting && onClose());
+	useEscape(() => {
+		if (deleting) return;
+		if (open) setOpen(null);
+		else onClose();
+	});
+	A(() => {
+		setOpen(null);
+		setTip(null);
+	}, [
+		view,
+		tab,
+		page?.id
+	]);
+	const assigned = opggPosition(reco?.position);
+	const gamePages = useGamePages(reco, assigned);
+	const lane = assigned ?? opggPosition(gamePages?.[0]?.position) ?? "MID";
+	const canRecommend = !!reco;
+	const opgg = !!reco && prefs.value.runesAuto;
+	const op = useOpggRecs(reco, lane, vs, tab === "recommender" && source === "opgg" && opgg);
 	const save = useAction(() => request("PUT", `${PAGES}/${page.id}`, {
 		...page,
 		name: name.trim() || page.name,
@@ -342,19 +415,46 @@ function RuneEditor({ lcu, mode, initialPageId = null, reco = null, artSkin = nu
 		loadInventory();
 	});
 	const choose = useAction((id) => request("PUT", CURRENT, id));
+	const takeRec = useAction(async (rec, withSpells) => {
+		const id = await applyRec(rec, {
+			name: (reco ? recName(reco, lane) : "") || t("newPage"),
+			pages,
+			prefer: page?.id ?? null,
+			me: withSpells ? reco?.me : null
+		});
+		if (id) setPageId(id);
+		setTab("editor");
+	});
+	const takeGame = {
+		pending: takeRec.pending,
+		run: (g) => takeRec.run({
+			primary: g.primaryPerkStyleId,
+			sub: g.secondaryPerkStyleId,
+			perks: (g.perks ?? []).map((p) => p.id),
+			win: 0,
+			pick: 0,
+			spells: null
+		}, false)
+	};
 	const canCreate = inventory?.canAddCustomPage !== false;
 	const primary = styles.find((s) => s.id === draft?.primary);
 	const sub = styles.find((s) => s.id === draft?.sub);
-	const art = useBackdrop(lcu, name || page?.name || "", artSkin);
+	const wall = useRandomWall();
+	const tone = backdropTone(wall?.luma);
 	const showTip = (id, el) => {
-		const r = el.getBoundingClientRect();
-		const b = root.current?.getBoundingClientRect();
+		const box = root.current ? localRect(root.current) : null;
+		if (!box) return;
+		const r = localRect(el);
+		const up = r.top - box.top > 150;
+		const x = Math.min(Math.max(r.left + r.width / 2 - box.left, 148), box.width - TIP_HALF - 8);
 		setTip({
 			id,
-			x: r.right - (b?.left ?? 0) + 10,
-			y: r.top - (b?.top ?? 0)
+			x,
+			y: up ? r.top - box.top - 10 : r.bottom - box.top + 10,
+			up
 		});
 	};
+	const hideTip = () => setTip(null);
 	const rune = (id, on, onPick, kind, key = id) => {
 		const p = perks.get(id);
 		return u("button", {
@@ -365,45 +465,410 @@ function RuneEditor({ lcu, mode, initialPageId = null, reco = null, artSkin = nu
 			"aria-pressed": on,
 			"aria-label": p?.name ?? "",
 			onMouseEnter: (e) => showTip(id, e.currentTarget),
-			onMouseLeave: () => setTip(null),
+			onMouseLeave: hideTip,
 			onFocus: (e) => showTip(id, e.currentTarget),
-			onBlur: () => setTip(null),
+			onBlur: hideTip,
 			onClick: onPick,
 			children: p?.iconPath ? u("img", {
 				src: p.iconPath,
-				alt: ""
+				alt: "",
+				draggable: false
 			}) : null
 		}, key);
 	};
-	const desc = (id) => {
-		const p = id ? perks.get(id) : void 0;
-		return p ? u("span", {
-			class: "rlc-re-desc",
-			children: [u("b", { children: p.name }), u("span", { children: plain(detail ? p.longDesc ?? p.shortDesc : p.shortDesc ?? p.longDesc) })]
-		}) : null;
-	};
-	const slot = (ids, selected, buttons, key, kind) => u("div", {
-		class: "rlc-re-slot",
-		"data-kind": kind,
-		"data-done": selected ? ids.includes(selected) : false,
-		children: [buttons, kind === "shard" ? null : desc(selected && ids.includes(selected) ? selected : void 0)]
-	}, key);
 	const treeIcon = (s) => s?.iconPath ? u("img", {
 		src: s.iconPath,
-		alt: ""
+		alt: "",
+		draggable: false
 	}) : null;
-	const pickers = (options, onPick) => options.map((s) => u("button", {
+	const trees = (list, current, onPick) => list.map((s) => u("button", {
 		type: "button",
 		class: "rlc-re-tree-pick",
+		"data-tree": s.id,
+		"aria-pressed": s.id === current,
 		"aria-label": s.name,
 		title: s.name,
-		onClick: () => onPick(s.id),
+		onClick: () => s.id !== current && onPick(s.id),
 		children: treeIcon(s)
 	}, s.id));
+	const pickPrimary = (id) => draft && setDraft(changePrimary(draft, id, styles));
+	const pickSub = (id) => draft && setDraft(changeSub(draft, id));
+	const subChoices = sub && primary ? styles.filter((s) => s.id !== primary.id && primary.allowedSubStyles.includes(s.id)) : [];
+	let board = null;
+	if (draft && primary) {
+		const main = slotsOf(primary);
+		const subRows = sub ? slotsOf(sub).rows : [];
+		const rowOf = (id) => subRows.findIndex((r) => r.includes(id));
+		const setShard = (i, id) => {
+			const next = [...draft.shards];
+			next[i] = id;
+			setDraft({
+				...draft,
+				shards: next
+			});
+		};
+		const setMinor = (i, id) => {
+			const next = [...draft.primaryPerks];
+			next[i] = id;
+			setDraft({
+				...draft,
+				primaryPerks: next
+			});
+		};
+		if (!detail) board = u("div", {
+			class: "rlc-re-board",
+			"data-view": "quick",
+			children: [u("section", {
+				class: "rlc-re-col",
+				"data-tree": primary.id,
+				"data-side": "primary",
+				children: [u("div", {
+					class: "rlc-re-ghead",
+					children: [u("span", {
+						class: "rlc-re-tree-big",
+						children: treeIcon(primary)
+					}), u("div", {
+						class: "rlc-re-trees",
+						role: "group",
+						"aria-label": t("runePrimary"),
+						children: trees(styles, primary.id, pickPrimary)
+					})]
+				}), u("div", {
+					class: "rlc-re-rows",
+					children: [
+						u("div", {
+							class: "rlc-re-label",
+							children: t("runeKeystones")
+						}),
+						u("div", {
+							class: "rlc-re-slot",
+							"data-kind": "key",
+							"data-done": main.keystone.includes(draft.keystone),
+							children: main.keystone.map((id) => rune(id, draft.keystone === id, () => setDraft({
+								...draft,
+								keystone: id
+							}), "key"))
+						}),
+						main.rows.map((row, i) => u("div", {
+							class: "rlc-re-slot",
+							"data-done": row.includes(draft.primaryPerks[i] ?? 0),
+							children: row.map((id) => rune(id, draft.primaryPerks[i] === id, () => setMinor(i, id)))
+						}, `p${i}`))
+					]
+				})]
+			}), u("section", {
+				class: "rlc-re-col",
+				"data-tree": sub?.id ?? 0,
+				"data-side": "sub",
+				children: [u("div", {
+					class: "rlc-re-ghead",
+					children: [u("span", {
+						class: "rlc-re-tree-big",
+						children: treeIcon(sub)
+					}), u("div", {
+						class: "rlc-re-trees",
+						role: "group",
+						"aria-label": t("runeSecondary"),
+						children: trees(subChoices, draft.sub, pickSub)
+					})]
+				}), u("div", {
+					class: "rlc-re-rows",
+					children: [subRows.map((row, i) => u("div", {
+						class: "rlc-re-slot",
+						"data-done": row.some((id) => draft.secondary.includes(id)),
+						children: row.map((id) => rune(id, draft.secondary.includes(id), () => setDraft(pickSecondary(draft, id, styles))))
+					}, `s${i}`)), u("div", {
+						class: "rlc-re-shards",
+						children: main.shards.map((row, i) => u("div", {
+							class: "rlc-re-slot",
+							"data-kind": "shard",
+							"data-done": row.includes(draft.shards[i] ?? 0),
+							children: row.map((id) => rune(id, draft.shards[i] === id, () => setShard(i, id), "shard", `${i}-${id}`))
+						}, `f${i}`))
+					})]
+				})]
+			})]
+		});
+		else {
+			const line = (key, kind, selected, options, onPick) => {
+				const p = selected ? perks.get(selected) : void 0;
+				const expanded = open === key;
+				const toggle = () => setOpen(expanded ? null : key);
+				return u("div", {
+					class: "rlc-re-line",
+					"data-kind": kind,
+					"data-open": expanded ? "" : void 0,
+					"data-many": options.length > 4 ? "" : void 0,
+					children: [u("button", {
+						type: "button",
+						class: "rlc-re-line-icon",
+						"aria-expanded": expanded,
+						"aria-label": p?.name ?? t("runePickOne"),
+						onClick: toggle,
+						children: p?.iconPath ? u("img", {
+							src: p.iconPath,
+							alt: "",
+							draggable: false
+						}) : u("i", {})
+					}), expanded ? u("div", {
+						class: "rlc-re-line-opts",
+						role: "group",
+						"aria-label": p?.name ?? t("runePickOne"),
+						children: options.map((id) => rune(id, id === selected, () => {
+							onPick(id);
+							setOpen(null);
+							hideTip();
+						}, kind === "key" ? "key" : kind === "shard" ? "shard" : void 0, `${key}-${id}`))
+					}) : u("button", {
+						type: "button",
+						class: "rlc-re-line-text",
+						onClick: toggle,
+						children: [kind === "shard" ? null : u("b", { children: p?.name ?? t("runePickOne") }), u("span", { children: p ? plain(p.shortDesc ?? p.longDesc) : t("runePickHint") })]
+					})]
+				}, key);
+			};
+			const head = (key, s, list, current, onPick) => {
+				const expanded = open === key;
+				const toggle = () => setOpen(expanded ? null : key);
+				return u("div", {
+					class: "rlc-re-line",
+					"data-kind": "tree",
+					"data-open": expanded ? "" : void 0,
+					children: [u("button", {
+						type: "button",
+						class: "rlc-re-tree-big",
+						"aria-expanded": expanded,
+						"aria-label": s?.name ?? "",
+						onClick: toggle,
+						children: treeIcon(s)
+					}), expanded ? u("div", {
+						class: "rlc-re-trees",
+						role: "group",
+						"aria-label": s?.name ?? "",
+						children: trees(list, current, (id) => {
+							onPick(id);
+							setOpen(null);
+						})
+					}) : u("button", {
+						type: "button",
+						class: "rlc-re-line-text",
+						onClick: toggle,
+						children: [u("b", { children: s?.name ?? "" }), u("span", { children: plain(s?.tooltip) })]
+					})]
+				});
+			};
+			const chosen = [...draft.secondary].sort((a, b) => rowOf(a) - rowOf(b));
+			const subLine = (i) => {
+				const selected = chosen[i];
+				const other = chosen[1 - i];
+				const options = subRows.filter((_, r) => other === void 0 || r !== rowOf(other)).flat();
+				return line(`s${i}`, "minor", selected, options, (id) => setDraft({
+					...draft,
+					secondary: other === void 0 ? [...draft.secondary.filter((x) => x !== selected), id].slice(-2) : [other, id]
+				}));
+			};
+			board = u("div", {
+				class: "rlc-re-board",
+				"data-view": "detail",
+				children: [u("section", {
+					class: "rlc-re-col",
+					"data-tree": primary.id,
+					"data-side": "primary",
+					children: [
+						head("tp", primary, styles, primary.id, pickPrimary),
+						u("div", {
+							class: "rlc-re-label",
+							children: t("runeKeystones")
+						}),
+						line("k", "key", draft.keystone, main.keystone, (id) => setDraft({
+							...draft,
+							keystone: id
+						})),
+						main.rows.map((row, i) => line(`p${i}`, "minor", draft.primaryPerks[i], row, (id) => setMinor(i, id)))
+					]
+				}), u("section", {
+					class: "rlc-re-col",
+					"data-tree": sub?.id ?? 0,
+					"data-side": "sub",
+					children: [
+						head("ts", sub, subChoices, draft.sub, pickSub),
+						subLine(0),
+						subLine(1),
+						u("div", {
+							class: "rlc-re-shards",
+							children: main.shards.map((row, i) => line(`f${i}`, "shard", draft.shards[i], row, (id) => setShard(i, id)))
+						})
+					]
+				})]
+			});
+		}
+	}
+	let recs = null;
+	let recHint = t("runeRecoHint");
+	if (tab === "recommender" && reco) {
+		const icon = (id, fallback) => perks.get(id)?.iconPath ?? fallback;
+		const row = (ids, fallbacks, tree) => u("span", {
+			class: "rlc-re-gcard-row",
+			"data-tree": tree,
+			children: ids.map((id, j) => icon(id, fallbacks[j]) ? u("img", {
+				src: icon(id, fallbacks[j]),
+				alt: perks.get(id)?.name ?? ""
+			}, j) : u("i", {}, j))
+		});
+		const opggOn = source === "opgg" && opgg;
+		let cards;
+		if (reco.championId <= 0) cards = u("p", {
+			class: "rlc-re-reco-note",
+			children: t("runeRecoNoChamp")
+		});
+		else if (opggOn) {
+			const enemyName = reco.champions.get(op.enemy)?.name ?? "";
+			recHint = op.askVs ? t("runeRecoPickVs") : op.enemy > 0 && op.general && op.recs?.length ? t("runeRecoFew") : op.enemy > 0 && !op.general ? `${t("runeRecoAgainst")} ${enemyName}` : t("runeRecoGeneral");
+			cards = op.recs === void 0 ? u("p", {
+				class: "rlc-re-reco-note",
+				children: t("runeRecoLoading")
+			}) : !op.recs?.length ? u("p", {
+				class: "rlc-re-reco-note",
+				children: t("runeRecoNone")
+			}) : u("div", {
+				class: "rlc-re-gcards",
+				"data-source": "opgg",
+				children: op.recs.map((r, i) => u("button", {
+					type: "button",
+					class: "rlc-re-gcard",
+					"data-tree": r.primary,
+					disabled: takeRec.pending,
+					onClick: () => takeRec.run(r, true),
+					children: [
+						u("img", {
+							class: "rlc-re-gcard-key",
+							src: icon(r.perks[0]),
+							alt: ""
+						}),
+						row(r.perks.slice(1, 4), [], r.primary),
+						u("b", { children: perks.get(r.perks[0])?.name ?? "" }),
+						row(r.perks.slice(4, 6), [], r.sub),
+						u("span", {
+							class: "rlc-re-gcard-stats",
+							children: [
+								u("em", {
+									class: "rlc-re-rec-wr",
+									title: t("runeWinRate"),
+									children: pct(r.win)
+								}),
+								t("runeWinRate"),
+								" · ",
+								pct(r.pick),
+								" ",
+								t("runeUsage")
+							]
+						}),
+						r.spells ? u("span", {
+							class: "rlc-re-gcard-spells",
+							title: t("runeSpells"),
+							children: r.spells.map((id) => {
+								const sp = reco.spells.get(id);
+								return sp?.icon ? u("img", {
+									src: sp.icon,
+									alt: sp.name
+								}, id) : null;
+							})
+						}) : null
+					]
+				}, i))
+			});
+		} else cards = gamePages === void 0 ? u("p", {
+			class: "rlc-re-reco-note",
+			children: t("runeRecoLoading")
+		}) : !gamePages?.length ? u("p", {
+			class: "rlc-re-reco-note",
+			children: t("runeRecoNone")
+		}) : u("div", {
+			class: "rlc-re-gcards",
+			"data-source": "game",
+			children: gamePages.map((g, i) => {
+				const ids = (g.perks ?? []).map((p) => p.id);
+				const paths = (g.perks ?? []).map((p) => p.iconPath);
+				return u("button", {
+					type: "button",
+					class: "rlc-re-gcard",
+					"data-tree": g.primaryPerkStyleId,
+					disabled: takeGame.pending,
+					onClick: () => takeGame.run(g),
+					children: [
+						u("img", {
+							class: "rlc-re-gcard-key",
+							src: icon(g.keystone.id, g.keystone.iconPath),
+							alt: ""
+						}),
+						row(ids.slice(1, 4), paths.slice(1, 4), g.primaryPerkStyleId),
+						u("b", { children: recTitle(g) }),
+						row(ids.slice(4, 6), paths.slice(4, 6), g.secondaryPerkStyleId)
+					]
+				}, g.recommendationId ?? i);
+			})
+		});
+		recs = u("div", {
+			class: "rlc-re-recview",
+			children: [u("div", {
+				class: "rlc-re-filters",
+				children: [u("div", {
+					class: "rlc-re-filter",
+					children: [u("span", {
+						class: "rlc-re-flabel",
+						children: t("runeLane")
+					}), u("span", {
+						class: "rlc-re-lane",
+						title: t(assigned ? "runeLaneAssigned" : "runeLaneChampion"),
+						children: [
+							u(RoleIcon, { role: roleOf(lane) }),
+							t(POS_TEXT[lane]),
+							u("small", { children: t(assigned ? "runeLaneAssigned" : "runeLaneChampion") })
+						]
+					})]
+				}), opggOn && op.matchup ? u("div", {
+					class: "rlc-re-filter",
+					children: [u("span", {
+						class: "rlc-re-flabel",
+						children: t("runeVs")
+					}), u("div", {
+						class: "rlc-re-vs",
+						children: [u("button", {
+							type: "button",
+							class: "rlc-re-vs-all",
+							"aria-pressed": op.enemy === 0,
+							onClick: () => setVs(0),
+							children: t("runeVsAll")
+						}), reco.enemies.map((id, i) => {
+							if (id <= 0) return u("span", {
+								class: "rlc-re-vs-empty",
+								title: t("runeVsPicking")
+							}, `e${i}`);
+							const c = reco.champions.get(id);
+							return u("button", {
+								type: "button",
+								class: "rlc-re-vs-champ",
+								"aria-pressed": op.enemy === id,
+								"aria-label": c?.name ?? "",
+								title: c?.name,
+								onClick: () => setVs(id),
+								children: c?.icon ? u("img", {
+									src: c.icon,
+									alt: ""
+								}) : null
+							}, id);
+						})]
+					})]
+				}) : null]
+			}), cards]
+		});
+	}
 	const tipPerk = tip ? perks.get(tip.id) : void 0;
 	return u("div", {
 		class: "rlc-re",
 		"data-mode": mode,
+		"data-view": view,
+		"data-tab": tab,
 		ref: root,
 		role: "dialog",
 		"aria-label": t("runePages"),
@@ -413,15 +878,36 @@ function RuneEditor({ lcu, mode, initialPageId = null, reco = null, artSkin = nu
 				"data-primary": draft?.primary,
 				"data-sub": draft?.sub,
 				"aria-hidden": "true",
+				style: {
+					"--re-dim": String(tone.dim),
+					"--re-blur": `${tone.blur}px`
+				},
 				children: u(Crossfade, {
-					src: art,
+					src: wall ? wallUrl(wall.file) : null,
 					class: "rlc-re-art-splash"
 				})
 			}),
 			u("header", {
 				class: "rlc-re-top",
 				children: [
-					u("div", {
+					canRecommend ? u("div", {
+						class: "rlc-re-tabs",
+						role: "tablist",
+						children: [u("button", {
+							type: "button",
+							role: "tab",
+							"aria-selected": tab === "recommender",
+							onClick: () => setTab("recommender"),
+							children: [u(RecommendIcon, {}), t("runeRecommender")]
+						}), u("button", {
+							type: "button",
+							role: "tab",
+							"aria-selected": tab === "editor",
+							onClick: () => setTab("editor"),
+							children: t("runeEditor")
+						})]
+					}) : null,
+					tab === "editor" ? u("div", {
 						class: "rlc-re-name",
 						children: [
 							u("span", {
@@ -462,39 +948,60 @@ function RuneEditor({ lcu, mode, initialPageId = null, reco = null, artSkin = nu
 								}, p.id))
 							}) : null
 						]
-					}),
-					u("button", {
-						type: "button",
-						class: "rlc-button",
-						"data-variant": "primary",
-						disabled: !page?.isEditable || !draft || !isComplete(draft) || save.pending,
-						onClick: () => save.run(),
-						children: t("save")
-					}),
-					u("button", {
-						type: "button",
-						class: "rlc-button",
-						"data-variant": "pill",
-						disabled: !canCreate || !draft || create.pending,
-						title: canCreate ? void 0 : t("runeFull"),
-						onClick: () => create.run(),
-						children: t("runeNew")
-					}),
-					u("button", {
-						type: "button",
-						class: "rlc-button",
-						"data-variant": "pill",
-						disabled: !page?.isDeletable,
-						onClick: () => setDeleting(true),
-						children: t("runeDelete")
-					}),
-					reco ? u("button", {
-						type: "button",
-						class: "rlc-re-chip",
-						"aria-pressed": recoOpen,
-						onClick: () => setRecoOpen(!recoOpen),
-						children: t("runeRecommended")
+					}) : opgg ? u("div", {
+						class: "rlc-re-views",
+						role: "group",
+						"aria-label": t("runeRecoTitle"),
+						children: [u("button", {
+							type: "button",
+							"aria-pressed": source === "game",
+							onClick: () => setSource("game"),
+							children: t("runeSourceGame")
+						}), u("button", {
+							type: "button",
+							"aria-pressed": source === "opgg",
+							onClick: () => setSource("opgg"),
+							children: "OP.GG"
+						})]
 					}) : null,
+					u("span", { class: "rlc-re-gap" }),
+					tab === "editor" ? u(x, { children: [
+						u("button", {
+							type: "button",
+							class: "rlc-button",
+							"data-variant": "primary",
+							disabled: !page?.isEditable || !draft || !isComplete(draft) || save.pending,
+							onClick: () => save.run(),
+							children: t("save")
+						}),
+						u("button", {
+							type: "button",
+							class: "rlc-re-icon",
+							"aria-label": t("runeNew"),
+							title: canCreate ? t("runeNew") : t("runeFull"),
+							disabled: !canCreate || !draft || create.pending,
+							onClick: () => create.run(),
+							children: "＋"
+						}),
+						u("button", {
+							type: "button",
+							class: "rlc-re-icon",
+							"aria-label": t("runeDelete"),
+							title: t("runeDelete"),
+							disabled: !page?.isDeletable,
+							onClick: () => setDeleting(true),
+							children: u("svg", {
+								viewBox: "0 0 16 16",
+								width: "13",
+								height: "13",
+								"aria-hidden": "true",
+								children: u("path", {
+									fill: "currentColor",
+									d: "M6 1h4l1 1h3v2H2V2h3l1-1Zm-2.5 4h9l-.7 9.1A1 1 0 0 1 10.8 15H5.2a1 1 0 0 1-1-.9L3.5 5Zm3 2v6h1V7h-1Zm2 0v6h1V7h-1Z"
+								})
+							})
+						})
+					] }) : null,
 					u("button", {
 						type: "button",
 						class: "rlc-re-close",
@@ -505,99 +1012,63 @@ function RuneEditor({ lcu, mode, initialPageId = null, reco = null, artSkin = nu
 					})
 				]
 			}),
-			draft && primary ? u("div", {
-				class: "rlc-re-cols",
-				children: [u("div", {
-					class: "rlc-re-col",
-					"data-tree": primary.id,
-					children: [u("div", {
-						class: "rlc-re-trees",
-						children: [
-							u("span", {
-								class: "rlc-re-tree-big",
-								children: treeIcon(primary)
-							}),
-							u("b", {
-								class: "rlc-re-tree-name",
-								children: primary.name
-							}),
-							pickers(styles.filter((s) => s.id !== primary.id), (id) => setDraft(changePrimary(draft, id, styles)))
-						]
-					}), u("div", {
-						class: "rlc-re-rows",
-						children: [
-							u("div", {
-								class: "rlc-re-label",
-								children: t("runeKeystones")
-							}),
-							slot(slotsOf(primary).keystone, draft.keystone, slotsOf(primary).keystone.map((id) => rune(id, draft.keystone === id, () => setDraft({
-								...draft,
-								keystone: id
-							}), "key")), "k"),
-							slotsOf(primary).rows.map((row, i) => slot(row, draft.primaryPerks[i], row.map((id) => rune(id, draft.primaryPerks[i] === id, () => {
-								const next = [...draft.primaryPerks];
-								next[i] = id;
-								setDraft({
-									...draft,
-									primaryPerks: next
-								});
-							})), `p${i}`))
-						]
-					})]
-				}), u("div", {
-					class: "rlc-re-col",
-					"data-tree": sub?.id ?? 0,
-					"data-side": "sub",
-					children: [
-						u("div", {
-							class: "rlc-re-trees",
-							children: [u("span", {
-								class: "rlc-re-tree-big",
-								children: treeIcon(sub)
-							}), u("b", {
-								class: "rlc-re-tree-name",
-								children: sub?.name ?? ""
-							})]
-						}),
-						u("div", {
-							class: "rlc-re-trees",
-							children: pickers(styles.filter((s) => s.id !== draft.sub && primary.allowedSubStyles.includes(s.id)), (id) => setDraft(changeSub(draft, id)))
-						}),
-						u("div", {
-							class: "rlc-re-rows",
-							children: [(sub ? slotsOf(sub).rows : []).map((row, i) => slot(row, draft.secondary.find((p) => row.includes(p)), row.map((id) => rune(id, draft.secondary.includes(id), () => setDraft(pickSecondary(draft, id, styles)))), `s${i}`)), u("div", {
-								class: "rlc-re-shards",
-								children: slotsOf(primary).shards.map((row, i) => slot(row, draft.shards[i], row.map((id) => rune(id, draft.shards[i] === id, () => {
-									const next = [...draft.shards];
-									next[i] = id;
-									setDraft({
-										...draft,
-										shards: next
-									});
-								}, "shard", `${i}-${id}`)), `f${i}`, "shard"))
-							})]
-						})
-					]
-				})]
-			}) : null,
-			reco && recoOpen ? u(RecoPanel, {
-				lcu,
-				reco,
-				perks,
-				prefer: page?.id ?? null,
-				onApplied: (id) => id && setPageId(id)
-			}) : null,
-			u("label", {
+			u("div", {
+				class: "rlc-re-body",
+				children: tab === "recommender" ? recs : board
+			}),
+			u("footer", {
 				class: "rlc-re-foot",
-				children: [u("input", {
-					type: "checkbox",
-					checked: detail,
-					onChange: (e) => setDetail(e.currentTarget.checked)
-				}), t("runeDetailed")]
+				children: [
+					tab === "editor" && gamePages?.length ? u("div", {
+						class: "rlc-re-quick",
+						role: "group",
+						"aria-label": t("runeGameRecs"),
+						children: gamePages.map((g, i) => u("button", {
+							type: "button",
+							class: "rlc-re-quick-pick",
+							"data-tree": g.primaryPerkStyleId,
+							"aria-label": `${g.keystone?.name ?? ""} · ${recTitle(g)}`,
+							title: `${g.keystone?.name ?? ""} · ${recTitle(g)}`,
+							disabled: takeGame.pending,
+							onClick: () => takeGame.run(g),
+							children: g.keystone?.iconPath ? u("img", {
+								src: perks.get(g.keystone.id)?.iconPath ?? g.keystone.iconPath,
+								alt: ""
+							}) : null
+						}, g.recommendationId ?? i))
+					}) : null,
+					tab === "editor" ? u("div", {
+						class: "rlc-re-views",
+						role: "group",
+						"aria-label": t("runeView"),
+						children: [u("button", {
+							type: "button",
+							"aria-pressed": !detail,
+							title: t("runeQuickHint"),
+							onClick: () => setPrefs({ runeView: "quick" }),
+							children: t("runeQuick")
+						}), u("button", {
+							type: "button",
+							"aria-pressed": detail,
+							title: t("runeDetailHint"),
+							onClick: () => setPrefs({ runeView: "detail" }),
+							children: t("runeDetail")
+						})]
+					}) : null,
+					u("span", {
+						class: "rlc-re-hint",
+						children: tab === "recommender" ? recHint : t(detail ? "runeHintDetail" : "runeHintQuick")
+					}),
+					wall ? u("span", {
+						class: "rlc-re-credit",
+						children: ["ART ", wall.artist]
+					}) : null
+				]
 			}),
 			tipPerk && tip ? u("div", {
 				class: "rlc-re-tip",
 				role: "tooltip",
+				"data-up": tip.up ? "" : void 0,
 				style: {
 					left: `${tip.x}px`,
 					top: `${tip.y}px`
@@ -617,197 +1088,7 @@ function RuneEditor({ lcu, mode, initialPageId = null, reco = null, artSkin = nu
 		]
 	});
 }
-function RecoPanel({ lcu, reco, perks, prefer, onApplied }) {
-	const [pos, setPos] = d(opggPosition(reco.position) ?? "MID");
-	const [vs, setVs] = d(null);
-	const [sel, setSel] = d(0);
-	const [recs, setRecs] = d(void 0);
-	const [general, setGeneral] = d(false);
-	const matchup = prefs.value.runesMatchup;
-	const wanted = vs ?? reco.laneEnemy;
-	const enemy = matchup && wanted > 0 && reco.enemies.includes(wanted) ? wanted : 0;
-	const region = regionOf(lcu);
-	A(() => {
-		if (reco.championId <= 0) return;
-		let live = true;
-		setRecs(void 0);
-		setSel(0);
-		recommendVs(region, reco.championId, pos, enemy).then((r) => {
-			if (!live) return;
-			setRecs(r.recs);
-			setGeneral(r.general);
-		});
-		return () => void (live = false);
-	}, [
-		reco.championId,
-		pos,
-		enemy,
-		region
-	]);
-	const askVs = matchup && vs === null && enemy === 0 && reco.enemies.some((id) => id > 0);
-	const apply = useAction(async () => {
-		const r = recs?.[sel];
-		if (r) onApplied(await applyRec(r, {
-			name: recName(reco, pos),
-			pages: lcu.perkPages.value.data ?? [],
-			prefer,
-			me: reco.me
-		}));
-	});
-	const champ = reco.champions.get(reco.championId);
-	const icon = (id) => perks.get(id)?.iconPath;
-	let body;
-	if (reco.championId <= 0) body = u("p", {
-		class: "rlc-re-reco-note",
-		children: t("runeRecoNoChamp")
-	});
-	else if (recs === void 0) body = u("p", {
-		class: "rlc-re-reco-note",
-		children: t("runeRecoLoading")
-	});
-	else if (!recs?.length) body = u("p", {
-		class: "rlc-re-reco-note",
-		children: t("runeRecoNone")
-	});
-	else body = recs.map((r, i) => u("button", {
-		type: "button",
-		class: "rlc-re-rec",
-		"aria-pressed": i === sel,
-		onClick: () => setSel(i),
-		children: [
-			u("span", {
-				class: "rlc-re-rec-hd",
-				children: [
-					icon(r.perks[0]) ? u("img", {
-						src: icon(r.perks[0]),
-						alt: ""
-					}) : null,
-					u("b", { children: perks.get(r.perks[0])?.name ?? "" }),
-					u("span", {
-						class: "rlc-re-rec-wr",
-						title: t("runeWinRate"),
-						children: pct(r.win)
-					})
-				]
-			}),
-			u("span", {
-				class: "rlc-re-rec-mini",
-				children: [r.perks.slice(1, 6).map((id, j) => icon(id) ? u("img", {
-					src: icon(id),
-					alt: perks.get(id)?.name ?? ""
-				}, j) : null), u("span", {
-					class: "rlc-re-muted",
-					children: [
-						pct(r.pick),
-						" ",
-						t("runeUsage")
-					]
-				})]
-			}),
-			r.spells ? u("span", {
-				class: "rlc-re-rec-mini",
-				children: [r.spells.map((id) => {
-					const s = reco.spells.get(id);
-					return s?.icon ? u("img", {
-						class: "rlc-re-spell",
-						src: s.icon,
-						alt: s.name
-					}, id) : null;
-				}), u("span", {
-					class: "rlc-re-muted",
-					children: t("runeSpells")
-				})]
-			}) : null
-		]
-	}, i));
-	return u("aside", {
-		class: "rlc-re-reco",
-		children: [
-			u("div", {
-				class: "rlc-re-reco-hd",
-				children: [u("b", { children: t("runeRecoTitle") }), u("span", {
-					class: "rlc-re-muted",
-					children: "OP.GG"
-				})]
-			}),
-			u("div", {
-				class: "rlc-re-reco-sel",
-				children: [champ ? u("span", {
-					class: "rlc-re-champ",
-					children: [champ.icon ? u("img", {
-						src: champ.icon,
-						alt: ""
-					}) : null, champ.name]
-				}) : null, u("select", {
-					class: "rlc-input rlc-re-lane",
-					"aria-label": t("runeLane"),
-					value: pos,
-					onChange: (e) => setPos(e.currentTarget.value),
-					children: OPGG_POSITIONS.map((p) => u("option", {
-						value: p,
-						children: t(POS_TEXT[p])
-					}, p))
-				})]
-			}),
-			matchup ? u(x, { children: [u("div", {
-				class: "rlc-re-muted",
-				children: t("runeVs")
-			}), u("div", {
-				class: "rlc-re-vs",
-				children: [u("button", {
-					type: "button",
-					class: "rlc-re-vs-all",
-					"aria-pressed": enemy === 0,
-					onClick: () => setVs(0),
-					children: t("runeVsAll")
-				}), reco.enemies.map((id, i) => {
-					if (id <= 0) return u("span", {
-						class: "rlc-re-vs-empty",
-						title: t("runeVsPicking")
-					}, `e${i}`);
-					const c = reco.champions.get(id);
-					return u("button", {
-						type: "button",
-						class: "rlc-re-vs-champ",
-						"aria-pressed": enemy === id,
-						"aria-label": c?.name ?? "",
-						title: c?.name,
-						onClick: () => setVs(id),
-						children: c?.icon ? u("img", {
-							src: c.icon,
-							alt: ""
-						}) : null
-					}, id);
-				})]
-			})] }) : null,
-			u("div", {
-				class: "rlc-re-muted",
-				children: enemy > 0 && !general ? `${t("runeRecoAgainst")} ${reco.champions.get(enemy)?.name ?? ""}` : t("runeRecoGeneral")
-			}),
-			askVs ? u("p", {
-				class: "rlc-re-reco-note",
-				children: t("runeRecoPickVs")
-			}) : null,
-			enemy > 0 && general && recs?.length ? u("p", {
-				class: "rlc-re-reco-note",
-				children: t("runeRecoFew")
-			}) : null,
-			u("div", {
-				class: "rlc-re-recs",
-				children: body
-			}),
-			u("button", {
-				type: "button",
-				class: "rlc-button",
-				"data-variant": "primary",
-				disabled: !recs?.[sel] || apply.pending,
-				onClick: () => apply.run(),
-				children: t("runeApply")
-			})
-		]
-	});
-}
-var PAGES, CURRENT, INVENTORY, MY_SELECTION, FLASH, POS_TEXT, regionOf, fold, escape, recName, pct;
+var PAGES, CURRENT, INVENTORY, MY_SELECTION, FLASH, POS_TEXT, regionOf, recName, pct, ATTRIBUTES, TIP_HALF;
 function init_RuneEditor() {
 	return (init_RuneEditor = __esmMin((() => {
 		init_hooks();
@@ -820,8 +1101,11 @@ function init_RuneEditor() {
 		init_useEscape();
 		init_runeLogic();
 		init_data();
-		init_useDecoded();
+		init_RoleIcon();
 		init_opgg();
+		init_RecommendIcon();
+		init_walls();
+		init_geometry();
 		init_jsxRuntime();
 		PAGES = "/lol-perks/v1/pages";
 		CURRENT = "/lol-perks/v1/currentpage";
@@ -836,14 +1120,23 @@ function init_RuneEditor() {
 			SUPPORT: "posUTILITY"
 		};
 		regionOf = (_lcu) => OPGG_REGION;
-		fold = (x) => x.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-		escape = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 		recName = (reco, pos) => `${reco.champions.get(reco.championId)?.name ?? ""} ${t(POS_TEXT[pos])}`.trim();
 		pct = (x) => new Intl.NumberFormat(locale(), {
 			style: "percent",
 			maximumFractionDigits: 1
 		}).format(x);
+		ATTRIBUTES = {
+			kMana: "Mana",
+			kGold: "Gold",
+			kHealing: "Health Recovery",
+			kMoveSpeed: "Movement",
+			kBurstDamage: "Burst Damage",
+			kDamagePerSecond: "Sustained Damage",
+			kDurability: "Durability",
+			kCooldown: "Cooldowns"
+		};
+		TIP_HALF = 140;
 	})))();
 }
 
-export { useApplyOnLock as i, RuneEditor_exports as n, init_RuneEditor as r, RuneEditor as t };
+export { RecommendIcon as a, useApplyOnLock as i, RuneEditor_exports as n, init_RecommendIcon as o, init_RuneEditor as r, RuneEditor as t };

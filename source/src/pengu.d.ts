@@ -11,6 +11,7 @@ declare global {
     CommandBar?: {
       addAction(action: { name: string; legend?: string; group?: string; perform: () => void }): void;
     };
+    openPluginsFolder?: (path?: string) => void;
     Toast?: {
       success(message: string): void;
       error(message: string): void;

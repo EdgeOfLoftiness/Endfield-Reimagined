@@ -68,6 +68,7 @@
 #rlc-root .rlc-lt-hero { position: relative; flex: 1; min-height: 260px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 24px; overflow: hidden; border: 1px solid var(--rlc-color-border, rgba(255, 255, 255, 0.14)); border-radius: var(--rlc-radius-lg, 16px); background: var(--rlc-color-surface, rgba(255, 255, 255, 0.04)) center 20% / cover no-repeat; animation: rlc-fade var(--rlc-motion-duration) var(--rlc-motion-easing) both; }
 #rlc-root .rlc-lt-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--rlc-color-scrim, rgba(10, 12, 20, 0.85)), transparent 60%), linear-gradient(0deg, var(--rlc-color-scrim, rgba(10, 12, 20, 0.7)), transparent 50%); pointer-events: none; }
 #rlc-root .rlc-lt-hero > * { position: relative; z-index: 1; }
+#rlc-root .rlc-lt-hero > .rlc-lt-hero-video { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; pointer-events: none; }
 #rlc-root .rlc-lt-hero-in { display: flex; flex-direction: column; gap: 6px; max-width: 60%; }
 #rlc-root .rlc-lt-hero h2 { margin: 0; font-family: var(--rlc-font-display); font-size: 36px; line-height: 1.05; text-shadow: 0 2px 8px var(--rlc-color-textShadow, #000); }
 #rlc-root .rlc-lt-timer { margin: 0; font-size: 13px; color: var(--rlc-color-textMuted, rgba(255, 255, 255, 0.75)); }
@@ -113,7 +114,7 @@
 
 #rlc-root .rlc-lt-buy { align-self: stretch; margin-top: auto; min-height: 34px; padding: 6px 10px; font-size: 13px; }
 
-#rlc-root .rlc-lt-reroll { width: min(720px, calc(100vw - 32px)); max-height: 86vh; }
+#rlc-root .rlc-lt-reroll { width: min(720px, calc(100cqw - 32px)); max-height: 86cqh; }
 #rlc-root .rlc-lt-reroll h2 { margin: 0; font-family: var(--rlc-font-display); font-size: 22px; }
 #rlc-root .rlc-lt-reroll > p { font-size: 14px; }
 #rlc-root .rlc-lt-slots { display: grid; grid-template-columns: repeat(3, 120px); justify-content: center; gap: 12px; }
@@ -124,14 +125,14 @@
 #rlc-root .rlc-lt-slot-count { margin-right: auto; font-size: 13px; }
 #rlc-root .rlc-lt-tile:focus-visible { outline: 2px solid var(--rlc-color-accent, #fff); outline-offset: 2px; }
 
-#rlc-root .rlc-lt-reveal-cards { flex-wrap: wrap; justify-content: center; max-width: min(900px, calc(100vw - 32px)); }
+#rlc-root .rlc-lt-reveal-cards { flex-wrap: wrap; justify-content: center; max-width: min(900px, calc(100cqw - 32px)); }
 #rlc-root .rlc-lt-reveal-card[data-chase='true'] { border-color: var(--rlc-color-rarityMythic, #b678ff); box-shadow: 0 0 30px var(--rlc-color-rarityMythic, #b678ff); }
 
 #rlc-root .rlc-lt-hero-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 #rlc-root .rlc-lt-sparkbuy { display: flex; align-items: center; gap: 6px; min-height: 36px; }
 #rlc-root .rlc-lt-sparkbuy img { width: 16px; height: 16px; }
 
-#rlc-root .rlc-lt-packs { width: min(420px, calc(100vw - 32px)); }
+#rlc-root .rlc-lt-packs { width: min(420px, calc(100cqw - 32px)); }
 #rlc-root .rlc-lt-packs h2 { margin: 0; font-family: var(--rlc-font-display); font-size: 22px; }
 #rlc-root .rlc-dialog .rlc-lt-packs-info { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
 #rlc-root .rlc-lt-packs-info span { display: flex; align-items: center; gap: 6px; font-weight: 700; }
@@ -151,7 +152,7 @@
 #rlc-root .rlc-reveal-chest img { position: relative; width: 180px; height: 180px; object-fit: contain; animation: rlc-chest-shake 1100ms ease-in forwards; }
 #rlc-root .rlc-reveal-burst { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: radial-gradient(circle, var(--rlc-color-text, #fff) 0%, var(--rlc-color-highlight, #c8a04a) 40%, transparent 70%); pointer-events: none; animation: rlc-burst 700ms ease-out forwards; }
 #rlc-root .rlc-reveal h2, #rlc-root .rlc-reveal .rlc-lt-reveal-cards, #rlc-root .rlc-reveal > .rlc-button { position: relative; }
-#rlc-root .rlc-reveal .rlc-lt-reveal-cards { max-height: 60vh; overflow-y: auto; padding: 16px; }
+#rlc-root .rlc-reveal .rlc-lt-reveal-cards { max-height: 60cqh; overflow-y: auto; padding: 16px; }
 #rlc-root .rlc-reveal-noart { width: 120px; height: 120px; border-radius: var(--rlc-radius-sm); background: var(--rlc-color-glassCard, rgba(255, 255, 255, 0.06)); }
 #rlc-root .rlc-lt-desc { margin: 0; font-size: 13px; line-height: 1.4; color: var(--rlc-color-textMuted); }
 @keyframes rlc-chest-shake {

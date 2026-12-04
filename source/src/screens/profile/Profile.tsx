@@ -3,7 +3,6 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { locale, t, type TextKey } from '../../i18n';
 import type { Lcu } from '../../lcu';
-import type { LolGameQueuesQueue } from '../../lcu/types';
 import { PillMenu } from '../../ui/PillMenu';
 import { crestUrl, Rank } from '../../ui/Rank';
 import { withLosses } from '../../lcu/opgg';
@@ -11,7 +10,6 @@ import { useDecoded } from '../../ui/useDecoded';
 import { useEscape } from '../../ui/useEscape';
 import { useDrawerClose } from '../modes/Modes';
 import { formatClock } from '../lobby/format';
-import { queueLabel } from '../modes/queues';
 import {
   byDay, getJson, inFilter, kda, kdaRatio, laneOf, mine, num, perks, playerName, relativeDay, tierLabel,
   type Game, type Participant, type Perk, type QueueFilter, type Timeline,
@@ -20,11 +18,14 @@ import { crestFromId, prestigeTheme, type BannerCatalog, type ChallengeSummary, 
 import { Badge } from './Identity';
 import { CustomizeDrawer, type DrawerTab } from '../../endfield/profile/Customize';
 import { DossierBox, profileLook } from '../../endfield/profile/ProfileFile';
+import { HistoryReport } from '../../endfield/postgame/FieldReport';
+import { DecayAlert, decayAlerts, RankedFile, type RankedStats } from '../../endfield/profile/Ranked';
 import { SoloQ } from '../../endfield/profile/SoloQ';
 import { MatchCharts } from './MatchCharts';
 import { PlayerHover } from './PlayerHover';
 import { ReplayButton } from './ReplayButton';
 import { canReportFromHistory, PlayerMenu, ReportDialog, useReported, type EogTarget } from '../postgame/Report';
+import { Safe } from '../../shell/Boundary';
 
 type Tab = 'summary' | 'history' | 'ranked' | 'mastery' | 'soloq';
 const TABS: Array<[Tab, TextKey]> = [
@@ -41,19 +42,7 @@ interface Summoner {
   summonerLevel?: number;
   profileIconId?: number;
 }
-interface QueueEntry {
-  tier?: string;
-  division?: string;
-  leaguePoints?: number;
-  wins?: number;
-  losses?: number;
-  previousSeasonEndTier?: string;
-  previousSeasonEndDivision?: string;
-  highestTier?: string;
-  highestDivision?: string;
-  provisionalGamesRemaining?: number;
-}
-type Ranked = { queueMap?: Record<string, QueueEntry> } | null;
+type Ranked = RankedStats | null;
 
 export function useFetched<T>(url: string | null): T | null {
   const [value, setValue] = useState<T | null>(null);
@@ -133,7 +122,7 @@ export function Profile({ lcu, puuid }: { lcu: Lcu; puuid: string }) {
     .join(' · ');
 
   return (
-    <section class="rlc-profile" data-tab={tab} data-sheet={sheet && !leaving ? 'true' : undefined} {...profileLook(own)}>
+    <section class="rlc-profile" data-tab={tab} data-sheet={sheet && !leaving ? 'true' : undefined} data-decay={own && decayAlerts(ranked).length ? 'true' : undefined} {...profileLook(own)}>
       <div class="rlc-pf-bg" style={splash ? { backgroundImage: `url("${splash}")` } : undefined} />
       <nav class="rlc-tabs-text">
         {TABS.map(([k, label]) => (
@@ -151,6 +140,7 @@ export function Profile({ lcu, puuid }: { lcu: Lcu; puuid: string }) {
             <p class="rlc-pf-line">
               <Rank puuid={puuid} queue="RANKED_SOLO_5x5" />
               {line ? <span>{line}</span> : null}
+              <Safe>{own ? <DecayAlert stats={ranked} onOpen={() => (leaving ?? tab) !== 'ranked' && pick('ranked')} /> : null}</Safe>
             </p>
           </div>
         </div>
@@ -166,12 +156,14 @@ export function Profile({ lcu, puuid }: { lcu: Lcu; puuid: string }) {
             setLeaving(null);
           }}
         >
-          {tab === 'ranked' ? <RankedCards ranked={ranked} queues={lcu.queues.value.data ?? []} /> : <History lcu={lcu} puuid={puuid} ranked={ranked} />}
+          {tab === 'ranked' ? <RankedFile puuid={puuid} stats={ranked} queues={lcu.queues.value.data ?? []} own={own} /> : <History lcu={lcu} puuid={puuid} ranked={ranked} />}
         </HistorySheet>
       ) : null}
       {tab === 'mastery' ? <Mastery lcu={lcu} puuid={puuid} /> : null}
-      {tab === 'soloq' ? <SoloQ lcu={lcu} puuid={puuid} entry={solo ?? null} /> : null}
-      <DossierBox puuid={puuid} />
+      <Safe reset={tab}>{tab === 'soloq' ? <SoloQ lcu={lcu} puuid={puuid} entry={solo ?? null} own={own} /> : null}</Safe>
+      <Safe>
+        <DossierBox puuid={puuid} />
+      </Safe>
       {own ? (
         <>
           <CustomizeDrawer open={drawer.open} tab={drawer.tab} onTab={(tab) => setDrawer({ open: true, tab })} onClose={closeDrawer} icon={look.icon} onIcon={(icon) => setEdited({ ...look, icon })} />
@@ -424,11 +416,12 @@ function KdaPanel({ games, puuid }: { games: Game[]; puuid: string }) {
   );
 }
 
-type DetailTab = 'board' | 'stats' | 'charts';
+type DetailTab = 'board' | 'stats' | 'charts' | 'report';
 const DETAIL_TABS: Array<[DetailTab, TextKey]> = [
   ['board', 'mdBoard'],
   ['stats', 'mdStats'],
   ['charts', 'mdCharts'],
+  ['report', 'mdReport'],
 ];
 
 export interface Icons {
@@ -499,9 +492,20 @@ function MatchDetail({ lcu, puuid, gameId, originY, onBack }: { lcu: Lcu; puuid:
 
   return (
     <div class="rlc-md" style={{ '--rlc-origin-y': `${originY}px` }}>
-      <button type="button" class="rlc-button rlc-md-back" data-variant="pill" onClick={onBack}>
-        {t('backToHistory')}
-      </button>
+      <div class="rlc-md-top">
+        <button type="button" class="rlc-button rlc-md-back" data-variant="pill" onClick={onBack}>
+          {t('backToHistory')}
+        </button>
+        {game ? (
+          <nav class="rlc-tabs-text rlc-md-tabs">
+            {DETAIL_TABS.map(([k, label]) => (
+              <button type="button" key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>
+                {t(label)}
+              </button>
+            ))}
+          </nav>
+        ) : null}
+      </div>
       {game ? (
         <>
           <h2 class="rlc-md-result">{me?.stats.win ? t('victory') : t('defeat')}</h2>
@@ -509,13 +513,6 @@ function MatchDetail({ lcu, puuid, gameId, originY, onBack }: { lcu: Lcu; puuid:
             <p class="rlc-muted">{`${champ(me)?.name ?? ''} · ${lcu.queues.value.data?.find((q) => q.id === game.queueId)?.name ?? ''} · ${formatClock(game.gameDuration)}`}</p>
             <ReplayButton game={{ gameId: game.gameId, queueId: game.queueId, gameType: game.gameType ?? 'MATCHED_GAME', gameVersion: game.gameVersion, gameCreation: game.gameCreation, gameDuration: game.gameDuration }} where="match-history" />
           </div>
-          <nav class="rlc-tabs-text">
-            {DETAIL_TABS.map(([k, label]) => (
-              <button type="button" key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>
-                {t(label)}
-              </button>
-            ))}
-          </nav>
           {tab === 'board' ? <Board game={game} me={me} icons={icons} menuFor={menuFor} lcu={lcu} /> : null}
           {tab === 'stats' ? (
             <table class="rlc-md-team rlc-md-stats">
@@ -551,6 +548,7 @@ function MatchDetail({ lcu, puuid, gameId, originY, onBack }: { lcu: Lcu; puuid:
           {tab === 'charts' ? (
             <MatchCharts game={game} timeline={timeline} me={me} icons={icons} />
           ) : null}
+          <Safe reset={tab}>{tab === 'report' ? <HistoryReport game={game} gameId={gameId} puuid={puuid} /> : null}</Safe>
         </>
       ) : (
         <Loader label={t('mhLoading')} />
@@ -666,54 +664,6 @@ const QUEUES: Array<[string, TextKey]> = [
   ['RANKED_SOLO_5x5', 'rankedSolo'],
   ['RANKED_FLEX_SR', 'rankedFlex'],
 ];
-
-const APEX = ['MASTER', 'GRANDMASTER', 'CHALLENGER'];
-
-export function RankedCards({ ranked, queues }: { ranked: Ranked; queues: LolGameQueuesQueue[] }) {
-  const label = (q: string) => {
-    const known = QUEUES.find(([k]) => k === q);
-    if (q.includes('TFT')) return '';
-    const queue = queues.find((x) => x.type === q);
-    return known ? t(known[1]) : queue ? queueLabel(queue) : '';
-  };
-  const order = (q: string) => {
-    const i = QUEUES.findIndex(([k]) => k === q);
-    return i < 0 ? QUEUES.length : i;
-  };
-  const shown = Object.entries(ranked?.queueMap ?? {})
-    .filter(([q, e]) => tierLabel(e.tier, e.division) && label(q))
-    .sort(([a], [b]) => order(a) - order(b));
-  if (!shown.length) return <p class="rlc-muted">{t('unranked')}</p>;
-  return (
-    <div class="rlc-rk">
-      <div class="rlc-rk-cards">
-        {shown.map(([q, e]) => {
-          const tier = tierLabel(e.tier, e.division);
-          const games = (e.wins ?? 0) + (e.losses ?? 0);
-          const peak = tierLabel(e.highestTier, e.highestDivision);
-          const prev = tierLabel(e.previousSeasonEndTier, e.previousSeasonEndDivision);
-          return (
-            <div key={q} class="rlc-rk-card" data-tier={e.tier!.toLowerCase()}>
-              <small>{label(q)}</small>
-              <div class="rlc-rk-emblem" data-tight="true" style={{ backgroundImage: `url("${crestUrl(e.tier!)}")` }} />
-              <strong>{tier}</strong>
-              {!APEX.includes(e.tier!) ? (
-                <span class="rlc-rk-lp" aria-hidden="true">
-                  <i style={{ width: `${Math.min(100, e.leaguePoints ?? 0)}%` }} />
-                </span>
-              ) : null}
-              <span class="rlc-muted">{`${e.leaguePoints ?? 0} ${t('lp')} · ${e.wins ?? 0} ${t('winsShort')} / ${e.losses ?? 0} ${t('lossesShort')}`}</span>
-              {games ? <span class="rlc-muted">{`${Math.round((100 * (e.wins ?? 0)) / games)}${t('winRateSuffix')}`}</span> : null}
-              {e.provisionalGamesRemaining ? <span class="rlc-muted">{t('rkPlacements').replace('{n}', String(e.provisionalGamesRemaining))}</span> : null}
-              {peak && peak !== tier ? <span class="rlc-rk-extra">{`${t('rkPeak')}: ${peak}`}</span> : null}
-              {prev ? <span class="rlc-rk-extra">{`${t('previousSeason')}: ${prev}`}</span> : null}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
 type Sort = 'points' | 'level' | 'recent' | 'name';
 const SORTS: Array<[Sort, TextKey]> = [

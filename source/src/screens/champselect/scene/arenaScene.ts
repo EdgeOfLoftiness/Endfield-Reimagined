@@ -2,7 +2,7 @@ import { arenaAssets, arenaPinTimes, arenaSpots, ARENA_BOUNDS, ARENA_ELEV, ARENA
 import { clamp01, fitBox, orbit, outCubic, smooth, toScreen, type Area, type Fit, type Vec3 } from './camera';
 import { attribs, buffer, program, themeColors, type GL, type Program, type Rgb } from './gl';
 import { DIVE_S } from './riftScene';
-import { createStage, type Frame } from './stage';
+import { createStage, SCENE_FPS, type Frame } from './stage';
 
 const COMMON = `
 precision highp float;
@@ -241,7 +241,7 @@ export function mountArena(canvas: HTMLCanvasElement, host: HTMLElement, initial
       res = null;
     },
     draw,
-  });
+  }, { fps: SCENE_FPS });
   if (!stage) return null;
 
   const fail = () => {

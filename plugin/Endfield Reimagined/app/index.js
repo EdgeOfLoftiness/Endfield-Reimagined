@@ -1,6 +1,6 @@
 import { t as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n } from "./i18n.js";
-import { F as syncLayer, M as init_layer, a as init_hotkey, c as init_App, d as showBoot, i as setRiotAudio, j as enabled, l as hideBoot, n as start, o as registerHotkey, r as init_readyCheckSound, s as RIOT_ROOT_ID, t as init_start, u as init_boot } from "./shell.js";
+import { F as syncLayer, M as enabled, N as init_layer, _ as init_boot, a as routeRiotSfx, c as init_start, d as setRiotAudio, f as init_hotkey, g as hideBoot, h as init_App, i as init_riotSfx, l as start, m as RIOT_ROOT_ID, n as setUikitApi, o as init_riotMusic, p as registerHotkey, s as silenceRiotMusic, t as init_riotWindow, u as init_readyCheckSound, v as showBoot } from "./shell.js";
 import { a as setPawApi, o as setSharedComponentsApi, t as init_purchase } from "./screens-store.js";
 import { i as setNavigationApi, r as init_riotFrame } from "./screens-home.js";
 import { i as init_market, l as loadInstalled } from "./plugins.js";
@@ -19,7 +19,12 @@ function init(context) {
 		context?.rcp?.postInit?.("rcp-fe-lol-shared-components", setSharedComponentsApi);
 		context?.rcp?.postInit?.("rcp-fe-lol-navigation", setNavigationApi);
 		context?.rcp?.postInit?.("rcp-fe-lol-kiwi-hub", setKiwiHubApi);
-		context?.rcp?.postInit?.("rcp-fe-audio", setRiotAudio);
+		context?.rcp?.postInit?.("rcp-fe-lol-uikit", setUikitApi);
+		context?.rcp?.postInit?.("rcp-fe-audio", (api) => {
+			setRiotAudio(api);
+			silenceRiotMusic(api);
+			routeRiotSfx(api);
+		});
 	} catch (e) {
 		console.error("[rlc]", e);
 	}
@@ -50,6 +55,9 @@ function init_src() {
 		init_riotFrame();
 		init_kiwiHub();
 		init_readyCheckSound();
+		init_riotMusic();
+		init_riotSfx();
+		init_riotWindow();
 	})))();
 }
 

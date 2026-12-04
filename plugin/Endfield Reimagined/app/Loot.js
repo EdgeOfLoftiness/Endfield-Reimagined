@@ -1,10 +1,10 @@
 import { t as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n, r as locale } from "./i18n.js";
-import { a as init_signals_core_module, c as A, d as T, f as b, m as init_hooks, n as u, p as d, r as init_signals_module, s as y, t as init_jsxRuntime, x, y as init_preact } from "./vendor.js";
-import { A as init_Confirm, k as Confirm } from "./shell.js";
+import { S as init_preact, c as y, f as T, h as init_hooks, l as A, m as d, n as u, o as init_signals_core_module, p as b, r as init_signals_module, t as init_jsxRuntime, w as x } from "./vendor.js";
 import { c as LcuError, l as init_request, u as request } from "./lcu.js";
-import { E as useAction, T as init_useAction, b as useEscape, i as init_Reveal, r as Reveal, y as init_useEscape } from "./ui.js";
-import { i as init_data, n as getJson } from "./screens-profile.js";
+import { F as init_useAction, I as useAction, O as init_useEscape, c as init_MediaBackground, i as init_Reveal, k as useEscape, l as isVideo, r as Reveal } from "./ui.js";
+import { i as getJson, o as init_data } from "./screens-profile.js";
+import { B as openStoreChampion, H as init_Confirm, R as init_nav, V as Confirm } from "./shell.js";
 
 function useLoad(load, url, rev = 0) {
 	const [value, setValue] = d(void 0);
@@ -157,7 +157,12 @@ function Sanctum({ load = getJson, initialBanner = null }) {
 	});
 	const skin = (b) => (Array.isArray(details) ? details : []).find((d) => d.item?.itemId === b.bannerSkin?.id);
 	const name = (b) => skin(b)?.item?.name ?? "";
-	const art = banner.bannerBackgroundTexture || skin(banner)?.assets?.splashPath;
+	const still = (b) => {
+		const tex = b.bannerBackgroundTexture;
+		return tex && !isVideo(tex) ? tex : skin(b)?.assets?.splashPath || skin(b)?.assets?.tilePath;
+	};
+	const motion = banner.bannerBackgroundTexture && isVideo(banner.bannerBackgroundTexture) ? banner.bannerBackgroundTexture : null;
+	const art = still(banner);
 	const left = banner.chasePityThreshold ? Math.max(0, banner.chasePityThreshold - (banner.pityCounter?.amount ?? 0)) : null;
 	const end = banner.endDate ? endsIn(banner.endDate * 1e3) : null;
 	const sparks = wallet?.lol_blessing_token ?? 0;
@@ -169,64 +174,71 @@ function Sanctum({ load = getJson, initialBanner = null }) {
 			u("div", {
 				class: "rlc-lt-hero",
 				style: art ? { backgroundImage: `url("${art}")` } : void 0,
-				children: [u("div", {
-					class: "rlc-lt-hero-in",
-					children: [
-						u("small", {
-							class: "rlc-lt-rarity",
-							"data-rarity": "mythic",
-							children: t("lootTabSanctum")
-						}),
-						u("h2", { children: name(banner) }),
-						end ? u("p", {
-							class: "rlc-lt-timer",
-							children: end
-						}) : null,
-						left !== null ? u("p", {
-							class: "rlc-lt-pity",
-							children: left > 1 ? t("lootPity").replace("{n}", String(left)) : t("lootPityNext")
-						}) : null,
-						u("div", {
-							class: "rlc-lt-rolls",
-							children: ROLLS.map((q) => {
-								const short = sparks < q;
-								return u("button", {
-									type: "button",
-									class: "rlc-button rlc-lt-roll",
-									"data-variant": q === 10 ? "primary" : void 0,
-									disabled: short || !odds || roll.pending || buySparks.pending,
-									title: short ? t("lootRollShort") : void 0,
-									onClick: () => setConfirm(q),
-									children: [u("span", { children: roll.pending ? t("lootRolling") : fill(t("lootRoll"), { n: q }) }), u("small", { children: [u("img", {
-										src: "/fe/lol-static-assets/images/currency/icons/ancient_spark.svg",
-										alt: ""
-									}), sparksText(q)] })]
-								}, q);
-							})
-						}),
-						error ? u("p", {
-							class: "rlc-lt-error",
-							role: "alert",
-							children: error
-						}) : null
-					]
-				}), u("div", {
-					class: "rlc-lt-hero-side",
-					children: [u(MythicWallet, {
-						wallet,
-						sparks: true
-					}), offer ? u("button", {
-						type: "button",
-						class: "rlc-button rlc-lt-sparkbuy",
-						disabled: buySparks.pending || roll.pending || offer.left <= 0,
-						title: offer.left <= 0 ? t("lootSparkLimit") : void 0,
-						onClick: () => setPacks(true),
-						children: [u("img", {
-							src: SPARK_ICON,
-							alt: ""
-						}), buySparks.pending ? t("lootBuying") : t("lootSparkBuy")]
-					}) : null]
-				})]
+				children: [
+					motion ? u(HeroVideo, {
+						src: motion,
+						poster: art
+					}, motion) : null,
+					u("div", {
+						class: "rlc-lt-hero-in",
+						children: [
+							u("small", {
+								class: "rlc-lt-rarity",
+								"data-rarity": "mythic",
+								children: t("lootTabSanctum")
+							}),
+							u("h2", { children: name(banner) }),
+							end ? u("p", {
+								class: "rlc-lt-timer",
+								children: end
+							}) : null,
+							left !== null ? u("p", {
+								class: "rlc-lt-pity",
+								children: left > 1 ? t("lootPity").replace("{n}", String(left)) : t("lootPityNext")
+							}) : null,
+							u("div", {
+								class: "rlc-lt-rolls",
+								children: ROLLS.map((q) => {
+									const short = sparks < q;
+									return u("button", {
+										type: "button",
+										class: "rlc-button rlc-lt-roll",
+										"data-variant": q === 10 ? "primary" : void 0,
+										disabled: short || !odds || roll.pending || buySparks.pending,
+										title: short ? t("lootRollShort") : void 0,
+										onClick: () => setConfirm(q),
+										children: [u("span", { children: roll.pending ? t("lootRolling") : fill(t("lootRoll"), { n: q }) }), u("small", { children: [u("img", {
+											src: "/fe/lol-static-assets/images/currency/icons/ancient_spark.svg",
+											alt: ""
+										}), sparksText(q)] })]
+									}, q);
+								})
+							}),
+							error ? u("p", {
+								class: "rlc-lt-error",
+								role: "alert",
+								children: error
+							}) : null
+						]
+					}),
+					u("div", {
+						class: "rlc-lt-hero-side",
+						children: [u(MythicWallet, {
+							wallet,
+							sparks: true
+						}), offer ? u("button", {
+							type: "button",
+							class: "rlc-button rlc-lt-sparkbuy",
+							disabled: buySparks.pending || roll.pending || offer.left <= 0,
+							title: offer.left <= 0 ? t("lootSparkLimit") : void 0,
+							onClick: () => setPacks(true),
+							children: [u("img", {
+								src: SPARK_ICON,
+								alt: ""
+							}), buySparks.pending ? t("lootBuying") : t("lootSparkBuy")]
+						}) : null]
+					})
+				]
 			}),
 			list.length > 1 ? u("div", {
 				class: "rlc-lt-banners",
@@ -236,7 +248,7 @@ function Sanctum({ load = getJson, initialBanner = null }) {
 					"aria-label": name(b) || t("lootTabSanctum"),
 					disabled: roll.pending,
 					onClick: () => setChosen(b.id),
-					style: b.bannerBackgroundTexture ? { backgroundImage: `url("${b.bannerBackgroundTexture}")` } : void 0,
+					style: still(b) ? { backgroundImage: `url("${still(b)}")` } : void 0,
 					children: u("span", { children: name(b) })
 				}, b.id))
 			}) : null,
@@ -289,6 +301,27 @@ function Sanctum({ load = getJson, initialBanner = null }) {
 				onClose: () => setResult(null)
 			}) : null
 		]
+	});
+}
+function HeroVideo({ src, poster }) {
+	const ref = T(null);
+	const [failed, setFailed] = d(false);
+	A(() => {
+		ref.current?.play().catch(() => {});
+	}, [src]);
+	if (failed) return null;
+	return u("video", {
+		ref,
+		class: "rlc-lt-hero-video",
+		src,
+		poster,
+		autoplay: true,
+		muted: true,
+		loop: true,
+		playsInline: true,
+		preload: "auto",
+		"aria-hidden": "true",
+		onError: () => setFailed(true)
 	});
 }
 function SparkPacks({ offer, rp, onPick, onClose }) {
@@ -381,6 +414,7 @@ function init_Sanctum() {
 		init_Confirm();
 		init_useAction();
 		init_useEscape();
+		init_MediaBackground();
 		init_Reveal();
 		init_data();
 		init_jsxRuntime();
@@ -739,6 +773,11 @@ function Craft({ lcu }) {
 		]).catch(() => {});
 	});
 	const orange = raw.find((l) => l.lootId === "CURRENCY_cosmetic")?.count ?? lcu.orangeEssence.value.data?.count ?? 0;
+	const balance = (id) => {
+		if (id === "CURRENCY_champion") return lcu.wallet.value.data?.lol_blue_essence ?? raw.find((l) => l.lootId === id)?.count ?? null;
+		if (id === "CURRENCY_cosmetic") return orange;
+		return raw.find((l) => l.lootId === id)?.count ?? 0;
+	};
 	const keys = raw.find((l) => l.lootId === "MATERIAL_key");
 	const fragments = raw.find((l) => l.lootId === "MATERIAL_key_fragment");
 	const mythic = raw.find((l) => l.lootId === "CURRENCY_mythic");
@@ -868,7 +907,9 @@ function Craft({ lcu }) {
 							repeat,
 							ids
 						}),
-						busy: craft.pending
+						busy: craft.pending,
+						balance,
+						onBuyChampion: championToBuy(focus) ? () => openStoreChampion(championToBuy(focus)) : null
 					}, focus.lootId)
 				] }) : u("p", {
 					class: "rlc-muted",
@@ -959,7 +1000,20 @@ function craftIds(lootId, menu, recipes) {
 	if (!recipe?.slots.length) return [lootId, ...menu.requiredOthers ? [menu.requiredOthers] : []];
 	return recipe.slots.map((s) => s.lootIds.includes(lootId) ? lootId : s.lootIds[0]);
 }
-function Actions({ lootId, count, cache, units, onAction, busy }) {
+function championToBuy(l) {
+	if (l.parentStoreItemId > 0) return l.parentStoreItemId;
+	return l.storeItemId > 1e3 ? Math.floor(l.storeItemId / 1e3) : null;
+}
+function shortfall(m, repeat, balance) {
+	const cost = -(m.essenceQuantity ?? 0) * repeat;
+	if (cost <= 0 || !m.essenceType) return null;
+	const have = balance(m.essenceType);
+	if (have === null || have >= cost) return null;
+	const n = new Intl.NumberFormat(locale());
+	const essence = m.essenceType === "CURRENCY_cosmetic" ? t("lootOrange") : m.essenceType === "CURRENCY_champion" ? t("blueEssence") : m.essenceType === "CURRENCY_mythic" ? t("lootMythicEssence") : m.essenceType;
+	return t("lootNeedEssence").replace("{essence}", essence).replace("{have}", n.format(have)).replace("{need}", n.format(cost));
+}
+function Actions({ lootId, count, cache, units, onAction, busy, balance, onBuyChampion }) {
 	const [state, setState] = d({
 		menu: [],
 		pool: [],
@@ -991,30 +1045,50 @@ function Actions({ lootId, count, cache, units, onAction, busy }) {
 	]);
 	if (!state.menu.length) return null;
 	const short = units(state.pool) < REROLL_SLOTS;
+	const poor = state.menu.map((m) => m.enabled && !isPurchaseChampion(m) ? shortfall(m, 1, balance) : null).find(Boolean) ?? null;
 	return u("div", {
 		class: "rlc-lt-actions",
-		children: [state.menu.map((m) => {
-			const blocked = m.actionType === "REROLL" && short;
-			return u(x, { children: [u("button", {
-				type: "button",
-				class: "rlc-button",
-				"data-variant": "pill",
-				disabled: !m.enabled || blocked || busy,
-				title: blocked ? t("lootRerollNeed") : void 0,
-				onClick: () => onAction(m, state.pool, 1, craftIds(lootId, m, state.recipes)),
-				children: actionLabel(m)
-			}), count > 1 && m.enabled && (m.actionType === "OPEN" || m.actionType === "DISENCHANT") ? u("button", {
-				type: "button",
-				class: "rlc-button",
-				"data-variant": "pill",
-				disabled: busy,
-				onClick: () => onAction(m, state.pool, count, craftIds(lootId, m, state.recipes)),
-				children: `${t("lootAll")} ×${count}`
-			}) : null] }, m.name);
-		}), state.menu.some((m) => m.actionType === "REROLL") && short ? u("small", {
-			class: "rlc-muted",
-			children: t("lootRerollNeed")
-		}) : null]
+		children: [
+			state.menu.map((m) => {
+				if (isPurchaseChampion(m)) return onBuyChampion ? u("button", {
+					type: "button",
+					class: "rlc-button",
+					"data-variant": "pill",
+					"data-action": "purchase-champion",
+					onClick: onBuyChampion,
+					children: t("lootBuyChampion")
+				}, m.name) : null;
+				const blocked = m.actionType === "REROLL" && short;
+				const lacking = shortfall(m, 1, balance);
+				const all = count > 1 && m.enabled && (m.actionType === "OPEN" || m.actionType === "DISENCHANT");
+				const lackingAll = all ? shortfall(m, count, balance) : null;
+				return u(x, { children: [u("button", {
+					type: "button",
+					class: "rlc-button",
+					"data-variant": "pill",
+					disabled: !m.enabled || blocked || !!lacking || busy,
+					title: lacking ?? (blocked ? t("lootRerollNeed") : void 0),
+					onClick: () => onAction(m, state.pool, 1, craftIds(lootId, m, state.recipes)),
+					children: actionLabel(m)
+				}), all ? u("button", {
+					type: "button",
+					class: "rlc-button",
+					"data-variant": "pill",
+					disabled: busy || !!lackingAll,
+					title: lackingAll ?? void 0,
+					onClick: () => onAction(m, state.pool, count, craftIds(lootId, m, state.recipes)),
+					children: `${t("lootAll")} ×${count}`
+				}) : null] }, m.name);
+			}),
+			state.menu.some((m) => m.actionType === "REROLL") && short ? u("small", {
+				class: "rlc-muted",
+				children: t("lootRerollNeed")
+			}) : null,
+			poor ? u("small", {
+				class: "rlc-muted rlc-lt-short",
+				children: poor
+			}) : null
+		]
 	});
 }
 function rerollUnits(pool, loot) {
@@ -1280,7 +1354,7 @@ function Disenchant({ loot, onDone, onCancel }) {
 		}) : null]
 	});
 }
-var TABS, GROUPS, SORTS, ACTION, ESSENCE, RARITY, MATERIAL, rarityKey, rarityRank, lootStrings, stringsAsked, clientText, getList, REROLL_SLOTS, canDisenchant, bulkDefault, unowned;
+var TABS, GROUPS, SORTS, ACTION, ESSENCE, RARITY, MATERIAL, rarityKey, rarityRank, lootStrings, stringsAsked, clientText, getList, PURCHASE_CHAMPION, isPurchaseChampion, REROLL_SLOTS, canDisenchant, bulkDefault, unowned;
 function init_Loot() {
 	return (init_Loot = __esmMin((() => {
 		init_preact();
@@ -1291,6 +1365,7 @@ function init_Loot() {
 		init_Confirm();
 		init_useAction();
 		init_useEscape();
+		init_nav();
 		init_Reveal();
 		init_MythicShop();
 		init_Sanctum();
@@ -1344,6 +1419,8 @@ function init_Loot() {
 		stringsAsked = false;
 		clientText = (kind, lootId) => lootStrings.value[`loot_${kind}_${lootId.toLowerCase()}`] || "";
 		getList = (url) => fetch(url).then((r) => r.ok ? r.json() : []).then((v) => Array.isArray(v) ? v : []).catch(() => []);
+		PURCHASE_CHAMPION = "purchase_champion";
+		isPurchaseChampion = (m) => String(m.actionType ?? "").toLowerCase() === PURCHASE_CHAMPION;
 		REROLL_SLOTS = 3;
 		canDisenchant = (l) => !!l.disenchantRecipeName && l.count > 0;
 		bulkDefault = (l) => lootGroup(l) === "champions" && l.itemStatus === "OWNED";

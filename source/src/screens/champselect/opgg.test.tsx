@@ -77,6 +77,8 @@ let thinMatchup = false;
 const THIN = { data: { rune_pages: [{ id: 8112, pick_rate: 1, builds: [build(8112, 8200, 2, 1)] }], summoner_spells: [] } };
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 0))));
 const btn = (text: string) => [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === text || b.getAttribute('aria-label') === text);
+const hint = () => root.querySelector('.rlc-re-hint')!.textContent ?? '';
+const cards = () => [...root.querySelectorAll<HTMLButtonElement>('.rlc-re-gcards[data-source="opgg"] .rlc-re-gcard')];
 const calls = (url: string, method?: string) => fetchMock.mock.calls.filter((c) => c[0] === url && (!method || c[1]?.method === method));
 const CHAMPS = new Map([
   [103, { name: 'Ahri', icon: '/i/103.png' }],
@@ -124,69 +126,65 @@ async function mount(r: RecoContext = reco()) {
   lcu.currentPerkPage.value = ready(PAGES[1]) as Lcu['currentPerkPage']['value'];
   act(() => render(<RuneEditor lcu={lcu} mode="overlay" reco={r} onClose={() => {}} />, root));
   await settle();
+  act(() => btn('Recommender')!.click());
+  act(() => btn('OP.GG')?.click());
+  await settle();
   await settle();
   return lcu;
 }
 
-test('Against: General and only the enemies already picked; slots still picking are dashed; clicking fetches the matchup', async () => {
+test('OP.GG uses the same cards as the game: Against offers General and only the enemies already picked; slots still picking are dashed; clicking fetches the matchup', async () => {
   await mount();
-  expect(root.querySelector('.rlc-re-reco')).not.toBeNull();
+  expect(root.querySelector('.rlc-re-lane')!.textContent).toBe('Middleyour position in this game');
   expect(calls('https://lol-api-champion.op.gg/api/global/champions/ranked/103/MID')).toHaveLength(1);
   expect(btn('General')!.getAttribute('aria-pressed')).toBe('true');
   expect([...root.querySelectorAll('.rlc-re-vs-champ')].map((b) => b.getAttribute('aria-label'))).toEqual(['Yasuo']);
   expect(root.querySelectorAll('.rlc-re-vs-empty')).toHaveLength(2);
-  expect(root.querySelectorAll('.rlc-re-rec')).toHaveLength(3);
+  expect(cards()).toHaveLength(3);
   expect(root.querySelector('.rlc-re-rec-wr')!.textContent).toBe('55%');
+  expect(hint()).toBe("Enemies don't show their lane: pick your opponent under Against");
   act(() => btn('Yasuo')!.click());
   await settle();
   expect(calls('https://lol-api-champion.op.gg/api/global/champions/ranked/103/MID?target_champion=157')).toHaveLength(1);
-  expect(root.querySelector('.rlc-re-reco')!.textContent).toContain('Runes and spells that win most against Yasuo');
+  expect(hint()).toBe('Runes and spells that win most against Yasuo');
 });
 
-test('changing lane fetches again; a network failure becomes "No recommendations right now"', async () => {
-  await mount();
+test("without a position in the game the lane is the champion's usual one; a network failure becomes 'No recommendations right now'", async () => {
   opggFails = true;
-  const lane = root.querySelector<HTMLSelectElement>('select[aria-label="Lane"]')!;
-  expect(lane.value).toBe('MID');
-  act(() => {
-    lane.value = 'TOP';
-    lane.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-  await settle();
-  await settle();
-  expect(root.querySelector('.rlc-re-reco')!.textContent).toContain('No recommendations right now');
-  expect(btn('Apply runes and spells')!.disabled).toBe(true);
+  await mount(reco({ position: '' }));
+  expect(root.querySelector('.rlc-re-lane')!.textContent).toContain("the champion's usual lane");
+  expect(root.querySelector('.rlc-re-recview')!.textContent).toContain('No recommendations right now');
+  expect(btn('Apply runes and spells')).toBeUndefined();
 });
 
-test('without matchup in the preferences there is no Against; without runesAuto the panel starts closed and nothing is fetched', async () => {
+test('without matchup in the preferences there is no Against; without runesAuto there is no OP.GG source and nothing is fetched', async () => {
   prefs.value = { ...DEFAULT_PREFS, runesMatchup: false };
   await mount();
+  expect(cards()).toHaveLength(3);
   expect(btn('General')).toBeUndefined();
   render(null, root);
   fetchMock.mockClear();
   prefs.value = { ...DEFAULT_PREFS, runesAuto: false };
   await mount();
-  expect(root.querySelector('.rlc-re-reco')).toBeNull();
+  expect(root.querySelector('.rlc-re-gcards[data-source="opgg"]')).toBeNull();
+  expect(btn('OP.GG')).toBeUndefined();
   expect(fetchMock.mock.calls.some((c) => String(c[0]).includes('op.gg'))).toBe(false);
-  act(() => btn('★ Recommended')!.click());
-  await settle();
-  expect(root.querySelector('.rlc-re-reco')).not.toBeNull();
 });
 
-test('Apply creates the page and swaps the spells keeping Flash on the player key', async () => {
+test('one click on a card creates the page, swaps the spells keeping Flash on the player key and opens it in the editor', async () => {
   await mount();
-  act(() => btn('Apply runes and spells')!.click());
+  act(() => cards()[0]!.click());
   await settle();
   await settle();
   expect(JSON.parse(calls('/lol-perks/v1/pages', 'POST')[0]![1].body)).toEqual({ name: 'Ahri Middle', primaryStyleId: 8100, subStyleId: 8200, selectedPerkIds: [8112, 8139, 8140, 8106, 8210, 8226, 5005, 5008, 5001], current: true });
   expect(JSON.parse(calls('/lol-champ-select/v1/session/my-selection', 'PATCH')[0]![1].body)).toEqual({ spell1Id: 14, spell2Id: 4 });
+  expect(root.querySelector('.rlc-re')!.getAttribute('data-tab')).toBe('editor');
 });
 
-test('Apply at the page limit overwrites the editable page being edited', async () => {
+test('at the page limit a card overwrites the editable page being edited', async () => {
   canAdd = false;
   await mount();
-  act(() => root.querySelectorAll<HTMLButtonElement>('.rlc-re-rec')[1]!.click());
-  act(() => btn('Apply runes and spells')!.click());
+  act(() => cards()[1]!.click());
   await settle();
   await settle();
   expect(calls('/lol-perks/v1/pages', 'POST')).toHaveLength(0);
@@ -240,24 +238,21 @@ test('known lane opponent: the panel opens already on the matchup; without a sam
   await settle();
   expect(calls('https://lol-api-champion.op.gg/api/global/champions/ranked/103/MID?target_champion=157')).toHaveLength(1);
   expect(btn('Yasuo')!.getAttribute('aria-pressed')).toBe('true');
-  const panel = root.querySelector('.rlc-re-reco')!;
-  expect(panel.textContent).toContain('Too few games for this matchup');
-  expect(panel.textContent).toContain('Most played runes and spells in this lane');
-  expect(root.querySelectorAll('.rlc-re-rec')).toHaveLength(3);
+  expect(hint()).toBe("Too few games for this matchup: showing the lane's general runes");
+  expect(cards()).toHaveLength(3);
   act(() => btn('General')!.click());
   await settle();
   expect(btn('General')!.getAttribute('aria-pressed')).toBe('true');
-  expect(panel.textContent).not.toContain('Too few games');
+  expect(hint()).toBe('Most played runes and spells in this lane');
 });
 
 test('enemy without position: asks to choose among the already confirmed ones', async () => {
   await mount(reco({ laneEnemy: 0, enemies: [157, 266, 0] }));
-  expect(root.querySelector('.rlc-re-reco')!.textContent).toContain('pick your opponent under Against');
+  expect(hint()).toContain('pick your opponent under Against');
   act(() => btn('Aatrox')!.click());
   await settle();
   expect(calls('https://lol-api-champion.op.gg/api/global/champions/ranked/103/MID?target_champion=266')).toHaveLength(1);
-  expect(root.querySelector('.rlc-re-reco')!.textContent).not.toContain('pick your opponent');
-  expect(root.querySelector('.rlc-re-reco')!.textContent).toContain('that win most against Aatrox');
+  expect(hint()).toBe('Runes and spells that win most against Aatrox');
 });
 
 test('apply on lock-in uses the matchup and applies again when the opponent shows up later', async () => {

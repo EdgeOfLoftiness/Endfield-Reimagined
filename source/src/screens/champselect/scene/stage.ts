@@ -2,6 +2,7 @@ import { effect } from '@preact/signals';
 import { shown } from '../../../shell/layer';
 import { isLite, liteAuto } from '../../../shell/perf';
 import { prefs } from '../../../shell/prefs';
+import { layoutScale } from '../../../ui/geometry';
 import { createContext, type GL } from './gl';
 
 export interface Frame {
@@ -26,6 +27,8 @@ export interface StageOptions {
 
 export const reducedMotion = (): boolean =>
   prefs.value.motion !== 'full' || isLite(prefs.value.lite, liteAuto.value) || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+
+export const SCENE_FPS = 30;
 
 export function createStage(canvas: HTMLCanvasElement, scene: Scene, { dprCap = 1.5, fps = 0 }: StageOptions = {}): Stage | null {
   const gl = createContext(canvas);
@@ -56,7 +59,7 @@ export function createStage(canvas: HTMLCanvasElement, scene: Scene, { dprCap = 
       sized = true;
       w = canvas.clientWidth;
       h = canvas.clientHeight;
-      const dpr = Math.min(globalThis.devicePixelRatio || 1, dprCap);
+      const dpr = Math.min((globalThis.devicePixelRatio || 1) / layoutScale.peek(), dprCap);
       canvas.width = Math.max(1, Math.round(w * dpr));
       canvas.height = Math.max(1, Math.round(h * dpr));
       scene.resize?.(w, h);

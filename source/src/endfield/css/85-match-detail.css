@@ -49,3 +49,22 @@ $R .rlc-mc-map svg { border-radius: 0; }
 $R .rlc-mc-seg:first-child, $R .rlc-mc-seg:last-child, $R .rlc-mc-seg:only-child { border-radius: 0; }
 $R .rlc-mc-swatch::before { border-radius: 0; }
 $R .rlc-mc-objs th, $R .rlc-mc-objs td { border-bottom-color: var(--ef-border); }
+
+$R .rlc-md-top > .rlc-md-tabs {
+  position: relative;
+  gap: 24px;
+  padding: 10px 18px 3px;
+  border: 1px solid var(--ef-border);
+  background: var(--ef-crop-mark), linear-gradient(#0b1020, #0b1020);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+}
+$R .rlc-md-top > .rlc-md-tabs::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 64px;
+  height: 3px;
+  background: var(--ef-chroma);
+}
+$R .rlc-md-top > .rlc-md-back { border-radius: 0; background: #0b1020; backdrop-filter: none; }

@@ -12,6 +12,7 @@ const ROUTES: Record<string, Screen> = {
   GameStart: 'ingame',
   InProgress: 'ingame',
   Reconnect: 'ingame',
+  FailedToLaunch: 'ingame',
   WaitingForStats: 'ingame',
   PreEndOfGame: 'honor',
   EndOfGame: 'postgame',

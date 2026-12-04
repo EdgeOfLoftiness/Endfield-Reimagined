@@ -1,14 +1,120 @@
 import { t as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n } from "./i18n.js";
-import { a as init_signals_core_module, c as A, d as T, m as init_hooks, n as u, p as d, r as init_signals_module, s as y, t as init_jsxRuntime, v as W, x, y as init_preact } from "./vendor.js";
-import { A as init_Confirm, D as init_lazy, H as init_prefs, O as lazyView, U as prefs, k as Confirm } from "./shell.js";
+import { S as init_preact, c as y, f as T, h as init_hooks, l as A, m as d, n as u, o as init_signals_core_module, r as init_signals_module, t as init_jsxRuntime, w as x, x as W } from "./vendor.js";
 import { l as init_request, u as request } from "./lcu.js";
-import { E as useAction, T as init_useAction, _ as rankedQueueOf, b as useEscape, f as init_useDecoded, g as init_Rank, l as RoleIcon, m as Rank, p as useDecoded, u as init_RoleIcon, y as init_useEscape } from "./ui.js";
-import { i as init_data, n as getJson$1 } from "./screens-profile.js";
-import { c as queueGroup, d as init_Emblems, l as queueLabel, s as init_queues, u as ModeEmblem } from "./screens-modes.js";
-import { B as useNames, R as init_banners, S as init_LobbyTools, a as PlatePeek, b as init_BannerPicker, i as useFlip, o as init_PlatePeek, r as init_useFlip, x as LobbyTools, y as BannerPicker, z as useBanners } from "./endfield.js";
-import { f as init_logic, o as arenaTeamSize } from "./screens-champselect.js";
+import { A as Rank, F as init_useAction, I as useAction, M as init_Rank, N as rankedQueueOf, O as init_useEscape, _ as local, b as viewWidth, d as init_RoleIcon, h as init_geometry, k as useEscape, m as useDecoded, p as init_useDecoded, u as RoleIcon, v as localRect, y as viewHeight } from "./ui.js";
+import { c as init_Emblems, d as queueLabel, l as init_queues, s as ModeEmblem, u as queueGroup } from "./screens-modes.js";
+import { i as getJson$1, o as init_data } from "./screens-profile.js";
+import { D as init_banners, O as useBanners, _ as MusicTool, b as init_LobbyTools, d as PlatePeek, f as init_PlatePeek, g as init_BannerPicker, h as BannerPicker, k as useNames, l as init_useFlip, u as useFlip, v as init_MusicTool, y as LobbyTools } from "./endfield.js";
+import { H as init_Confirm, I as init_lazy, L as lazyView, R as init_nav, U as Safe, V as Confirm, W as init_Boundary, nt as init_prefs, rt as prefs, z as openProfile } from "./shell.js";
+import { p as init_logic, s as arenaTeamSize } from "./screens-champselect.js";
 import { D as roseFindMatchHover, w as init_rose } from "./plugins.js";
+
+function formatClock(seconds) {
+	const s = Math.max(0, Math.floor(seconds));
+	return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+function useClock(base, active) {
+	const [anchor, setAnchor] = d(() => ({
+		base,
+		at: Date.now()
+	}));
+	const [, tick] = d(0);
+	A(() => setAnchor({
+		base,
+		at: Date.now()
+	}), [base]);
+	A(() => {
+		if (!active) return;
+		const id = setInterval(() => tick((n) => n + 1), 1e3);
+		return () => clearInterval(id);
+	}, [active]);
+	return active ? anchor.base + (Date.now() - anchor.at) / 1e3 : base;
+}
+var POSITIONS, positionKey;
+function init_format() {
+	return (init_format = __esmMin((() => {
+		init_hooks();
+		POSITIONS = [
+			"TOP",
+			"JUNGLE",
+			"MIDDLE",
+			"BOTTOM",
+			"UTILITY",
+			"FILL"
+		];
+		positionKey = (p) => POSITIONS.includes(p) ? `pos${p}` : null;
+	})))();
+}
+
+async function send(fetcher, method, path, body) {
+	try {
+		const r = await fetcher(path, body === void 0 ? { method } : {
+			method,
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(body)
+		});
+		const text = await r.text().catch(() => "");
+		let message = "";
+		try {
+			message = JSON.parse(text)?.message ?? "";
+		} catch {
+			message = "";
+		}
+		return {
+			ok: r.ok,
+			message
+		};
+	} catch (error) {
+		return {
+			ok: false,
+			message: String(error)
+		};
+	}
+}
+function untilOut(lcu, ms) {
+	return new Promise((resolve) => {
+		if (!inLobby(lcu)) return resolve(true);
+		const stops = [];
+		let settled = false;
+		const finish = (out) => {
+			if (settled) return;
+			settled = true;
+			clearTimeout(timer);
+			for (const stop of stops) stop();
+			resolve(out);
+		};
+		const timer = setTimeout(() => finish(!inLobby(lcu)), ms);
+		const check = () => {
+			if (!inLobby(lcu)) finish(true);
+		};
+		stops.push(lcu.gameflowPhase.subscribe(check), lcu.lobby.subscribe(check));
+		if (settled) for (const stop of stops) stop();
+	});
+}
+async function leaveLobby(lcu, fetcher = (u, i) => fetch(u, i)) {
+	const left = await send(fetcher, "DELETE", "/lol-lobby/v2/lobby");
+	if (left.ok) return true;
+	if (!GHOST_LOBBY.test(left.message)) {
+		window.Toast?.error(left.message || t("lcuError"));
+		return false;
+	}
+	const type = lcu.lobby.value.data?.partyType === "open" ? "open" : "closed";
+	await send(fetcher, "PUT", "/lol-lobby/v2/lobby/partyType", type === "open" ? "closed" : "open");
+	if (await untilOut(lcu, 2500)) return true;
+	await send(fetcher, "PUT", "/lol-lobby/v2/lobby/partyType", type);
+	window.Toast?.error(t("leaveLobbyStuck"));
+	return false;
+}
+var GHOST_LOBBY, RESYNC_MS, inLobby;
+function init_leave() {
+	return (init_leave = __esmMin((() => {
+		init_i18n();
+		GHOST_LOBBY = /CONTENT_RESPONSE_MISMATCH/i;
+		RESYNC_MS = 2500;
+		inLobby = (lcu) => lcu.gameflowPhase.value.data === "Lobby" && !!lcu.lobby.value.data;
+	})))();
+}
 
 function useVoice(lcu) {
 	const [state, setState] = d({
@@ -334,43 +440,6 @@ function init_BotPicker() {
 	})))();
 }
 
-function formatClock(seconds) {
-	const s = Math.max(0, Math.floor(seconds));
-	return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}
-function useClock(base, active) {
-	const [anchor, setAnchor] = d(() => ({
-		base,
-		at: Date.now()
-	}));
-	const [, tick] = d(0);
-	A(() => setAnchor({
-		base,
-		at: Date.now()
-	}), [base]);
-	A(() => {
-		if (!active) return;
-		const id = setInterval(() => tick((n) => n + 1), 1e3);
-		return () => clearInterval(id);
-	}, [active]);
-	return active ? anchor.base + (Date.now() - anchor.at) / 1e3 : base;
-}
-var POSITIONS, positionKey;
-function init_format() {
-	return (init_format = __esmMin((() => {
-		init_hooks();
-		POSITIONS = [
-			"TOP",
-			"JUNGLE",
-			"MIDDLE",
-			"BOTTOM",
-			"UTILITY",
-			"FILL"
-		];
-		positionKey = (p) => POSITIONS.includes(p) ? `pos${p}` : null;
-	})))();
-}
-
 function friendDrag(f) {
 	if (!f.summonerId) return {};
 	return {
@@ -381,15 +450,132 @@ function friendDrag(f) {
 		}
 	};
 }
-function InviteFriends({ friends, exclude, onClose }) {
-	const [query, setQuery] = d("");
+function canBeInvitedBy(f, me) {
+	const platform = !me?.platformId || !f.platformId || f.platformId === me.platformId;
+	const product = !me?.product || !f.product || f.product === me.product;
+	return INVITABLE.has(f.availability) && platform && product;
+}
+function matches(p, words) {
+	const key = `${p.name || ""}${p.gameName || ""}#${p.gameTag || ""}`.toLowerCase().replace(/\s/g, "");
+	return words.every((w) => key.includes(w.toLowerCase()));
+}
+function recentOrder(list) {
+	return [...list].sort((a, b) => a.honor === b.honor ? b.gameId - a.gameId : a.honor ? -1 : 1);
+}
+function InviteFriends({ friends, groups = [], me, memberIds = [], exclude, onClose }) {
 	useEscape(onClose);
-	const invite = useAction(async (summonerId) => {
-		await request("POST", "/lol-lobby/v2/lobby/invitations", [{ toSummonerId: summonerId }]);
+	const [gameName, setGameName] = d("");
+	const [tagLine, setTagLine] = d("");
+	const [error, setError] = d("");
+	const [shake, setShake] = d(0);
+	const [selected, setSelected] = d(() => new Set());
+	const [byName, setByName] = d([]);
+	const [recent, setRecent] = d([]);
+	const [closed, setClosed] = d(() => new Set());
+	const tagInput = T(null);
+	const nameInput = T(null);
+	A(() => {
+		nameInput.current?.focus();
+		let live = true;
+		(async () => {
+			if (await getJson$1(RECENT_OFF) === true) return;
+			const [list, honors] = await Promise.all([getJson$1("/lol-match-history/v1/recently-played-summoners"), getJson$1("/lol-honor-v2/v1/recognition-history")]);
+			const honored = new Set((Array.isArray(honors) ? honors : []).map((h) => h.summonerId));
+			if (live && Array.isArray(list)) setRecent(recentOrder(list.map((r) => ({
+				...r,
+				honor: honored.has(r.summonerId)
+			}))));
+		})();
+		return () => void (live = false);
+	}, []);
+	const members = new Set(memberIds);
+	const inviteable = friends.filter((f) => f.summonerId && canBeInvitedBy(f, me) && !members.has(f.summonerId) && !exclude.has(f.puuid));
+	const words = (gameName || tagLine ? `${gameName} ${tagLine}` : "").split(" ");
+	const shown = (list) => list.filter((p) => matches(p, words));
+	const recentPlayers = recent.filter((r) => r.summonerId && !members.has(r.summonerId)).map((r) => ({
+		summonerId: r.summonerId,
+		puuid: r.puuid,
+		name: r.summonerName,
+		gameName: r.gameName,
+		gameTag: r.tagLine
+	}));
+	const userGroups = groups.filter((g) => !g.isMetaGroup && !HIDDEN_GROUPS.has(g.name)).sort((a, b) => b.priority - a.priority);
+	const grouped = userGroups.length ? userGroups.map((g) => ({
+		key: `g${g.id}`,
+		name: g.name === DEFAULT_GROUP ? t("groupGeneral") : g.name,
+		players: inviteable.filter((f) => f.displayGroupId === g.id && f.relationshipOnRiot !== "none").map(fromFriend)
+	})) : [{
+		key: "gall",
+		name: t("groupGeneral"),
+		players: inviteable.map(fromFriend)
+	}];
+	const sections = [
+		{
+			key: "byname",
+			name: t("inviteByName"),
+			players: byName
+		},
+		...recentPlayers.length ? [{
+			key: "recent",
+			name: t("inviteRecent"),
+			players: recentPlayers
+		}] : [],
+		...grouped
+	];
+	const fail = (text) => {
+		setError(text);
+		setShake((n) => n + 1);
+	};
+	const toggle = (id) => setSelected((s) => {
+		const next = new Set(s);
+		if (next.has(id)) next.delete(id);
+		else next.add(id);
+		return next;
+	});
+	const add = (found) => {
+		const id = found.summonerId;
+		const friend = friends.find((f) => f.summonerId === id);
+		if (members.has(id) || friend && !canBeInvitedBy(friend, me)) return fail(t("inviteNotAvailable"));
+		if (!(inviteable.some((f) => f.summonerId === id) || byName.some((p) => p.summonerId === id))) setByName((list) => [{
+			summonerId: id,
+			puuid: found.puuid,
+			name: found.displayName,
+			gameName: found.gameName,
+			gameTag: found.tagLine
+		}, ...list]);
+		setSelected((s) => new Set(s).add(id));
+		setError("");
+		setGameName("");
+		setTagLine("");
+	};
+	const lookup = useAction(async () => {
+		const name = gameName.trim();
+		const tag = tagLine.trim();
+		if (!name) return;
+		if (!tag) return fail(t("inviteNoTagline"));
+		let found = null;
+		try {
+			found = await request("POST", "/lol-summoner/v1/summoners/aliases", [{
+				gameName: name,
+				tagLine: tag
+			}]);
+		} catch {
+			setShake((n) => n + 1);
+			return;
+		}
+		const first = Array.isArray(found) ? found[0] : null;
+		if (!first?.summonerId) return fail(t("inviteNotFound"));
+		add(first);
+	});
+	const send = useAction(async () => {
+		const ids = [...selected];
+		if (!ids.length) return;
+		await request("POST", "/lol-lobby/v2/lobby/invitations", ids.map((toSummonerId) => ({ toSummonerId })));
 		onClose();
 	});
-	const q = query.trim().toLowerCase();
-	const list = friends.filter((f) => !UNAVAILABLE.has(f.availability) && !exclude.has(f.puuid)).filter((f) => !q || f.gameName.toLowerCase().includes(q)).sort((a, b) => a.gameName.localeCompare(b.gameName));
+	const onKey = (e) => {
+		if (e.key === "Enter") lookup.run();
+	};
 	return u("div", {
 		class: "rlc-veil",
 		role: "dialog",
@@ -398,41 +584,119 @@ function InviteFriends({ friends, exclude, onClose }) {
 		children: u("div", {
 			class: "rlc-dialog rlc-invite-friends",
 			children: [
-				u("input", {
-					type: "search",
-					class: "rlc-input",
-					placeholder: t("searchFriends"),
-					"aria-label": t("searchFriends"),
-					value: query,
-					onInput: (e) => setQuery(e.currentTarget.value)
+				u("label", {
+					class: "rlc-inv-label",
+					for: "rlc-inv-name",
+					children: t("inviteFilter")
 				}),
 				u("div", {
-					class: "rlc-friend-list",
-					children: [list.length === 0 ? u("p", {
-						class: "rlc-muted",
-						children: t("noFriendsOnline")
-					}) : null, list.map((f) => u("button", {
-						type: "button",
-						class: "rlc-friend",
-						disabled: invite.pending,
-						onClick: () => invite.run(f.summonerId),
-						children: f.gameName
-					}, f.puuid))]
+					class: "rlc-inv-search",
+					"data-shake": shake ? String(shake % 2) : void 0,
+					children: [
+						u("input", {
+							id: "rlc-inv-name",
+							ref: nameInput,
+							type: "text",
+							class: "rlc-input rlc-inv-name",
+							placeholder: t("inviteGameName"),
+							"aria-label": t("inviteGameName"),
+							value: gameName,
+							onInput: (e) => {
+								const value = e.currentTarget.value;
+								setError("");
+								const hash = value.indexOf("#");
+								if (hash >= 0) {
+									setGameName(value.slice(0, hash));
+									setTagLine(value.slice(hash + 1).replace(/#/g, ""));
+									tagInput.current?.focus();
+								} else setGameName(value);
+							},
+							onKeyDown: onKey
+						}),
+						u("span", {
+							class: "rlc-inv-hash",
+							"aria-hidden": "true",
+							children: "#"
+						}),
+						u("input", {
+							ref: tagInput,
+							type: "text",
+							class: "rlc-input rlc-inv-tag",
+							placeholder: t("inviteTagline"),
+							"aria-label": t("inviteTagline"),
+							value: tagLine,
+							onInput: (e) => {
+								setError("");
+								setTagLine(e.currentTarget.value.replace(/#/g, ""));
+							},
+							onKeyDown: onKey
+						})
+					]
+				}),
+				error ? u("p", {
+					class: "rlc-inv-error",
+					role: "status",
+					children: error
+				}) : null,
+				u("h3", {
+					class: "rlc-inv-available",
+					children: t("inviteAvailable")
+				}),
+				u("div", {
+					class: "rlc-inv-groups",
+					children: sections.map((s) => {
+						const open = !closed.has(s.key);
+						const list = shown(s.players);
+						return u("section", {
+							class: "rlc-inv-group",
+							"data-open": open ? "true" : void 0,
+							children: [u("button", {
+								type: "button",
+								class: "rlc-inv-head",
+								"aria-expanded": open,
+								onClick: () => setClosed((c) => c.has(s.key) ? new Set([...c].filter((k) => k !== s.key)) : new Set(c).add(s.key)),
+								children: [u("span", {
+									class: "rlc-inv-caret",
+									"aria-hidden": "true"
+								}), s.name]
+							}), open ? list.map((p) => u("button", {
+								type: "button",
+								class: "rlc-friend rlc-inv-player",
+								role: "checkbox",
+								"aria-checked": selected.has(p.summonerId),
+								onClick: () => toggle(p.summonerId),
+								children: [u("span", {
+									class: "rlc-inv-check",
+									"aria-hidden": "true"
+								}), u("span", {
+									class: "rlc-inv-who",
+									children: [p.gameName || p.name, p.gameTag ? u("small", { children: ["#", p.gameTag] }) : null]
+								})]
+							}, `${s.key}-${p.summonerId}`)) : null]
+						}, s.key);
+					})
 				}),
 				u("div", {
 					class: "rlc-dialog-actions",
-					children: u("button", {
+					children: [u("button", {
 						type: "button",
 						class: "rlc-button",
 						onClick: onClose,
 						children: t("cancel")
-					})
+					}), u("button", {
+						type: "button",
+						class: "rlc-button",
+						"data-variant": "primary",
+						disabled: !selected.size || send.pending,
+						onClick: () => send.run(),
+						children: t("inviteSend")
+					})]
 				})
 			]
 		})
 	});
 }
-var UNAVAILABLE, FRIEND_DRAG;
+var FRIEND_DRAG, INVITABLE, HIDDEN_GROUPS, DEFAULT_GROUP, RECENT_OFF, fromFriend;
 function init_InviteFriends() {
 	return (init_InviteFriends = __esmMin((() => {
 		init_hooks();
@@ -440,9 +704,24 @@ function init_InviteFriends() {
 		init_request();
 		init_useAction();
 		init_useEscape();
+		init_data();
 		init_jsxRuntime();
-		UNAVAILABLE = new Set(["offline", "mobile"]);
 		FRIEND_DRAG = "application/x-rlc-friend";
+		INVITABLE = new Set(["chat", "away"]);
+		HIDDEN_GROUPS = new Set([
+			"DISCORD",
+			"OFFLINE",
+			"MOBILE"
+		]);
+		DEFAULT_GROUP = "**Default";
+		RECENT_OFF = "/lol-client-config/v3/client-config/lol.client_settings.match_history.recently_played_summoners.invite_dialog_disabled";
+		fromFriend = (f) => ({
+			summonerId: f.summonerId,
+			puuid: f.puuid,
+			name: f.name,
+			gameName: f.gameName,
+			gameTag: f.gameTag
+		});
 	})))();
 }
 
@@ -615,14 +894,14 @@ function MemberMenu({ items, floating = false }) {
 	const toggle = () => {
 		if (open) return setOpen(null);
 		if (!floating) return setOpen({ right: 0 });
-		const r = button.current.getBoundingClientRect();
-		const right = window.innerWidth - r.right;
-		const below = window.innerHeight - r.bottom;
+		const r = localRect(button.current);
+		const right = viewWidth() - r.right;
+		const below = viewHeight() - r.bottom;
 		setOpen(below >= items.length * ITEM_H + 24 ? {
 			top: r.bottom + 6,
 			right
 		} : {
-			bottom: window.innerHeight - r.top + 6,
+			bottom: viewHeight() - r.top + 6,
 			right
 		});
 	};
@@ -642,17 +921,45 @@ function MemberMenu({ items, floating = false }) {
 		children: "⋯"
 	}), list && root ? W(list, root) : list] });
 }
+function placeAt(x, y, count) {
+	const below = viewHeight() - y;
+	const right = viewWidth() - x;
+	return {
+		...below >= count * ITEM_H + 24 ? { top: y } : { bottom: viewHeight() - y },
+		...right >= MENU_W ? { left: x } : { right: viewWidth() - x }
+	};
+}
+function ContextMenu({ items, at, onClose }) {
+	const list = u(MenuList, {
+		items,
+		close: onClose,
+		place: placeAt(at.x, at.y, items.length)
+	});
+	const root = document.getElementById("rlc-root");
+	return root ? W(list, root) : list;
+}
 function MenuList({ items, close, place }) {
 	useEscape(close);
+	A(() => {
+		const previous = closeShown;
+		closeShown = close;
+		previous?.();
+		return () => void (closeShown === close && (closeShown = null));
+	}, []);
 	const style = place ? {
-		top: place.top !== void 0 ? `${place.top}px` : "auto",
-		bottom: place.bottom !== void 0 ? `${place.bottom}px` : "auto",
-		right: `${place.right}px`
+		top: px(place.top),
+		bottom: px(place.bottom),
+		left: px(place.left),
+		right: px(place.right)
 	} : void 0;
 	return u(x, { children: [u("div", {
 		class: "rlc-menu-backdrop",
 		"data-floating": place ? "true" : void 0,
-		onClick: close
+		onClick: close,
+		onContextMenu: (e) => {
+			e.preventDefault();
+			close();
+		}
 	}), u("div", {
 		class: "rlc-menu",
 		role: "menu",
@@ -669,15 +976,19 @@ function MenuList({ items, close, place }) {
 		}, item.label))
 	})] });
 }
-var ITEM_H;
+var ITEM_H, MENU_W, px, closeShown;
 function init_MemberMenu() {
 	return (init_MemberMenu = __esmMin((() => {
 		init_preact();
 		init_hooks();
 		init_i18n();
 		init_useEscape();
+		init_geometry();
 		init_jsxRuntime();
 		ITEM_H = 34;
+		MENU_W = 200;
+		px = (v) => v !== void 0 ? `${v}px` : "auto";
+		closeShown = null;
 	})))();
 }
 
@@ -781,9 +1092,10 @@ function Stage({ band, children }) {
 		children
 	});
 }
-function Column({ member, profile, name, splash: splashOf, isLocal = false, showPositions = false, scarce, forceScarce, primaryOnly, label, editPositions = false, rankQueue = null, menu, empty, slots, searching = false, banner, peek }) {
+function Column({ member, profile, name, splash: splashOf, isLocal = false, showPositions = false, scarce, forceScarce, primaryOnly, label, editPositions = false, rankQueue = null, menu, actions, empty, slots, searching = false, banner, peek }) {
 	const splash = useDecoded(useSplash(member, profile, splashOf));
 	const resolved = useName(member, name);
+	const [menuAt, setMenuAt] = d(null);
 	if (!member) return u("div", {
 		class: "rlc-col",
 		"data-empty": "true",
@@ -820,12 +1132,20 @@ function Column({ member, profile, name, splash: splashOf, isLocal = false, show
 		slots
 	] });
 	const waiting = member.ready === false && !member.isBot && !searching;
+	const hasActions = !!actions?.length;
 	return u("div", {
 		class: "rlc-col",
 		"data-local": isLocal ? "true" : void 0,
 		"data-unready": waiting ? "true" : void 0,
 		"data-ef-banner": banner,
 		"data-ef-peek": peek,
+		onContextMenu: hasActions ? (e) => {
+			e.preventDefault();
+			setMenuAt({
+				x: local(e.clientX),
+				y: local(e.clientY)
+			});
+		} : void 0,
 		children: [
 			waiting ? u("span", {
 				class: "rlc-col-wait",
@@ -846,7 +1166,12 @@ function Column({ member, profile, name, splash: splashOf, isLocal = false, show
 				class: "rlc-col-info",
 				children: body
 			}),
-			menu
+			menu,
+			menuAt && hasActions ? u(ContextMenu, {
+				items: actions,
+				at: menuAt,
+				onClose: () => setMenuAt(null)
+			}) : null
 		]
 	});
 }
@@ -910,7 +1235,9 @@ function init_Stage() {
 		init_i18n();
 		init_Rank();
 		init_useDecoded();
+		init_geometry();
 		init_Invites();
+		init_MemberMenu();
 		init_Positions();
 		init_jsxRuntime();
 	})))();
@@ -1335,6 +1662,8 @@ function Lobby({ lcu, onModes }) {
 		return () => void (live = false);
 	}, [quickPlay]);
 	const [kicking, setKicking] = d(null);
+	const [blocking, setBlocking] = d(null);
+	const [requested, setRequested] = d(() => new Set());
 	const bots = useBots(lcu.lobby.value.data?.gameConfig.isCustom === true, lcu.game);
 	const switchTeam = useAction((team) => request("POST", `/lol-lobby/v2/lobby/team/TEAM${team === 100 ? 1 : 2}`));
 	const moveTo = useAction((subteamIndex, intraSubteamPosition) => request("PUT", "/lol-lobby/v2/lobby/subteamData", {
@@ -1354,34 +1683,68 @@ function Lobby({ lcu, onModes }) {
 		children: [u(LobbyTools, {
 			canInvite: false,
 			inviteLabel: t("invite"),
-			onInvite: () => {}
-		}), u(PlatePeek, { lobby: section })]
+			onInvite: () => {},
+			children: u(Safe, { children: u(MusicTool, { doc: lcu.audioSettings.value.data }) })
+		}), u(Safe, { children: u(PlatePeek, { lobby: section }) })]
 	});
 	const local = data.localMember;
 	const config = data.gameConfig;
 	const leader = local.isLeader;
 	const canInvite = leader || local.allowedInviteOthers;
 	const isLocal = (m) => m.summonerId === local.summonerId;
-	const memberMenu = (m, team = m.teamId) => leader && m.isBot ? u(MemberMenu, { items: [{
-		label: t("removeBot"),
-		run: () => void request("DELETE", `/lol-lobby/v1/lobby/custom/bots/${encodeURIComponent(m.summonerInternalName || "bot")}/${encodeURIComponent(m.botUuid)}/${team}`).catch(() => {})
-	}] }) : leader && !isLocal(m) ? u(MemberMenu, { items: [
-		{
-			label: t("promote"),
-			run: () => void request("POST", `${MEMBERS}/${m.summonerId}/promote`).catch(() => {})
-		},
-		m.allowedInviteOthers ? {
-			label: t("revokeInvite"),
-			run: () => void request("POST", `${MEMBERS}/${m.summonerId}/revoke-invite`).catch(() => {})
-		} : {
-			label: t("grantInvite"),
-			run: () => void request("POST", `${MEMBERS}/${m.summonerId}/grant-invite`).catch(() => {})
-		},
-		{
-			label: t("kick"),
-			run: () => setKicking(m)
-		}
-	] }) : null;
+	const searching = lcu.search.value.data?.isCurrentlyInQueue === true;
+	const friends = new Set((lcu.friends.value.data ?? []).map((f) => f.puuid));
+	const nameOf = (m) => m.summonerName || names.get(m.puuid) || "";
+	const befriend = (m) => void request("POST", "/lol-chat/v2/friend-requests", {
+		direction: "out",
+		puuid: m.puuid
+	}).then(() => {
+		setRequested((s) => new Set(s).add(m.puuid));
+		window.Toast?.success(t("pgFriendSent"));
+	}).catch(() => {});
+	const actionsFor = (m, team = m.teamId) => {
+		if (m.isBot) return leader ? [{
+			label: t("removeBot"),
+			run: () => void request("DELETE", `/lol-lobby/v1/lobby/custom/bots/${encodeURIComponent(m.summonerInternalName || "bot")}/${encodeURIComponent(m.botUuid)}/${team}`).catch(() => {})
+		}] : [];
+		if (isLocal(m)) return [];
+		const friend = friends.has(m.puuid) || requested.has(m.puuid) ? [] : [{
+			label: t("sendFriendRequest"),
+			run: () => befriend(m)
+		}];
+		const profile = {
+			label: t("viewProfile"),
+			run: () => openProfile(m.puuid)
+		};
+		if (leader && !searching) return [
+			{
+				label: t("promote"),
+				run: () => void request("POST", `${MEMBERS}/${m.summonerId}/promote`).catch(() => {})
+			},
+			{
+				label: t("kick"),
+				run: () => setKicking(m)
+			},
+			...friend,
+			m.allowedInviteOthers ? {
+				label: t("revokeInvite"),
+				run: () => void request("POST", `${MEMBERS}/${m.summonerId}/revoke-invite`).catch(() => {})
+			} : {
+				label: t("grantInvite"),
+				run: () => void request("POST", `${MEMBERS}/${m.summonerId}/grant-invite`).catch(() => {})
+			},
+			profile
+		];
+		return [
+			...friend,
+			{
+				label: t("blockPlayer"),
+				run: () => setBlocking(m)
+			},
+			profile
+		];
+	};
+	const memberMenu = (m, team = m.teamId) => leader && !isLocal(m) ? u(MemberMenu, { items: actionsFor(m, team) }) : null;
 	const inviteSlot = leader || local.allowedInviteOthers ? u("button", {
 		type: "button",
 		class: "rlc-col-invite",
@@ -1406,8 +1769,9 @@ function Lobby({ lcu, onModes }) {
 		editPositions: m ? isLocal(m) : false,
 		rankQueue: rankedQueueOf(config.queueId),
 		menu: m ? isLocal(m) && banners.has(m.puuid || m.botUuid) ? u(BannerPicker, {}) : memberMenu(m, team) : null,
+		actions: m ? actionsFor(m, team) : void 0,
 		empty,
-		searching: lcu.search.value.data?.isCurrentlyInQueue === true,
+		searching,
 		slots: quickPlay && m && !m.isBot ? u(SlotStrip, {
 			slots: m.playerSlots,
 			champions,
@@ -1540,6 +1904,9 @@ function Lobby({ lcu, onModes }) {
 			bar,
 			panel === "invite" ? u(InviteFriends, {
 				friends: lcu.friends.value.data ?? [],
+				groups: lcu.friendGroups.value.data ?? [],
+				me: lcu.chatMe.value.data,
+				memberIds: data.members.map((m) => m.summonerId),
 				exclude: new Set(data.members.map((m) => m.puuid)),
 				onClose: () => setPanel(null)
 			}) : null,
@@ -1558,7 +1925,7 @@ function Lobby({ lcu, onModes }) {
 				onClose: () => setPanel(null)
 			}) : null,
 			kicking ? u(Confirm, {
-				message: `${t("kickConfirm")} ${kicking.summonerName}`,
+				message: `${t("kickConfirm")} ${nameOf(kicking)}`,
 				confirmLabel: t("kick"),
 				onConfirm: () => {
 					request("POST", `${MEMBERS}/${kicking.summonerId}/kick`).catch(() => {});
@@ -1566,12 +1933,25 @@ function Lobby({ lcu, onModes }) {
 				},
 				onCancel: () => setKicking(null)
 			}) : null,
+			blocking ? u(Confirm, {
+				message: `${t("blockConfirm")} ${nameOf(blocking)}`,
+				confirmLabel: t("blockPlayer"),
+				onConfirm: () => {
+					request("POST", "/lol-chat/v1/blocked-players", {
+						summonerId: blocking.summonerId,
+						puuid: blocking.puuid
+					}).catch(() => {});
+					setBlocking(null);
+				},
+				onCancel: () => setBlocking(null)
+			}) : null,
 			u(LobbyTools, {
 				canInvite: toolInvite,
 				inviteLabel: t("invite"),
-				onInvite: () => setPanel("invite")
+				onInvite: () => setPanel("invite"),
+				children: u(Safe, { children: u(MusicTool, { doc: lcu.audioSettings.value.data }) })
 			}),
-			u(PlatePeek, { lobby: section })
+			u(Safe, { children: u(PlatePeek, { lobby: section }) })
 		]
 	});
 }
@@ -1583,7 +1963,7 @@ function lobbyEmblem(lcu) {
 	return mode === "ARAM" || mode.startsWith("KIWI") ? "aram" : mode === "CLASSIC" || mode === "SWIFTPLAY" ? "sr" : "other";
 }
 function LobbyBar({ lcu, title, subtitle, onTitle, leader, partyType, start, children }) {
-	const leave = useAction(() => request("DELETE", "/lol-lobby/v2/lobby"));
+	const leave = useAction(() => leaveLobby(lcu));
 	const begin = useAction((path) => request("POST", path));
 	const cancel = useAction(() => request("DELETE", "/lol-lobby/v2/lobby/matchmaking/search"));
 	const party = useAction((type) => request("PUT", "/lol-lobby/v2/lobby/partyType", type));
@@ -1695,22 +2075,26 @@ function init_Lobby() {
 		init_useAction();
 		init_BotPicker();
 		init_format();
+		init_leave();
 		init_InviteFriends();
 		init_Invites();
 		init_MemberMenu();
+		init_nav();
 		init_Stage();
 		init_logic();
 		init_QuickPlay();
 		init_rose();
 		init_banners();
 		init_LobbyTools();
+		init_MusicTool();
 		init_BannerPicker();
 		init_PlatePeek();
 		init_useFlip();
+		init_Boundary();
 		init_jsxRuntime();
 		MEMBERS = "/lol-lobby/v2/lobby/members";
 		lobbyPanelOpen = y(false);
 	})))();
 }
 
-export { init_MemberMenu as a, formatClock as c, useClock as d, MemberMenu as i, init_format as l, init_Lobby as n, friendDrag as o, lobbyPanelOpen as r, init_InviteFriends as s, Lobby as t, positionKey as u };
+export { init_MemberMenu as a, init_leave as c, init_format as d, positionKey as f, MemberMenu as i, leaveLobby as l, init_Lobby as n, friendDrag as o, useClock as p, lobbyPanelOpen as r, init_InviteFriends as s, Lobby as t, formatClock as u };

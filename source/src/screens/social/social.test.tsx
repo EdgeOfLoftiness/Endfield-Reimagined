@@ -220,6 +220,55 @@ test('message sound: my own message that comes back with only the obfuscated puu
   expect(play).not.toHaveBeenCalled();
 });
 
+function scrollBox(el: HTMLElement, height: number, view = 100) {
+  Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => height });
+  Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => view });
+}
+
+test('room chat: one compact line per message with the author every time; the time only shows on hover (it is still there)', async () => {
+  fetchMock.mockImplementation(async (url: string) => (url.endsWith('/messages') ? new Response(JSON.stringify([msg('m1', 'mid?'), msg('m2', 'top then'), { ...msg('m3', 'ok', 'me'), type: 'groupchat' }]), { status: 200 }) : new Response(null, { status: 204 })));
+  const lcu = withValues({ conversations: ready([{ id: 'room@lol-lobby.pvp.net', unreadMessageCount: 0, type: 'customGame' }]), chatMe: ready({ puuid: 'me' }) });
+  act(() => render(<ContextChat lcu={lcu} roomId="room" />, root));
+  await settle();
+  expect(root.querySelector('.rlc-chat-body')!.getAttribute('data-compact')).toBe('true');
+  expect([...root.querySelectorAll('.rlc-chat-msg')].map((m) => m.querySelector('.rlc-chat-author')?.textContent)).toEqual([expect.any(String), expect.any(String), 'You']);
+  expect(root.querySelectorAll('.rlc-chat-msg small')).toHaveLength(3);
+});
+
+test('chat scroll: new messages follow you only while you are at the bottom; reading above shows "N new messages" instead of jumping; your own message always goes down', async () => {
+  fetchMock.mockImplementation(async (url: string) => (url.endsWith('/messages') ? new Response(JSON.stringify([msg('m1', 'one'), msg('m2', 'two')]), { status: 200 }) : new Response(null, { status: 204 })));
+  const lcu = withValues({ conversations: ready([{ id: 'room@lol-lobby.pvp.net', unreadMessageCount: 0, type: 'customGame' }]), chatMe: ready({ puuid: 'me' }) });
+  act(() => render(<ContextChat lcu={lcu} roomId="room" />, root));
+  await settle();
+  const list = root.querySelector<HTMLElement>('.rlc-chat-msgs')!;
+  scrollBox(list, 1000);
+  list.scrollTop = 900;
+  act(() => void list.dispatchEvent(new Event('scroll')));
+  act(() => emit('/lol-chat/v1/conversations/room@lol-lobby.pvp.net/messages/m3', 'Create', { ...msg('m3', 'three'), type: 'groupchat' }));
+  expect(list.scrollTop).toBe(1000);
+  expect(root.querySelector('.rlc-chat-unseen')).toBeNull();
+  list.scrollTop = 200;
+  act(() => void list.dispatchEvent(new Event('scroll')));
+  act(() => emit('/lol-chat/v1/conversations/room@lol-lobby.pvp.net/messages/m4', 'Create', { ...msg('m4', 'four'), type: 'groupchat' }));
+  act(() => emit('/lol-chat/v1/conversations/room@lol-lobby.pvp.net/messages/m5', 'Create', { ...msg('m5', 'five'), type: 'groupchat' }));
+  expect(list.scrollTop).toBe(200);
+  expect(root.querySelector('.rlc-chat-unseen')!.textContent).toBe('2 new messages ↓');
+  act(() => root.querySelector<HTMLButtonElement>('.rlc-chat-unseen')!.click());
+  expect(list.scrollTop).toBe(1000);
+  expect(root.querySelector('.rlc-chat-unseen')).toBeNull();
+  list.scrollTop = 100;
+  act(() => void list.dispatchEvent(new Event('scroll')));
+  act(() => emit('/lol-chat/v1/conversations/room@lol-lobby.pvp.net/messages/m6', 'Create', { ...msg('m6', 'mine', 'me'), type: 'groupchat' }));
+  expect(list.scrollTop).toBe(1000);
+  list.scrollTop = 100;
+  act(() => void list.dispatchEvent(new Event('scroll')));
+  act(() => emit('/lol-chat/v1/conversations/room@lol-lobby.pvp.net/messages/m7', 'Create', { ...msg('m7', 'seven'), type: 'groupchat' }));
+  expect(root.querySelector('.rlc-chat-unseen')!.textContent).toBe('1 new message ↓');
+  list.scrollTop = 1000 - 100 - 10;
+  act(() => void list.dispatchEvent(new Event('scroll')));
+  expect(root.querySelector('.rlc-chat-unseen')).toBeNull();
+});
+
 test('context chat without a matching room does not show', () => {
   act(() => render(<ContextChat lcu={withValues({ conversations: ready([]) })} roomId="none" />, root));
   expect(root.querySelector('.rlc-ctx')).toBeNull();

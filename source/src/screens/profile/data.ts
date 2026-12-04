@@ -24,6 +24,7 @@ export interface Identity {
 }
 export interface Game {
   gameId: number;
+  platformId?: string;
   queueId: number;
   gameType?: string;
   gameVersion?: string;

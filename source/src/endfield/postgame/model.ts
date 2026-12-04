@@ -12,6 +12,7 @@ const EOG: Record<string, string> = {
   magicDamageDealtToChampions: 'MAGIC_DAMAGE_DEALT_TO_CHAMPIONS',
   trueDamageDealtToChampions: 'TRUE_DAMAGE_DEALT_TO_CHAMPIONS',
   totalDamageTaken: 'TOTAL_DAMAGE_TAKEN',
+  totalDamageTakenFromChampions: 'TOTAL_DAMAGE_TAKEN_FROM_CHAMPIONS',
   physicalDamageTaken: 'PHYSICAL_DAMAGE_TAKEN',
   magicalDamageTaken: 'MAGIC_DAMAGE_TAKEN',
   trueDamageTaken: 'TRUE_DAMAGE_TAKEN',
@@ -33,6 +34,11 @@ const EOG: Record<string, string> = {
   totalDamageShieldedOnTeammates: 'TOTAL_DAMAGE_SHIELDED_ON_TEAMMATES',
 };
 
+for (let slot = 0; slot < 6; slot++) {
+  EOG[`perk${slot}`] = `PERK${slot}`;
+  for (let v = 1; v <= 3; v++) EOG[`perk${slot}Var${v}`] = `PERK${slot}_VAR${v}`;
+}
+
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'boolean' ? Number(v) : undefined);
 
 export type Position = 'TOP' | 'JUNGLE' | 'MIDDLE' | 'BOTTOM' | 'UTILITY';
@@ -50,9 +56,11 @@ export interface Metrics {
   cs: number;
   dpm?: number;
   tpm?: number;
+  tpmChamps?: number;
   gpm?: number;
   cspm: number;
   vspm?: number;
+  wpm?: number;
   conv?: number;
   dpg?: number;
   perLife?: number;
@@ -92,10 +100,13 @@ export interface Model {
   map: number | null;
   players: Player[];
   source: 'eog' | 'game';
+  replay?: boolean;
 }
 
 export interface TimelineFrame {
+  timestamp?: number;
   participantFrames?: Record<string, { position?: { x: number; y: number }; minionsKilled?: number; jungleMinionsKilled?: number; totalGold?: number; xp?: number }>;
+  events?: unknown[];
 }
 export interface Timeline {
   frames?: TimelineFrame[];
@@ -193,6 +204,27 @@ export function fromGame(game: Game | null | undefined): Model | null {
   return { gameId: game.gameId, duration: game.gameDuration ?? 0, mode: game.gameMode ?? '', map: game.mapId ?? null, players, source: 'game' };
 }
 
+export function fromRofl(file: { gameLength: number; players: Array<Record<string, string>> } | null | undefined): Model | null {
+  if (!file?.players?.length) return null;
+  const teams = [100, 200].map((teamId) => {
+    const players = file.players.filter((p) => Number(p.TEAM) === teamId);
+    return {
+      teamId,
+      isWinningTeam: players.some((p) => p.WIN === 'Win'),
+      players: players.map((p) => ({
+        teamId,
+        championId: 0,
+        championName: '',
+        riotIdGameName: p.RIOT_ID_GAME_NAME ?? '',
+        puuid: p.PUUID ?? '',
+        detectedTeamPosition: p.TEAM_POSITION ?? '',
+        stats: Object.fromEntries(Object.entries(p).map(([k, v]) => [k, Number(v)])),
+      })),
+    };
+  });
+  return fromEog({ gameLength: Math.round(file.gameLength / 1000), teams });
+}
+
 export function merge(fromG: Model | null, fromE: Model | null): Model | null {
   if (!fromG) return fromE;
   if (!fromE) return fromG;
@@ -276,9 +308,11 @@ export function derive(model: Model): void {
       cs,
       dpm: ratio(dmg, min),
       tpm: ratio(taken, min),
+      tpmChamps: ratio(S(p, 'totalDamageTakenFromChampions'), min),
       gpm: ratio(gold, min),
       cspm: cs / min,
       vspm: ratio(S(p, 'visionScore'), min),
+      wpm: ratio(S(p, 'wardsPlaced'), min),
       conv: ratio(dmg, taken),
       dpg: ratio(dmg, gold),
       perLife: ratio(dmg, d + 1),
@@ -297,10 +331,12 @@ export function derive(model: Model): void {
 
 const finite = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
 
-export const rank = (players: Player[], f: (p: Player) => number | null | undefined, me: Player): number | null => {
+export const rank = (players: Player[], f: (p: Player) => number | null | undefined, me: Player, low = false): number | null => {
   const v = f(me);
-  return finite(v) ? 1 + players.filter((p) => finite(f(p)) && f(p)! > v).length : null;
+  return finite(v) ? 1 + players.filter((p) => finite(f(p)) && (low ? f(p)! < v : f(p)! > v)).length : null;
 };
+
+export const lessIsBetterTaken = (pos: Position | null) => pos === 'BOTTOM' || pos === 'MIDDLE';
 
 export const avg = (players: Player[], f: (p: Player) => number | null | undefined): number | undefined => {
   const vs = players.map(f).filter(finite);

@@ -1,17 +1,38 @@
 import { t as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n, t as clientLocale } from "./i18n.js";
-import { _ as S$1, a as init_signals_core_module, c as A, d as T, f as b, h as $, l as F, m as init_hooks, n as u, o as j, p as d, r as init_signals_module, t as init_jsxRuntime, x, y as init_preact } from "./vendor.js";
-import { A as init_Confirm, H as init_prefs, M as init_layer, P as shown, U as prefs, h as liteAuto, k as Confirm, m as isLite, p as init_perf } from "./shell.js";
+import { S as init_preact, _ as $, b as S$1, f as T, h as init_hooks, l as A, m as d, n as u, o as init_signals_core_module, p as b, r as init_signals_module, s as j, t as init_jsxRuntime, u as F, w as x } from "./vendor.js";
 import { l as init_request, u as request } from "./lcu.js";
-import { E as useAction, S as init_Crossfade, T as init_useAction, _ as rankedQueueOf, b as useEscape, d as roleOf, f as init_useDecoded, g as init_Rank, l as RoleIcon, p as useDecoded, u as init_RoleIcon, x as Crossfade, y as init_useEscape } from "./ui.js";
-import { i as init_data, n as getJson } from "./screens-profile.js";
-import { a as init_MemberMenu, i as MemberMenu, l as init_format, u as positionKey } from "./screens-lobby.js";
-import { _ as unavailable, a as arenaSubteams, c as banPhase, d as flatActions, f as init_logic, g as selectPhase, h as remainingSeconds, i as arenaPickOrder, l as banSlots, m as myTurn, n as allyWants, o as arenaTeamSize, p as laneOpponent, r as arenaBanCells, s as banIntents, t as actingCells, u as displayedChampion, v as watching } from "./screens-champselect.js";
+import { D as init_SkinPreview, F as init_useAction, I as useAction, M as init_Rank, N as rankedQueueOf, O as init_useEscape, S as init_Crossfade, T as SkinPreview, d as init_RoleIcon, f as roleOf, g as layoutScale, h as init_geometry, k as useEscape, m as useDecoded, p as init_useDecoded, u as RoleIcon, v as localRect, x as Crossfade } from "./ui.js";
+import { i as getJson, o as init_data } from "./screens-profile.js";
+import { H as init_Confirm, N as init_layer, P as shown, S as liteAuto, U as Safe, V as Confirm, W as init_Boundary, b as init_perf, nt as init_prefs, rt as prefs, x as isLite } from "./shell.js";
+import { a as init_MemberMenu, d as init_format, f as positionKey, i as MemberMenu, u as formatClock } from "./screens-lobby.js";
+import { _ as init_spectate, c as init_SpectateNotice, m as SPECTATE, o as EyeIcon, v as leaveSpectate, x as watchJob, y as spectatorSession } from "./screens-social.js";
+import { _ as selectPhase, a as arenaPickOrder, c as banIntents, d as displayedChampion, f as flatActions, g as remainingSeconds, h as myTurn, i as arenaBanCells, l as banPhase, m as laneOpponent, n as actingCells, o as arenaSubteams, p as init_logic, r as allyWants, s as arenaTeamSize, u as banSlots, v as unavailable, y as watching } from "./screens-champselect.js";
 import { A as roseStatus, C as chooseRoseSkin, E as roseChoice, N as useRose, O as roseModSelected, S as chooseRoseChroma, T as requestRoseMods, j as selectRoseMod, k as roseMods, w as init_rose } from "./plugins.js";
 import { S as usePulse, _ as init_fx, a as init_Drawer, b as useChangePulse, c as ArenaTeams, d as Badge, f as Team, g as useCellName, h as subteamLabel, i as LANES$1, l as BRAVERY_BG, m as init_Teams, n as Drawer, o as useGridControls, p as foeName, r as GridControls, s as useMasteryPoints, t as ChampionGrid, u as BRAVERY_ICON, v as useBanReveal, x as useLockEvent, y as useBraveryEvent } from "./Drawer.js";
-import { n as init_SkinPreview, t as SkinPreview } from "./SkinPreview.js";
-import { i as useApplyOnLock, r as init_RuneEditor, t as RuneEditor } from "./RuneEditor.js";
+import { a as RecommendIcon, i as useApplyOnLock, o as init_RecommendIcon, r as init_RuneEditor, t as RuneEditor } from "./RuneEditor.js";
 import { n as dodgeAvailable, r as init_dodge, t as dodge } from "./dodge.js";
+
+function PickWave({ seconds }) {
+	return u("div", {
+		class: "rlc-cs-wave",
+		"data-urgent": seconds > 0 && seconds <= 5 ? "true" : void 0,
+		"aria-hidden": "true",
+		children: [
+			u("i", { class: "rlc-cs-wave-edge" }, `edge-${seconds}`),
+			u("i", { class: "rlc-cs-wave-ring" }, `crest-${seconds}`),
+			u("i", {
+				class: "rlc-cs-wave-ring",
+				"data-trail": "true"
+			}, `trail-${seconds}`)
+		]
+	});
+}
+function init_PickWave() {
+	return (init_PickWave = __esmMin((() => {
+		init_jsxRuntime();
+	})))();
+}
 
 function SkinCarousel({ skins, me, rose = false, pick = null, onPick, flow = false }) {
 	const apply = useAction((selectedSkinId) => request("PATCH", MY_SELECTION, { selectedSkinId }));
@@ -65,8 +86,8 @@ function SkinCarousel({ skins, me, rose = false, pick = null, onPick, flow = fal
 	};
 	const showChromas = (s, el) => {
 		keep();
-		const box = carousel.current?.getBoundingClientRect();
-		const r = el.getBoundingClientRect();
+		const box = carousel.current ? localRect(carousel.current) : null;
+		const r = localRect(el);
 		setHovered({
 			skin: s,
 			x: r.left + r.width / 2 - (box?.left ?? 0)
@@ -424,16 +445,37 @@ function Loadout({ me, spells, gameMode, pageName, keystone, onRunes, summonerId
 						alt: rune.name,
 						title: rune.name
 					}) : null,
-					u("span", {
+					u("button", {
+						type: "button",
 						class: "rlc-cs-page-name",
+						title: t("runeOpenEdit"),
+						onClick: () => onRunes("editor"),
 						children: pageName ?? t("runeNoPage")
 					}),
 					u("button", {
 						type: "button",
-						class: "rlc-button",
-						"data-variant": "pill",
-						onClick: onRunes,
-						children: t("runeOpen")
+						class: "rlc-cs-rune-btn",
+						"aria-label": t("runeOpenRecommended"),
+						title: t("runeOpenRecommended"),
+						onClick: () => onRunes("recommender"),
+						children: [u(RecommendIcon, {}), u("span", { children: t("runeRecommender") })]
+					}),
+					u("button", {
+						type: "button",
+						class: "rlc-cs-rune-btn",
+						"aria-label": t("runeOpenEdit"),
+						title: t("runeOpenEdit"),
+						onClick: () => onRunes("editor"),
+						children: [u("svg", {
+							viewBox: "0 0 16 16",
+							width: "14",
+							height: "14",
+							"aria-hidden": "true",
+							children: u("path", {
+								fill: "currentColor",
+								d: "M11.3 1.3a1 1 0 0 1 1.4 0l2 2a1 1 0 0 1 0 1.4L5.4 14H2v-3.4l9.3-9.3ZM3.5 11.2v1.3h1.3l7.7-7.7-1.3-1.3-7.7 7.7Z"
+							})
+						}), u("span", { children: t("runeEditor") })]
 					})
 				]
 			}),
@@ -451,6 +493,8 @@ function init_Loadout() {
 		init_useAction();
 		init_data();
 		init_rose();
+		init_RecommendIcon();
+		init_geometry();
 		init_jsxRuntime();
 		MY_SELECTION = "/lol-champ-select/v1/session/my-selection";
 		CHROMA_HIDE_MS = 160;
@@ -583,7 +627,7 @@ function createStage(canvas, scene, { dprCap = 1.5, fps = 0 } = {}) {
 			sized = true;
 			w = canvas.clientWidth;
 			h = canvas.clientHeight;
-			const dpr = Math.min(globalThis.devicePixelRatio || 1, dprCap);
+			const dpr = Math.min((globalThis.devicePixelRatio || 1) / layoutScale.peek(), dprCap);
 			canvas.width = Math.max(1, Math.round(w * dpr));
 			canvas.height = Math.max(1, Math.round(h * dpr));
 			scene.resize?.(w, h);
@@ -671,6 +715,7 @@ function init_stage() {
 		init_layer();
 		init_perf();
 		init_prefs();
+		init_geometry();
 		init_gl();
 		reducedMotion = () => prefs.value.motion !== "full" || isLite(prefs.value.lite, liteAuto.value) || globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 	})))();
@@ -1070,8 +1115,9 @@ function CrowdIntro({ ids, champions }) {
 		if (!home) return;
 		const screen = box.current?.closest(".rlc-champselect");
 		for (const el of box.current?.querySelectorAll(".rlc-cs-fvb > i") ?? []) {
-			const to = screen?.querySelector(`.rlc-cs-favs [data-fav="${el.dataset.fav}"]`)?.getBoundingClientRect();
-			const from = el.getBoundingClientRect();
+			const target = screen?.querySelector(`.rlc-cs-favs [data-fav="${el.dataset.fav}"]`);
+			const to = target ? localRect(target) : null;
+			const from = localRect(el);
 			if (to?.width && from.width) el.style.transform = `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width})`;
 		}
 	}, [home]);
@@ -1126,6 +1172,7 @@ function init_Arena() {
 		init_hooks();
 		init_i18n();
 		init_Teams();
+		init_geometry();
 		init_jsxRuntime();
 		FAV_MS = 3e3;
 		FAV_HOME_MS = 2200;
@@ -1197,8 +1244,9 @@ function BanReveal({ bans, champions, groups }) {
 		if (step < 3) return;
 		const screen = box.current?.closest(".rlc-champselect");
 		for (const el of box.current?.querySelectorAll(".rlc-cs-rv") ?? []) {
-			const to = screen?.querySelector(groups ? `[data-ban-cell="${el.dataset.cell}"]` : `.rlc-cs-banstrip .rlc-cs-bans[data-side="${el.dataset.side}"] [data-slot="${el.dataset.slot}"]`)?.getBoundingClientRect();
-			const from = el.getBoundingClientRect();
+			const target = screen?.querySelector(groups ? `[data-ban-cell="${el.dataset.cell}"]` : `.rlc-cs-banstrip .rlc-cs-bans[data-side="${el.dataset.side}"] [data-slot="${el.dataset.slot}"]`);
+			const to = target ? localRect(target) : null;
+			const from = localRect(el);
 			if (to?.width && from.width) el.style.transform = `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width})`;
 		}
 	}, [step]);
@@ -1270,6 +1318,7 @@ function init_Bans() {
 	return (init_Bans = __esmMin((() => {
 		init_hooks();
 		init_i18n();
+		init_geometry();
 		init_jsxRuntime();
 		UP_MS = 200;
 		STRUCK_MS = 900;
@@ -3488,7 +3537,7 @@ function mountRift(canvas, host, initial, opts) {
 			res = null;
 		},
 		draw
-	});
+	}, { fps: 30 });
 	if (!stage) return null;
 	const fail = () => {
 		if (disposed) return;
@@ -3838,14 +3887,16 @@ function init_RiftScene() {
 		init_rift();
 		init_riftScene();
 		init_Teams();
+		init_geometry();
 		init_jsxRuntime();
 		REPLAY_MS$2 = 9e4;
 		seenAt$2 = -Infinity;
 		freeArea = (host) => (w, h) => {
-			const o = host.getBoundingClientRect();
-			const center = host.parentElement?.querySelector(".rlc-cs-center")?.getBoundingClientRect();
-			const head = host.parentElement?.querySelector(".rlc-cs-head")?.getBoundingClientRect();
-			const label = host.querySelector(".rlc-cs-map-side")?.getBoundingClientRect();
+			const rect = (el) => el ? localRect(el) : void 0;
+			const o = localRect(host);
+			const center = rect(host.parentElement?.querySelector(".rlc-cs-center"));
+			const head = rect(host.parentElement?.querySelector(".rlc-cs-head"));
+			const label = rect(host.querySelector(".rlc-cs-map-side"));
 			if (!center?.width) return [
 				w * .2,
 				h * .16,
@@ -4031,7 +4082,7 @@ function mountAbyss(canvas, host, initial, opts) {
 			res = null;
 		},
 		draw
-	});
+	}, { fps: 30 });
 	if (!stage) return null;
 	const fail = () => {
 		if (disposed) return;
@@ -4369,7 +4420,7 @@ function mountArena(canvas, host, initial, opts) {
 			res = null;
 		},
 		draw
-	});
+	}, { fps: 30 });
 	if (!stage) return null;
 	const fail = () => {
 		if (disposed) return;
@@ -4729,12 +4780,266 @@ function init_MapSide() {
 	})))();
 }
 
+function permutations(items) {
+	if (items.length <= 1) return [items.slice()];
+	return items.flatMap((item, i) => permutations([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [item, ...rest]));
+}
+function fit(c, lane, lanes) {
+	let score = c.spell1Id === SMITE || c.spell2Id === SMITE ? lane === "JUNGLE" ? 100 : -100 : 0;
+	const rank = (lanes[String(c.championId)]?.recommendedPositions ?? []).map(roleOf).indexOf(lane);
+	if (rank >= 0) score += 10 - 3 * rank;
+	return score;
+}
+function assignLanes(cells, lanes) {
+	if (cells.length !== LANE_ORDER.length) return null;
+	const placed = new Map();
+	for (const c of cells) {
+		const role = roleOf(c.assignedPosition);
+		if (LANE_ORDER.includes(role) && ![...placed.values()].includes(role)) placed.set(c.cellId, role);
+	}
+	const free = cells.filter((c) => !placed.has(c.cellId));
+	const open = LANE_ORDER.filter((l) => ![...placed.values()].includes(l));
+	let best = -Infinity;
+	let pick = open.slice();
+	for (const order of permutations(open)) {
+		const score = order.reduce((sum, lane, i) => sum + fit(free[i], lane, lanes), 0);
+		if (score > best) {
+			best = score;
+			pick = order;
+		}
+	}
+	free.forEach((c, i) => placed.set(c.cellId, pick[i]));
+	return placed;
+}
+function laneRows(blue, red, lanes, rift) {
+	const b = rift ? assignLanes(blue, lanes) : null;
+	const r = rift ? assignLanes(red, lanes) : null;
+	if (b && r) return LANE_ORDER.map((lane) => ({
+		lane,
+		blue: blue.find((c) => b.get(c.cellId) === lane) ?? null,
+		red: red.find((c) => r.get(c.cellId) === lane) ?? null
+	}));
+	return Array.from({ length: Math.max(blue.length, red.length) }, (_, i) => ({
+		lane: null,
+		blue: blue[i] ?? null,
+		red: red[i] ?? null
+	}));
+}
+function useNow() {
+	const [now, setNow] = d(Date.now());
+	A(() => {
+		const id = setInterval(() => setNow(Date.now()), 1e3);
+		return () => clearInterval(id);
+	}, []);
+	return now;
+}
+function Seat({ cell, side, champions, spells, friend }) {
+	if (!cell) return u("div", {
+		class: "rlc-spec-seat",
+		"data-side": side,
+		"data-empty": "true"
+	});
+	const champ = cell.championId > 0 ? champions.get(cell.championId) : void 0;
+	const mine = !!friend && cell.puuid === friend;
+	return u("div", {
+		class: "rlc-spec-seat",
+		"data-side": side,
+		"data-friend": mine ? "true" : void 0,
+		children: [
+			u("span", {
+				class: "rlc-spec-champ",
+				children: champ?.icon ? u("img", {
+					src: champ.icon,
+					alt: ""
+				}) : null
+			}),
+			u("span", {
+				class: "rlc-spec-who",
+				children: [u("b", { children: champ?.name ?? "—" }), mine ? u("small", {
+					class: "rlc-spec-friend",
+					children: [u(EyeIcon, {}), t("specFriend")]
+				}) : null]
+			}),
+			u("span", {
+				class: "rlc-spec-spells",
+				"aria-hidden": "true",
+				children: [cell.spell1Id, cell.spell2Id].map((id, i) => {
+					const spell = id ? spells.get(id) : void 0;
+					return spell?.icon ? u("img", {
+						src: spell.icon,
+						alt: ""
+					}, i) : u("i", {}, i);
+				})
+			})
+		]
+	});
+}
+function SpectateWait({ lcu, session, champions, spells = new Map() }) {
+	const now = useNow();
+	const [start] = d(() => Date.now());
+	const [status, setStatus] = d("idle");
+	const timer = session.timer;
+	const endAt = b(() => timer && !timer.isInfinite && timer.adjustedTimeLeftInPhase > 0 ? Date.now() + timer.adjustedTimeLeftInPhase : 0, [
+		timer?.adjustedTimeLeftInPhase,
+		timer?.internalNowInEpochMs,
+		timer?.isInfinite
+	]);
+	const job = watchJob.value;
+	const name = job?.name ?? "";
+	const friend = job ? lcu.friends.value.data?.find((f) => f.id === job.id) : void 0;
+	const over = !!friend && friend.lol?.gameStatus !== "inGame" && friend.lol?.gameStatus !== "spectating";
+	const cells = [...session.myTeam, ...session.theirTeam];
+	const red = cells.filter((c) => c.team === 2);
+	const blue = cells.filter((c) => c.team !== 2);
+	const rift = (lcu.gameflowSession.value.data?.map?.id ?? 11) === 11;
+	const rows = laneRows(blue, red, lcu.lanes.value.data ?? {}, rift);
+	const left = endAt ? Math.max(0, endAt - now) : 0;
+	const total = timer?.totalTimeInPhase && timer.totalTimeInPhase > 0 ? timer.totalTimeInPhase : 0;
+	const stale = endAt ? now > endAt + STALE_MS : now - start > SPECTATE.delayMs;
+	const leave = async () => {
+		setStatus("leaving");
+		setStatus(await leaveSpectate(lcu) ? "idle" : "stuck");
+	};
+	return u("section", {
+		class: "rlc-champselect rlc-spec",
+		children: u("div", {
+			class: "rlc-spec-card",
+			role: "status",
+			"aria-live": "polite",
+			children: [
+				u("header", {
+					class: "rlc-spec-head",
+					children: [
+						u("span", {
+							class: "rlc-spec-mark",
+							"aria-hidden": "true"
+						}),
+						u("div", {
+							class: "rlc-spec-title",
+							children: [
+								u("p", {
+									class: "rlc-spec-kicker",
+									children: [u(EyeIcon, {}), u("span", { children: name ? `${t("spectate")} · ${name}` : t("spectate") })]
+								}),
+								u("h2", { children: t("specWaitTitle") }),
+								u("p", {
+									class: "rlc-spec-text",
+									children: t("specWaitText")
+								})
+							]
+						}),
+						u("div", {
+							class: "rlc-spec-clock",
+							children: [
+								u("small", { children: endAt ? t("specOpensIn") : t("specWaiting") }),
+								u("time", { children: formatClock((endAt ? left : now - start) / 1e3) }),
+								endAt && total ? u("span", {
+									class: "rlc-spec-progress",
+									"aria-hidden": "true",
+									children: u("i", { style: { width: `${Math.round(Math.min(1, Math.max(0, 1 - left / total)) * 100)}%` } })
+								}) : null
+							]
+						})
+					]
+				}),
+				rows.length ? u("div", {
+					class: "rlc-spec-board",
+					children: [u("p", {
+						class: "rlc-spec-sides",
+						children: [u("span", {
+							"data-side": "blue",
+							children: t("specBlue")
+						}), u("span", {
+							"data-side": "red",
+							children: t("specRed")
+						})]
+					}), u("ol", {
+						class: "rlc-spec-rows",
+						children: rows.map((row, i) => u("li", {
+							class: "rlc-spec-row",
+							children: [
+								u(Seat, {
+									cell: row.blue,
+									side: "blue",
+									champions,
+									spells,
+									friend: job?.puuid ?? ""
+								}),
+								u("span", {
+									class: "rlc-spec-lane",
+									title: row.lane ? t(LANE_TEXT[row.lane]) : void 0,
+									children: row.lane ? u(x, { children: [u(RoleIcon, { role: row.lane }), u("small", { children: t(LANE_TEXT[row.lane]) })] }) : u("small", { children: "VS" })
+								}),
+								u(Seat, {
+									cell: row.red,
+									side: "red",
+									champions,
+									spells,
+									friend: job?.puuid ?? ""
+								})
+							]
+						}, row.lane ?? i))
+					})]
+				}) : null,
+				u("footer", {
+					class: "rlc-spec-foot",
+					children: [status === "stuck" ? u("p", {
+						class: "rlc-spec-note",
+						children: t("specStuck")
+					}) : stale ? u("p", {
+						class: "rlc-spec-note",
+						children: t("specLong")
+					}) : over ? u("p", {
+						class: "rlc-spec-note",
+						children: t("specFriendDone")
+					}) : u("span", {}), u("button", {
+						type: "button",
+						class: "rlc-spec-leave",
+						disabled: status === "leaving",
+						onClick: () => void leave(),
+						children: status === "leaving" ? t("specLeaving") : t("leave")
+					})]
+				})
+			]
+		})
+	});
+}
+var STALE_MS, LANE_ORDER, LANE_TEXT, SMITE;
+function init_SpectateWait() {
+	return (init_SpectateWait = __esmMin((() => {
+		init_hooks();
+		init_i18n();
+		init_RoleIcon();
+		init_format();
+		init_spectate();
+		init_SpectateNotice();
+		init_jsxRuntime();
+		STALE_MS = 6e4;
+		LANE_ORDER = [
+			"TOP",
+			"JUNGLE",
+			"MIDDLE",
+			"BOTTOM",
+			"UTILITY"
+		];
+		LANE_TEXT = {
+			TOP: "specLaneTop",
+			JUNGLE: "specLaneJungle",
+			MIDDLE: "specLaneMid",
+			BOTTOM: "specLaneBot",
+			UTILITY: "specLaneSup"
+		};
+		SMITE = 11;
+	})))();
+}
+
 function ChampSelect({ lcu }) {
-	const session = lcu.champSelect.value.data;
+	const session = useLastSession(lcu.champSelect.value);
 	const champions = useLoaded(lcu.game.champions, EMPTY);
 	const spells = useLoaded(lcu.game.spells, EMPTY);
 	const [drawerOpen, setDrawerOpen] = d(false);
 	const [preview, setPreview] = d(null);
+	const [noBanFor, setNoBanFor] = d(null);
 	const seconds = useSelectClock(session);
 	const local = session?.myTeam.find((c) => c.cellId === session.localPlayerCellId) ?? null;
 	const shown = local ? displayedChampion(local) : null;
@@ -4849,8 +5154,17 @@ function ChampSelect({ lcu }) {
 	const quit = useAction(() => request("POST", "/lol-lobby-team-builder/champ-select/v1/session/quit"));
 	const leave = useAction(dodge);
 	const [dodging, setDodging] = d(false);
-	const [runesOpen, setRunesOpen] = d(false);
+	const [runesTab, setRunesTab] = d(null);
+	const runesOpen = runesTab !== null;
+	const setRunesOpen = (open) => setRunesTab(open || null);
+	const gameStarting = session?.timer?.phase === "GAME_STARTING";
+	A(() => {
+		if (gameStarting) setRunesOpen(false);
+	}, [gameStarting]);
 	useEscape(() => !runesOpen && setDrawerOpen(false));
+	const sectionRef = T(null);
+	const headRef = T(null);
+	useHeadHeight(sectionRef, headRef, runesOpen);
 	const lanes = lcu.lanes.value.data ?? {};
 	const position = local ? local.assignedPosition || (lanes[String(shown?.championId ?? 0)]?.recommendedPositions?.[0] ?? "") : "";
 	const gameMode = lcu.gameflowSession.value.data?.gameData?.queue?.gameMode ?? null;
@@ -4862,10 +5176,17 @@ function ChampSelect({ lcu }) {
 		laneEnemy: laneOpponent(session.theirTeam, position, lanes),
 		champions,
 		spells,
-		me: local
+		me: local,
+		mapId: flow?.map?.id
 	} : null;
 	useApplyOnLock(lcu, reco, locked, session?.id ?? "");
 	if (!session) return u("section", { class: "rlc-champselect" });
+	if (spectatorSession(lcu, session)) return u(SpectateWait, {
+		lcu,
+		session,
+		champions,
+		spells
+	});
 	const phase = selectPhase(session);
 	const arenaSize = arenaTeamSize(flow?.gameData?.queue?.id);
 	const subteams = arenaMode ? arenaSubteams(session, arenaSize) : [];
@@ -4891,7 +5212,8 @@ function ChampSelect({ lcu }) {
 	const active = actingCells(session);
 	const blocked = unavailable(session);
 	const braveryOn = arenaMode && turn?.kind === "pick";
-	const highlighted = turn && (allowed.includes(turn.action.championId) && !blocked.has(turn.action.championId) || braveryOn && turn.action.championId === -3) ? turn.action.championId : 0;
+	const noBan = turn?.kind === "ban" && noBanFor === turn.action.id;
+	const highlighted = noBan ? -1 : turn && (allowed.includes(turn.action.championId) && !blocked.has(turn.action.championId) || braveryOn && turn.action.championId === -3) ? turn.action.championId : 0;
 	const wants = allyWants(session);
 	const owned = new Set((lcu.gridChampions.value.data ?? []).filter((c) => c.owned || c.rented || c.freeToPlayForQueue).map((c) => c.id));
 	const gridIds = [...new Set([...turn ? allowed : lcu.pickable.value.data ?? [], ...[...blocked.keys()].filter((id) => turn?.kind === "ban" || !owned.size || owned.has(id))])];
@@ -4936,7 +5258,7 @@ function ChampSelect({ lcu }) {
 		"data-kind": turn.kind,
 		disabled: !highlighted || commit.pending || hover.pending,
 		onClick: () => commit.run(turn.action.id, highlighted),
-		children: turn.kind === "ban" ? t("banAction") : t("csLock")
+		children: turn.kind === "ban" ? t(noBan ? "csBanNone" : "banAction") : t("csLock")
 	}) : null;
 	const stageId = stage.id;
 	const stageSub = stage.mode === "ban" ? t(stageId ? "banAction" : "csTitleBan") : stage.mode === "banned" ? t("csBannedByYou") : braveShow ? `${arenaWho(braveShow)} ${t("csWentBravery")}${braveShow.cellId === session.localPlayerCellId ? "" : ` · ${teamOf(braveShow)}`}` : justLocked && arenaMode ? `${arenaWho(justLocked.cell)} ${t("csLockedIn")} · ${teamOf(justLocked.cell)}${crowdIds.includes(justLocked.cell.championId) ? ` · ${t("csCrowdFavorite")}` : ""}` : justLocked ? `${justLocked.foe ? foeName(justLocked.cell, justLocked.index) : allyName(justLocked.cell)} ${t("csLockedIn")}${roleOf(justLocked.cell)}` : watch ? arenaMode ? "" : watch.foe ? t("csEnemyTeam") : `${allyName(watch.cell)} ${t("csIsPicking")}${roleOf(watch.cell)}` : previewing ? "" : locked || braveLocked ? t("csLockedYou") : turn?.kind === "pick" ? t("phasePick") : shown ? t("csIntent") : "";
@@ -4955,6 +5277,7 @@ function ChampSelect({ lcu }) {
 		cards: dealt ? subset : []
 	} : null;
 	return u("section", {
+		ref: sectionRef,
 		class: "rlc-champselect",
 		"data-phase": phase,
 		"data-grid": gridOpen || dealt ? "open" : void 0,
@@ -4970,12 +5293,13 @@ function ChampSelect({ lcu }) {
 		"data-scene": sceneIntro && mapShown ? "intro" : void 0,
 		"data-solo": solo ? "true" : void 0,
 		"data-view": mapView ? "map" : void 0,
+		"data-runes": runesOpen ? prefs.value.runeView : void 0,
 		children: [
-			u(Flights, {
+			u(Safe, { children: u(Flights, {
 				snap: flightSnap,
 				sessionId: session.id,
 				champions
-			}),
+			}) }),
 			mapView ? null : stageSkin ? u(Crossfade, {
 				src: splash,
 				class: "rlc-cs-splash",
@@ -4997,46 +5321,53 @@ function ChampSelect({ lcu }) {
 				class: "rlc-cs-slash",
 				"aria-hidden": "true"
 			}),
-			mapShown ? u(MapSide, {
-				art: mapArt,
-				mapId: flow?.map?.id,
-				cells: myCells,
-				subteams: arenaScene ? subteams : void 0,
-				localCellId: session.localPlayerCellId,
-				champions,
-				name: lcu.name,
-				diving,
-				dim: abyss && dealt
-			}) : null,
+			u(Safe, {
+				reset: mapView,
+				children: mapShown ? u(MapSide, {
+					art: mapArt,
+					mapId: flow?.map?.id,
+					cells: myCells,
+					subteams: arenaScene ? subteams : void 0,
+					localCellId: session.localPlayerCellId,
+					champions,
+					name: lcu.name,
+					diving,
+					dim: abyss && dealt
+				}) : null
+			}),
 			u("i", {
 				class: "rlc-cs-heat",
 				"aria-hidden": "true"
 			}),
+			u(Safe, { children: turn?.kind === "pick" ? u(PickWave, { seconds }) : null }),
 			rose && chosen ? u("span", {
 				class: "skin-name-text rlc-rose-mirror",
 				"aria-hidden": "true",
 				children: chosen.name
 			}) : null,
-			u(Team, {
-				cells: myCells,
-				side: "mine",
-				title: arenaMode ? `${t("csYourTeam")} · ${subteamLabel(myTeamIndex)}` : void 0,
-				crowd,
-				footer: arenaMode ? u(ArenaOrder, {
-					rounds,
-					mine: myTeamIndex
-				}) : null,
-				active,
-				left,
-				intents,
-				localCellId: session.localPlayerCellId,
-				champions,
-				spells,
-				name: lcu.name,
-				splash: lcu.game.splash,
-				rankQueue: rankedQueueOf(lcu.gameflowSession.value.data?.gameData?.queue?.id) ?? "RANKED_SOLO_5x5",
-				menuFor: (c) => c.cellId === session.localPlayerCellId ? null : swapMenu(session, c),
-				icons: gridless
+			u(Safe, {
+				reset: phase,
+				children: u(Team, {
+					cells: myCells,
+					side: "mine",
+					title: arenaMode ? `${t("csYourTeam")} · ${subteamLabel(myTeamIndex)}` : void 0,
+					crowd,
+					footer: arenaMode ? u(ArenaOrder, {
+						rounds,
+						mine: myTeamIndex
+					}) : null,
+					active,
+					left,
+					intents,
+					localCellId: session.localPlayerCellId,
+					champions,
+					spells,
+					name: lcu.name,
+					splash: lcu.game.splash,
+					rankQueue: rankedQueueOf(lcu.gameflowSession.value.data?.gameData?.queue?.id) ?? "RANKED_SOLO_5x5",
+					menuFor: (c) => c.cellId === session.localPlayerCellId ? null : swapMenu(session, c),
+					icons: gridless
+				})
 			}),
 			u("div", {
 				class: "rlc-cs-center",
@@ -5059,6 +5390,7 @@ function ChampSelect({ lcu }) {
 					}) : null,
 					u("header", {
 						class: "rlc-cs-head",
+						ref: headRef,
 						children: [
 							u("p", {
 								class: "rlc-cs-clock",
@@ -5150,6 +5482,10 @@ function ChampSelect({ lcu }) {
 								selected: highlighted === -3,
 								onPick: () => hover.run(turn.action.id, -3)
 							} : void 0,
+							none: turn?.kind === "ban" ? {
+								selected: noBan,
+								onPick: () => setNoBanFor(turn.action.id)
+							} : void 0,
 							champions,
 							selected: highlighted,
 							lanes,
@@ -5158,6 +5494,7 @@ function ChampSelect({ lcu }) {
 							onFavorite: (id, lane) => favorite.run(id, lane),
 							onHover: setPreview,
 							onPick: (id) => {
+								setNoBanFor(null);
 								if (turn) hover.run(turn.action.id, id);
 							}
 						})
@@ -5167,66 +5504,74 @@ function ChampSelect({ lcu }) {
 						"data-variant": "pill",
 						onClick: () => setDrawerOpen(true),
 						children: t("csDrawerOpen")
-					}), local ? u(SkinCarousel, {
+					}), u(Safe, { children: local ? u(SkinCarousel, {
 						skins,
 						me: local,
 						rose,
 						pick,
 						onPick: setRosePick,
 						flow: skinFlow
-					}) : null] }),
-					reveal ? u(BanReveal, {
-						bans: reveal,
-						champions,
-						groups: revealGroups
-					}, reveal.map((r) => r.championId).join("-")) : null,
-					favIntro ? u(CrowdIntro, {
-						ids: crowdIds,
-						champions
-					}) : null,
-					braveShow && prefs.value.motion === "full" ? u(BraveReel, {
-						champions,
-						seed: braveShow.cellId
-					}, braveShow.cellId) : null
+					}) : null })] }),
+					u(Safe, { children: [
+						reveal ? u(BanReveal, {
+							bans: reveal,
+							champions,
+							groups: revealGroups
+						}, reveal.map((r) => r.championId).join("-")) : null,
+						favIntro ? u(CrowdIntro, {
+							ids: crowdIds,
+							champions
+						}) : null,
+						braveShow && prefs.value.motion === "full" ? u(BraveReel, {
+							champions,
+							seed: braveShow.cellId
+						}, braveShow.cellId) : null
+					] })
 				]
 			}),
-			arenaMode ? u(ArenaTeams, {
-				subteams: subteams.filter((g) => !g.mine),
-				champions,
-				bans: arenaBanMap ?? new Map(),
-				active,
-				left,
-				crowd,
-				rolling: braveShow?.cellId
-			}) : solo ? null : u(Team, {
-				cells: session.theirTeam,
-				side: "theirs",
-				active,
-				left,
-				localCellId: -1,
-				champions,
-				spells,
-				name: lcu.name,
-				splash: lcu.game.splash
+			u(Safe, {
+				reset: phase,
+				children: arenaMode ? u(ArenaTeams, {
+					subteams: subteams.filter((g) => !g.mine),
+					champions,
+					bans: arenaBanMap ?? new Map(),
+					active,
+					left,
+					crowd,
+					rolling: braveShow?.cellId
+				}) : solo ? null : u(Team, {
+					cells: session.theirTeam,
+					side: "theirs",
+					active,
+					left,
+					localCellId: -1,
+					champions,
+					spells,
+					name: lcu.name,
+					splash: lcu.game.splash
+				})
 			}),
-			u(SwapCards, {
+			u(Safe, { children: u(SwapCards, {
 				session,
 				champions
-			}),
+			}) }),
 			u("footer", {
 				class: "rlc-cs-bar",
 				children: [
-					local ? u(Loadout, {
-						me: local,
-						spells,
-						gameMode: lcu.gameflowSession.value.data?.gameData?.queue?.gameMode ?? null,
-						pageName: lcu.currentPerkPage.value.data?.name ?? null,
-						keystone: lcu.currentPerkPage.value.data?.selectedPerkIds?.[0],
-						onRunes: () => setRunesOpen(true),
-						summonerId: lcu.chatMe.value.data?.summonerId,
-						runes: rules.runes,
-						ward: rules.ward
-					}) : null,
+					u(Safe, {
+						reset: phase,
+						children: local ? u(Loadout, {
+							me: local,
+							spells,
+							gameMode: lcu.gameflowSession.value.data?.gameData?.queue?.gameMode ?? null,
+							pageName: lcu.currentPerkPage.value.data?.name ?? null,
+							keystone: lcu.currentPerkPage.value.data?.selectedPerkIds?.[0],
+							onRunes: setRunesTab,
+							summonerId: lcu.chatMe.value.data?.summonerId,
+							runes: rules.runes,
+							ward: rules.ward
+						}) : null
+					}),
 					local && locked && skins.some((s) => s.unlocked) ? u("button", {
 						type: "button",
 						class: "rlc-button rlc-cs-skin-chip",
@@ -5267,19 +5612,34 @@ function ChampSelect({ lcu }) {
 				class: "rlc-cs-flash",
 				"aria-hidden": "true"
 			}),
-			turn?.kind === "pick" ? u("i", {
-				class: "rlc-cs-wave",
-				"aria-hidden": "true"
-			}, `wave-${seconds}`) : null,
-			runesOpen ? u(RuneEditor, {
+			u(Safe, { children: runesOpen ? u(RuneEditor, {
 				lcu,
 				mode: "overlay",
+				initialTab: runesTab ?? "editor",
 				reco,
-				artSkin: stageSkin ?? null,
 				onClose: () => setRunesOpen(false)
-			}) : null
+			}, runesTab ?? "") : null })
 		]
 	});
+}
+function useHeadHeight(section, head, on) {
+	F(() => {
+		const box = section.current;
+		const el = head.current;
+		if (!on || !box || !el) return;
+		const set = () => box.style.setProperty("--cs-head-h", `${Math.ceil(el.offsetTop + el.offsetHeight)}px`);
+		set();
+		if (typeof ResizeObserver === "undefined") return;
+		const watch = new ResizeObserver(set);
+		watch.observe(el);
+		return () => watch.disconnect();
+	}, [on]);
+}
+function useLastSession(state) {
+	const last = T(null);
+	if (state.data) last.current = state.data;
+	else if (state.status !== "unavailable") last.current = null;
+	return state.data ?? last.current;
 }
 function useLoaded(load, fallback, deps = [load]) {
 	const [value, setValue] = d(fallback);
@@ -5312,6 +5672,7 @@ function init_ChampSelect() {
 		init_hooks();
 		init_i18n();
 		init_request();
+		init_PickWave();
 		init_Crossfade();
 		init_useAction();
 		init_useDecoded();
@@ -5335,6 +5696,9 @@ function init_ChampSelect() {
 		init_rose();
 		init_dodge();
 		init_Confirm();
+		init_Boundary();
+		init_spectate();
+		init_SpectateWait();
 		init_jsxRuntime();
 		PHASE_TEXT = {
 			ban: "phaseBan",
