@@ -24,7 +24,7 @@ interface Chroma {
 
 export const CHROMA_HIDE_MS = 160;
 
-export function SkinCarousel({ skins, me, rose = false, pick = null, onPick, flow = false }: { skins: Skin[]; me: Cell; rose?: boolean; pick?: number | null; onPick?: (id: number | null) => void; flow?: boolean }) {
+export function SkinCarousel({ skins, me, rose = false, pick = null, onPick }: { skins: Skin[]; me: Cell; rose?: boolean; pick?: number | null; onPick?: (id: number | null) => void }) {
   const apply = useAction((selectedSkinId: number) => request('PATCH', MY_SELECTION, { selectedSkinId }));
   const shown = skins.filter((s) => !s.disabled && (s.unlocked || rose));
   const parent = skinOf(shown, pick ?? me.selectedSkinId);
@@ -75,12 +75,6 @@ export function SkinCarousel({ skins, me, rose = false, pick = null, onPick, flo
   };
   const popList = hovered ? chromasOf(hovered.skin, true) : [];
   const popCurrent = popList.find((c) => c.id === peek) ?? popList.find((c) => c.id === (chroma?.id ?? me.selectedSkinId)) ?? popList[0];
-  const at = Math.max(0, parent ? shown.indexOf(parent) : 0);
-  const flowStyle = (i: number) => {
-    const o = i - at;
-    const a = Math.abs(o);
-    return { transform: `translateX(calc(-50% + ${o * 62 - Math.sign(o) * a * (a - 1) * 6}%)) scale(${1 - Math.min(a, 3) * 0.16})`, opacity: a > 2 ? 0 : 1 - a * 0.38, zIndex: 10 - Math.min(a, 9), pointerEvents: a > 2 ? 'none' : undefined };
-  };
   const modButtons = mods.map((m) => {
     const on = roseModSelected.value === m.id;
     return (
@@ -90,13 +84,9 @@ export function SkinCarousel({ skins, me, rose = false, pick = null, onPick, flo
       </button>
     );
   });
-  const step = (by: number) => {
-    const next = shown[at + by];
-    if (next) chooseSkin(next);
-  };
   return (
-    <div class="rlc-cs-carousel" data-flow={flow ? 'true' : undefined} ref={carousel}>
-      {hovered && !flow ? (
+    <div class="rlc-cs-carousel" ref={carousel}>
+      {hovered ? (
         <div class="rlc-cs-chroma-pop" data-solo={popCurrent ? undefined : 'true'} style={{ left: `${hovered.x}px` }} role="group" aria-label={popCurrent ? `${t('csChromas')} · ${hovered.skin.name}` : hovered.skin.name} onMouseEnter={keep} onMouseLeave={hideSoon}>
           {popCurrent ? (
             <>
@@ -141,19 +131,13 @@ export function SkinCarousel({ skins, me, rose = false, pick = null, onPick, flo
       ) : null}
       {previewing ? <SkinPreview championId={me.championId} skinId={previewing} onClose={() => setPreviewing(null)} /> : null}
       <div class="rlc-cs-skins">
-        {flow ? (
-          <button type="button" class="rlc-cs-flow-nav" data-dir="prev" aria-label={t('previous')} title={t('previous')} disabled={apply.pending || at <= 0} onClick={() => step(-1)}>
-            ‹
-          </button>
-        ) : null}
-        {shown.map((s, i) => (
+        {shown.map((s) => (
           <button
             type="button"
             key={s.id}
             class="rlc-cs-skin"
             data-rose={s.unlocked ? undefined : ''}
             data-chromas={chromasOf(s, true).length ? 'true' : undefined}
-            style={flow ? flowStyle(i) : undefined}
             aria-label={s.name}
             title={s.name}
             aria-pressed={s === parent}
@@ -168,28 +152,8 @@ export function SkinCarousel({ skins, me, rose = false, pick = null, onPick, flo
             {s.unlocked ? null : <span class="rlc-cs-rose-badge">ROSE</span>}
           </button>
         ))}
-        {flow ? (
-          <button type="button" class="rlc-cs-flow-nav" data-dir="next" aria-label={t('next')} title={t('next')} disabled={apply.pending || at >= shown.length - 1} onClick={() => step(1)}>
-            ›
-          </button>
-        ) : (
-          modButtons
-        )}
+        {modButtons}
       </div>
-      {flow ? (
-        <div class="rlc-cs-flow-foot">
-          <span class="rlc-cs-flow-label">{t('tabSkins')}</span>
-          <b key={parent?.id} class="rlc-cs-flow-name">
-            {chroma?.name ?? parent?.name ?? ''}
-          </b>
-          <span class="rlc-cs-flow-dots" aria-hidden="true">
-            {shown.map((s, i) => (
-              <i key={s.id} data-on={i === at ? 'true' : undefined} />
-            ))}
-          </span>
-          {modButtons.length ? <div class="rlc-cs-flow-mods">{modButtons}</div> : null}
-        </div>
-      ) : null}
       {parent && chromas.length ? (
         <div class="rlc-cs-chromas">
           {chromas.map((c) => (

@@ -1,0 +1,1434 @@
+
+$R .ef-rankup {
+  --ef-rk-tint: var(--ef-accent);
+  --ef-rk-step: .34s;
+  --ef-rk-beam: calc(2.55s + var(--ef-rk-step) * 5);
+  --ef-rk-drop: calc(var(--ef-rk-beam) + .02s);
+  --ef-rk-t: calc(var(--ef-rk-beam) + .23s);
+  --ef-rk-hit: var(--ef-rk-t);
+  --ef-rk-bar: clamp(46px, 10.5cqh, 84px);
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: var(--ef-fg);
+}
+$R .ef-rankup[data-tier=iron] { --ef-rk-tint: #9a96a3; }
+$R .ef-rankup[data-tier=bronze] { --ef-rk-tint: #c58d62; }
+$R .ef-rankup[data-tier=silver] { --ef-rk-tint: #adbfce; }
+$R .ef-rankup[data-tier=gold] { --ef-rk-tint: #d8b26a; }
+$R .ef-rankup[data-tier=platinum] { --ef-rk-tint: #5cc4b6; }
+$R .ef-rankup[data-tier=emerald] { --ef-rk-tint: #52cf90; }
+$R .ef-rankup[data-tier=diamond] { --ef-rk-tint: #88aaff; }
+$R .ef-rankup[data-tier=master] { --ef-rk-tint: #c480f5; }
+$R .ef-rankup[data-tier=grandmaster] { --ef-rk-tint: #ee6d65; }
+$R .ef-rankup[data-tier=challenger] { --ef-rk-tint: #f2d68c; }
+$R .ef-rankup { --ef-rk-hue: 42deg; --ef-rk-fire: var(--ef-rk-hue); --ef-rk-sat: 1; --ef-rk-wing: -54%; }
+$R .ef-rankup[data-tier=iron] { --ef-rk-hue: 28deg; --ef-rk-sat: .2; }
+$R .ef-rankup[data-tier=bronze] { --ef-rk-hue: 20deg; --ef-rk-sat: .75; --ef-rk-wing: -56%; }
+$R .ef-rankup[data-tier=silver] { --ef-rk-hue: 210deg; --ef-rk-sat: .25; --ef-rk-wing: -55%; }
+$R .ef-rankup[data-tier=platinum] { --ef-rk-hue: 172deg; --ef-rk-wing: -53%; }
+$R .ef-rankup[data-tier=emerald] { --ef-rk-hue: 145deg; --ef-rk-wing: -53%; }
+$R .ef-rankup[data-tier=diamond] { --ef-rk-hue: 222deg; --ef-rk-wing: -48%; }
+$R .ef-rankup[data-tier=master] { --ef-rk-hue: 285deg; --ef-rk-wing: -50%; }
+$R .ef-rankup[data-tier=grandmaster] { --ef-rk-hue: 2deg; --ef-rk-wing: -50%; }
+$R .ef-rankup[data-tier=challenger] { --ef-rk-hue: 200deg; --ef-rk-fire: 40deg; --ef-rk-wing: -51%; }
+
+$R .ef-rankup-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent, rgba(27, 43, 72, .5) 50%, transparent) center / 620px 100% no-repeat,
+    rgba(8, 9, 22, .965);
+  animation: ef-rk-fade .35s ease both;
+}
+$R .ef-rankup-fx::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--ef-rk-bar) + 14px) 22px;
+  background: var(--ef-crop-mark);
+  animation: ef-rk-fade .4s ease 1.55s both;
+}
+
+$R .ef-rankup-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  height: 50%;
+  background: var(--ef-hatch-light), #04050c;
+  pointer-events: none;
+  animation: ef-rk-letterbox 1.75s both, ef-rk-kick .45s cubic-bezier(.2, .8, .2, 1) var(--ef-rk-hit);
+}
+$R .ef-rankup-bar[data-at=top] { --ef-rk-kick: -12px; top: 0; transform: translateY(calc(-100% + var(--ef-rk-bar))); }
+$R .ef-rankup-bar[data-at=bottom] { --ef-rk-kick: 12px; bottom: 0; transform: translateY(calc(100% - var(--ef-rk-bar))); }
+$R .ef-rankup:not([data-leaving]):is([data-setup], [data-original=wait]) .ef-rankup-bar { animation-play-state: running, paused; }
+$R .ef-rankup-hush {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(ellipse at 50% 50%, transparent 12%, rgba(0, 0, 0, .8) 62%);
+  opacity: 0;
+  pointer-events: none;
+  animation: ef-rk-hush .7s ease-in calc(var(--ef-rk-hit) - .7s);
+}
+$R .ef-rankup-impact {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+$R .ef-rankup-impact[data-of=flash] { animation: ef-rk-impact-a .28s steps(1) var(--ef-rk-hit); }
+$R .ef-rankup-impact[data-of=invert] { mix-blend-mode: difference; animation: ef-rk-impact-b .28s steps(1) var(--ef-rk-hit); }
+$R .ef-rankup-bar::before {
+  content: "";
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  height: 5px;
+  background: repeating-linear-gradient(90deg, var(--ef-tick) 0 1px, transparent 1px 12px);
+}
+$R .ef-rankup-bar::after {
+  content: "";
+  position: absolute;
+  width: 64px;
+  height: 3px;
+  background: var(--ef-chroma);
+}
+$R .ef-rankup-bar[data-at=top]::before { bottom: 7px; }
+$R .ef-rankup-bar[data-at=bottom]::before { top: 7px; }
+$R .ef-rankup-bar[data-at=top]::after { left: 40px; bottom: -1px; }
+$R .ef-rankup-bar[data-at=bottom]::after { right: 40px; top: -1px; }
+$R .ef-rankup-bar > i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--ef-rk-tint) 8% 92%, transparent);
+  box-shadow: 0 0 12px var(--ef-rk-tint);
+  opacity: .5;
+  animation: ef-rk-edge 1s ease-out var(--ef-rk-hit);
+}
+$R .ef-rankup-bar[data-at=top] > i { bottom: 0; }
+$R .ef-rankup-bar[data-at=bottom] > i { top: 0; }
+
+$R .ef-rankup-tag {
+  position: absolute;
+  z-index: 1;
+  color: var(--ef-fg-muted);
+  font: 700 10px / 1 var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .3em;
+  white-space: pre;
+  pointer-events: none;
+  animation: ef-rk-type .45s steps(16) 1.5s both;
+}
+$R .ef-rankup-tag[data-at=tl] { left: 40px; bottom: calc(var(--ef-rk-bar) / 2 - 3px); }
+$R .ef-rankup-tag[data-at=tr] { right: 40px; bottom: calc(var(--ef-rk-bar) / 2 - 7px); animation-delay: 1.6s; }
+$R .ef-rankup-tag[data-at=bl] { left: 40px; top: calc(var(--ef-rk-bar) / 2 - 3px); animation-delay: 1.65s; }
+$R .ef-rankup-tag[data-at=br] { right: 40px; top: calc(var(--ef-rk-bar) / 2 - 3px); animation-delay: 1.75s; }
+$R .ef-rankup-sync { left: 50%; bottom: calc(var(--ef-rk-bar) / 2 - 3px); translate: -50% 0; animation-delay: 1.7s; }
+$R .ef-rankup-sync i {
+  display: inline-block;
+  min-width: 3ch;
+  color: var(--ef-rk-tint);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  counter-reset: ef-rk-pct var(--ef-rk-pct);
+  animation: ef-rk-sync var(--ef-rk-hit) cubic-bezier(.5, 0, .9, .6) both, ef-rk-charged 1.2s ease-out var(--ef-rk-hit);
+}
+$R .ef-rankup-sync i::after { content: counter(ef-rk-pct, decimal-leading-zero); }
+
+$R .ef-rankup-seam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  z-index: 4;
+  height: 2px;
+  margin-top: -1px;
+  background: linear-gradient(90deg, transparent, var(--ef-rk-tint) 12% 88%, transparent);
+  box-shadow: 0 0 16px var(--ef-rk-tint);
+  opacity: 0;
+  pointer-events: none;
+  animation: ef-rk-seam 1.45s linear both;
+}
+$R .ef-rankup-lock {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 4;
+  width: 360px;
+  height: 62px;
+  margin: -31px 0 0 -180px;
+  color: var(--ef-fg-muted);
+  font: 700 10px / 1 var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .34em;
+  text-align: center;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  animation: ef-rk-lock 1.3s linear both;
+}
+$R .ef-rankup-lock span,
+$R .ef-rankup-lock b {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 6px;
+}
+$R .ef-rankup-lock span { animation: ef-rk-lock-a 1.3s linear both; }
+$R .ef-rankup-lock b { color: var(--ef-rk-tint); font-weight: 800; animation: ef-rk-lock-b 1.3s linear both; }
+$R .ef-rankup-lock i {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: 164px;
+  height: 4px;
+  margin-left: -82px;
+  background: repeating-linear-gradient(90deg, var(--ef-rk-tint) 0 8px, transparent 8px 12px);
+  animation: ef-rk-lock-c 1.3s linear both;
+}
+$R .ef-rankup-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 1;
+  height: 64px;
+  margin-top: -64px;
+  border-bottom: 1px solid var(--ef-rk-tint);
+  background: linear-gradient(to bottom, transparent, var(--ef-rk-tint));
+  opacity: 0;
+  pointer-events: none;
+  animation: ef-rk-scan .9s cubic-bezier(.45, 0, .55, 1) 1.3s;
+}
+$R .ef-rankup-side {
+  position: absolute;
+  top: calc(var(--ef-rk-bar) + 34px);
+  bottom: calc(var(--ef-rk-bar) + 34px);
+  z-index: 1;
+  width: 9px;
+  background: repeating-linear-gradient(to bottom, var(--ef-tick) 0 1px, transparent 1px 9px);
+  pointer-events: none;
+  animation: ef-rk-side .5s cubic-bezier(.2, .8, .2, 1) 1.45s both;
+}
+$R .ef-rankup-side[data-at=l] { left: 40px; }
+$R .ef-rankup-side[data-at=r] { right: 40px; }
+$R .ef-rankup-side b {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 2px;
+  background: var(--ef-rk-tint);
+  opacity: .6;
+  transform-origin: 50% 100%;
+  animation: ef-rk-charge var(--ef-rk-hit) linear both, ef-rk-charged 1.2s ease-out var(--ef-rk-hit);
+}
+$R .ef-rankup:not([data-leaving]):is([data-setup], [data-original=wait]) :is(.ef-rankup-body, .ef-rankup-body *, .ef-rk-live) { animation-play-state: paused; }
+$R .ef-rankup[data-original=wait] .ef-rankup-orig { opacity: 0; }
+$R .ef-rankup-tag b {
+  display: inline-block;
+  padding: 4px 9px 4px 12px;
+  color: var(--ef-ink);
+  background: var(--ef-gold);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+$R .ef-rankup-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  translate: 0 var(--ef-rk-lift, 0px);
+  animation: ef-rk-shake .5s linear var(--ef-rk-hit), ef-rk-lift .6s cubic-bezier(.4, 0, .2, 1) calc(var(--ef-rk-t) + .25s) forwards;
+}
+
+$R .ef-rankup-stage {
+  --ef-rk-h: clamp(190px, 36cqh, 300px);
+  --ef-rk-core: calc(var(--ef-rk-h) * .27);
+  position: relative;
+  width: 320px;
+  height: var(--ef-rk-h);
+  margin-bottom: 18px;
+}
+$R .ef-rankup-body > :not(.ef-rankup-stage) { position: relative; z-index: 1; }
+$R .ef-rankup-orig {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--ef-rk-h) * 4.129);
+  height: calc(var(--ef-rk-h) * 2.3226);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to right, transparent 4%, #000 29%, #000 71%, transparent 96%), linear-gradient(to bottom, rgba(0, 0, 0, 0) 14.6%, rgba(0, 0, 0, .03) 16%, rgba(0, 0, 0, .16) 18.2%, rgba(0, 0, 0, .35) 20.4%, rgba(0, 0, 0, .58) 22.5%, rgba(0, 0, 0, .78) 24.7%, rgba(0, 0, 0, .94) 26.8%, rgba(0, 0, 0, 1) 29%, rgba(0, 0, 0, 1) var(--ef-rk-soft), rgba(0, 0, 0, .94) calc(var(--ef-rk-soft) + (85.4% - var(--ef-rk-soft)) * .153), rgba(0, 0, 0, .78) calc(var(--ef-rk-soft) + (85.4% - var(--ef-rk-soft)) * .299), rgba(0, 0, 0, .58) calc(var(--ef-rk-soft) + (85.4% - var(--ef-rk-soft)) * .451), rgba(0, 0, 0, .35) calc(var(--ef-rk-soft) + (85.4% - var(--ef-rk-soft)) * .597), rgba(0, 0, 0, .16) calc(var(--ef-rk-soft) + (85.4% - var(--ef-rk-soft)) * .75), rgba(0, 0, 0, .03) calc(var(--ef-rk-soft) + (85.4% - var(--ef-rk-soft)) * .903), rgba(0, 0, 0, 0) 85.4%);
+  -webkit-mask-composite: source-in;
+}
+$R .ef-rankup-orig:not([data-over]) { animation: ef-rk-soften 1.5s linear both; }
+$R .ef-rankup-orig video {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  max-width: none;
+  height: 70.833%;
+  transform: translateY(-50%);
+}
+$R .ef-rankup-orig[data-over] video { z-index: 1; height: 100%; }
+$R .ef-rankup-lottie {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: 71.111%;
+  transform: translateY(-50%);
+  overflow: hidden;
+}
+$R .ef-rankup-orig[data-over] .ef-rankup-lottie { animation: ef-rk-dim 4s linear; }
+$R .ef-rankup-lottie svg {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100% !important;
+  height: 140.625% !important;
+  transform: translateY(-50%) !important;
+}
+$R .ef-rankup-stage > .ef-rankup-vfx {
+  position: absolute;
+  left: 50%;
+  top: 53%;
+  width: auto;
+  max-width: none;
+  pointer-events: none;
+  opacity: 0;
+  translate: -50% -50%;
+}
+$R .ef-rankup-vfx[data-of=ring] {
+  height: calc(var(--ef-rk-h) * 2.3);
+  filter: hue-rotate(calc(var(--ef-rk-hue) - 225deg)) saturate(var(--ef-rk-sat));
+  animation: ef-rk-vfx-ring calc(var(--ef-rk-hit) + .5s) linear both;
+}
+$R .ef-rankup-vfx[data-of=flame] {
+  height: calc(var(--ef-rk-h) * 2.9);
+  translate: -50% -61%;
+  filter: hue-rotate(var(--ef-rk-fire)) saturate(var(--ef-rk-sat)) brightness(1.2);
+}
+$R .ef-rankup-vfx[data-of=wings] {
+  height: calc(var(--ef-rk-h) * 1.5);
+  translate: -50% var(--ef-rk-wing);
+  transition: opacity 1.2s ease;
+}
+$R .ef-rankup-vfx[data-of=blast] {
+  height: calc(var(--ef-rk-h) * 3);
+  filter: hue-rotate(calc(var(--ef-rk-hue) - 195deg)) saturate(var(--ef-rk-sat));
+}
+$R .ef-rankup-vfx:is([data-of=flame], [data-of=blast])[data-on] { opacity: 1; }
+$R .ef-rankup-vfx[data-of=wings][data-on] { opacity: .9; }
+@keyframes ef-rk-vfx-ring {
+  0% { opacity: 0; scale: 1.5; }
+  35% { opacity: .55; }
+  86% { opacity: .95; scale: .82; }
+  90% { opacity: 1; scale: .7; }
+  100% { opacity: 0; scale: 2.1; }
+}
+$R .ef-rankup-stage > i,
+$R .ef-rankup-ghost,
+$R .ef-rankup-arcs {
+  position: absolute;
+  left: 50%;
+  top: 53%;
+  pointer-events: none;
+}
+
+$R .ef-rankup-stage > .ef-rankup-aura {
+  width: calc(var(--ef-rk-h) * 2.4);
+  height: calc(var(--ef-rk-h) * 2.4);
+  margin: calc(var(--ef-rk-h) * -1.2) 0 0 calc(var(--ef-rk-h) * -1.2);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ef-rk-tint) 0, transparent 62%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: ef-rk-aura-in 1.2s ease-out var(--ef-rk-hit) forwards, ef-rk-aura 4.2s ease-in-out calc(var(--ef-rk-hit) + 1.2s) infinite alternate;
+}
+$R .ef-rankup-stage > .ef-rankup-rays {
+  width: calc(var(--ef-rk-h) * 3.4);
+  height: calc(var(--ef-rk-h) * 3.4);
+  margin: calc(var(--ef-rk-h) * -1.7) 0 0 calc(var(--ef-rk-h) * -1.7);
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, var(--ef-rk-tint) 0 3deg, transparent 3deg 17deg, var(--ef-rk-tint) 17deg 18.5deg, transparent 18.5deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 8%, transparent 66%);
+  opacity: 0;
+  animation: ef-rk-rays-in 1.6s ease-out var(--ef-rk-hit) forwards, ef-rk-spin 80s linear var(--ef-rk-hit) infinite;
+}
+$R .ef-rankup-stage > .ef-rankup-lines {
+  width: calc(var(--ef-rk-h) * 6);
+  height: calc(var(--ef-rk-h) * 6);
+  margin: calc(var(--ef-rk-h) * -3) 0 0 calc(var(--ef-rk-h) * -3);
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 2deg, #fff 0 .5deg, transparent .5deg 4deg, #fff 4deg 4.25deg, transparent 4.25deg 9deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 15%, #000 30%, #000 69%, transparent 70%);
+  opacity: 0;
+  animation: ef-rk-lines .32s linear var(--ef-rk-hit);
+}
+$R .ef-rankup-stage > .ef-rankup-wave {
+  width: calc(var(--ef-rk-h) * .9);
+  height: calc(var(--ef-rk-h) * .9);
+  margin: calc(var(--ef-rk-h) * -.45) 0 0 calc(var(--ef-rk-h) * -.45);
+  border: 2px solid var(--ef-rk-tint);
+  border-radius: 50%;
+  opacity: 0;
+  animation: ef-rk-wave .8s cubic-bezier(.1, .7, .3, 1) var(--ef-rk-hit);
+}
+$R .ef-rankup-wave + .ef-rankup-wave { border-color: #fff; animation-delay: calc(var(--ef-rk-hit) + .14s); }
+$R .ef-rankup-stage > .ef-rankup-chip {
+  --ef-rk-a: 0deg;
+  width: 28px;
+  height: 2px;
+  margin: -1px 0 0 -14px;
+  background: linear-gradient(90deg, transparent, var(--ef-rk-tint), #fff);
+  opacity: 0;
+  animation: ef-rk-chip .75s cubic-bezier(.1, .7, .3, 1) var(--ef-rk-hit);
+}
+$R .ef-rankup-stage > .ef-rankup-mote {
+  --ef-rk-mx: 0px;
+  --ef-rk-md: 0s;
+  width: 2px;
+  height: 2px;
+  margin: calc(var(--ef-rk-h) * .45) 0 0 var(--ef-rk-mx);
+  border-radius: 50%;
+  background: var(--ef-rk-tint);
+  box-shadow: 0 0 6px var(--ef-rk-tint);
+  opacity: 0;
+  animation: ef-rk-mote 5.6s linear calc(var(--ef-rk-hit) + var(--ef-rk-md)) infinite;
+}
+$R .ef-rankup-mote[data-n="1"] { --ef-rk-mx: -150px; }
+$R .ef-rankup-mote[data-n="2"] { --ef-rk-mx: -96px; --ef-rk-md: 1.3s; }
+$R .ef-rankup-mote[data-n="3"] { --ef-rk-mx: -52px; --ef-rk-md: 2.6s; }
+$R .ef-rankup-mote[data-n="4"] { --ef-rk-mx: 38px; --ef-rk-md: .7s; }
+$R .ef-rankup-mote[data-n="5"] { --ef-rk-mx: 84px; --ef-rk-md: 3.4s; }
+$R .ef-rankup-mote[data-n="6"] { --ef-rk-mx: 132px; --ef-rk-md: 1.9s; }
+$R .ef-rankup-mote[data-n="7"] { --ef-rk-mx: -120px; --ef-rk-md: 4.2s; }
+$R .ef-rankup-mote[data-n="8"] { --ef-rk-mx: 110px; --ef-rk-md: 4.8s; }
+
+$R .ef-rankup-stage > .ef-rankup-ring {
+  width: calc(var(--ef-rk-h) * 1.34);
+  height: calc(var(--ef-rk-h) * 1.34);
+  margin: calc(var(--ef-rk-h) * -.67) 0 0 calc(var(--ef-rk-h) * -.67);
+  border: 1px dashed var(--ef-rk-tint);
+  border-radius: 50%;
+  opacity: 0;
+  animation: ef-rk-ring-in var(--ef-rk-hit) cubic-bezier(.6, 0, .9, .5) both, ef-rk-ring-hit .9s cubic-bezier(.1, .7, .3, 1) var(--ef-rk-hit) forwards, ef-rk-spin 26s linear infinite;
+}
+$R .ef-rankup-stage > .ef-rankup-ring[data-of=arc] {
+  width: calc(var(--ef-rk-h) * 1.62);
+  height: calc(var(--ef-rk-h) * 1.62);
+  margin: calc(var(--ef-rk-h) * -.81) 0 0 calc(var(--ef-rk-h) * -.81);
+  border: 0;
+  background: conic-gradient(var(--ef-rk-tint) 0 44deg, transparent 44deg 120deg, var(--ef-rk-tint) 120deg 164deg, transparent 164deg 240deg, var(--ef-rk-tint) 240deg 284deg, transparent 284deg);
+  -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  animation-duration: var(--ef-rk-hit), .9s, 40s;
+  animation-direction: normal, normal, reverse;
+}
+$R .ef-rankup-stage > .ef-rankup-echo {
+  width: var(--ef-rk-h);
+  height: var(--ef-rk-h);
+  margin: calc(var(--ef-rk-h) * -.5) 0 0 calc(var(--ef-rk-h) * -.5);
+  border: 1px solid var(--ef-rk-tint);
+  border-radius: 50%;
+  opacity: 0;
+  animation: ef-rk-echo 3.8s cubic-bezier(.2, .6, .3, 1) calc(var(--ef-rk-hit) + 1.6s) infinite;
+}
+$R .ef-rankup-stage > .ef-rankup-pull {
+  --ef-rk-a: 0deg;
+  width: calc(var(--ef-rk-h) * .34);
+  height: 1px;
+  margin: 0 0 0 calc(var(--ef-rk-h) * -.17);
+  background: linear-gradient(90deg, var(--ef-rk-tint), transparent);
+  opacity: 0;
+  animation: ef-rk-pull-a var(--ef-rk-hit) linear both;
+}
+$R .ef-rankup-stage > .ef-rankup-pull[data-odd] { animation-name: ef-rk-pull-b; }
+$R .ef-rankup-stage > .ef-rankup-pillar {
+  width: calc(var(--ef-rk-h) * .5);
+  height: calc(var(--ef-rk-h) * 4.4);
+  margin: calc(var(--ef-rk-h) * -2.2) 0 0 calc(var(--ef-rk-h) * -.25);
+  background: linear-gradient(90deg, transparent, var(--ef-rk-tint) 38%, #fff 50%, var(--ef-rk-tint) 62%, transparent);
+  -webkit-mask: linear-gradient(to bottom, transparent, #000 30% 70%, transparent);
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: ef-rk-pillar .6s cubic-bezier(.1, .7, .3, 1) var(--ef-rk-hit);
+}
+$R .ef-rankup-stage > .ef-rankup-flare {
+  --ef-rk-a: 0deg;
+  width: calc(var(--ef-rk-h) * 7);
+  height: 10px;
+  margin: -5px 0 0 calc(var(--ef-rk-h) * -3.5);
+  background: radial-gradient(ellipse closest-side, #fff, var(--ef-rk-tint) 30%, transparent);
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: ef-rk-flare .7s cubic-bezier(.1, .7, .3, 1) var(--ef-rk-hit);
+}
+$R .ef-rankup-stage > .ef-rankup-flare[data-x] {
+  width: calc(var(--ef-rk-h) * 4.4);
+  height: 6px;
+  margin: -3px 0 0 calc(var(--ef-rk-h) * -2.2);
+  animation-delay: calc(var(--ef-rk-hit) + .07s);
+}
+$R .ef-rankup-stage > .ef-rankup-fleck {
+  --ef-rk-a: 0deg;
+  --ef-rk-d: 1;
+  --ef-rk-w: 0s;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 6px 1px var(--ef-rk-tint);
+  opacity: 0;
+  animation: ef-rk-fleck 1.5s cubic-bezier(.1, .7, .3, 1) calc(var(--ef-rk-hit) + var(--ef-rk-w)), ef-rk-fall 1.5s cubic-bezier(.6, 0, 1, .7) calc(var(--ef-rk-hit) + var(--ef-rk-w));
+}
+$R .ef-rankup-word {
+  position: absolute;
+  left: 50%;
+  top: 53%;
+  color: transparent;
+  font: 800 clamp(110px, 27cqh, 210px) / 1 var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  -webkit-text-stroke: 1px var(--ef-rk-tint);
+  translate: -50% -50%;
+  opacity: 0;
+  pointer-events: none;
+  -webkit-user-select: none;
+  animation: ef-rk-word 1.1s cubic-bezier(.1, .7, .2, 1) var(--ef-rk-hit) forwards;
+}
+
+$R .ef-rankup-stage > :is(.ef-rankup-swarm, .ef-rankup-burst, .ef-rankup-ash, .ef-rankup-glint) {
+  width: 2px;
+  height: 2px;
+  margin: -1px 0 0 -1px;
+  border-radius: 50%;
+  color: var(--ef-rk-tint);
+  font-size: calc(var(--ef-rk-h) / 100);
+  box-shadow: var(--ef-rk-dots);
+  opacity: 0;
+}
+$R .ef-rankup-stage > .ef-rankup-swarm { animation: ef-rk-swarm-a var(--ef-rk-hit) linear both; }
+$R .ef-rankup-stage > .ef-rankup-swarm[data-odd] { color: #fff; animation-name: ef-rk-swarm-b; }
+$R .ef-rankup-stage > .ef-rankup-burst {
+  --ef-rk-s: 2;
+  --ef-rk-w: 0s;
+  animation: ef-rk-burst 1.3s cubic-bezier(.08, .7, .2, 1) calc(var(--ef-rk-hit) + var(--ef-rk-w));
+}
+$R .ef-rankup-stage > .ef-rankup-burst[data-n="2"] { --ef-rk-s: 2.5; --ef-rk-w: .05s; color: #fff; animation-duration: 1.6s; }
+$R .ef-rankup-stage > .ef-rankup-burst[data-n="3"] { --ef-rk-s: 3; --ef-rk-w: .1s; animation-duration: 1.9s; }
+$R .ef-rankup-stage > .ef-rankup-burst[data-n="4"] { --ef-rk-s: 3.5; --ef-rk-w: .16s; color: #fff; animation-duration: 2.2s; }
+$R .ef-rankup-stage > .ef-rankup-ash { animation: ef-rk-ash 3.4s cubic-bezier(.3, 0, .8, .6) calc(var(--ef-rk-hit) + .2s); }
+$R .ef-rankup-stage > .ef-rankup-glint { color: #fff; animation: ef-rk-glint 1.9s ease-in-out calc(var(--ef-rk-hit) + .6s) infinite alternate; }
+$R .ef-rankup-stage > .ef-rankup-glint[data-odd] { color: var(--ef-rk-tint); animation-duration: 2.7s; animation-delay: calc(var(--ef-rk-hit) + 1.4s); }
+$R .ef-rankup-stage > .ef-rankup-dust {
+  --ef-rk-o: .75;
+  width: calc(var(--ef-rk-h) * 4.2);
+  height: calc(var(--ef-rk-h) * 2.2);
+  margin: calc(var(--ef-rk-h) * -1.1) 0 0 calc(var(--ef-rk-h) * -2.1);
+  overflow: hidden;
+  -webkit-mask: linear-gradient(to bottom, transparent, #000 22% 70%, transparent);
+  color: var(--ef-rk-tint);
+  font-size: calc(var(--ef-rk-h) / 100);
+  opacity: 0;
+  animation: ef-rk-dust-in 1.4s ease-out var(--ef-rk-hit) forwards;
+}
+$R .ef-rankup-stage > .ef-rankup-dust[data-odd] { --ef-rk-o: .45; color: #fff; }
+$R .ef-rankup-dust::before,
+$R .ef-rankup-drift::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  box-shadow: var(--ef-rk-dots);
+  animation: ef-rk-dust 11s linear infinite;
+}
+$R .ef-rankup-dust[data-odd]::before { width: 1px; height: 1px; animation-duration: 17s; }
+$R .ef-rankup-drift {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--ef-rk-tint);
+  opacity: 0;
+  pointer-events: none;
+  animation: ef-rk-drift-in 2s ease-out var(--ef-rk-hit) forwards;
+}
+$R .ef-rankup-drift::before { animation: ef-rk-drift 28s linear infinite; }
+
+$R .ef-rankup-stage > .ef-rankup-mist {
+  width: calc(var(--ef-rk-h) * 2.4);
+  height: calc(var(--ef-rk-h) * 1.5);
+  margin: calc(var(--ef-rk-h) * -.75) 0 0 calc(var(--ef-rk-h) * -1.2);
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, rgba(190, 205, 235, .5), transparent),
+    radial-gradient(closest-side at 35% 60%, var(--ef-rk-tint), transparent 70%);
+  opacity: 0;
+  animation: ef-rk-mist var(--ef-rk-hit) cubic-bezier(.5, 0, .9, .5) both;
+}
+$R .ef-rankup-stage > .ef-rankup-smoke {
+  --ef-rk-a: 0deg;
+  --ef-rk-d: 1;
+  --ef-rk-w: 0s;
+  width: calc(var(--ef-rk-h) * .9);
+  height: calc(var(--ef-rk-h) * .9);
+  margin: calc(var(--ef-rk-h) * -.45) 0 0 calc(var(--ef-rk-h) * -.45);
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side at 38% 44%, rgba(255, 255, 255, .55), transparent 70%),
+    radial-gradient(closest-side at 64% 58%, var(--ef-rk-tint), transparent 75%),
+    radial-gradient(closest-side at 46% 66%, rgba(170, 182, 205, .7), transparent 80%);
+  opacity: 0;
+  animation: ef-rk-smoke 2.8s cubic-bezier(.1, .6, .3, 1) calc(var(--ef-rk-hit) + var(--ef-rk-w));
+}
+$R .ef-rankup-stage > .ef-rankup-wisp {
+  --ef-rk-x: 0;
+  --ef-rk-w: 0s;
+  width: calc(var(--ef-rk-h) * .6);
+  height: calc(var(--ef-rk-h) * .85);
+  margin: calc(var(--ef-rk-h) * -.42) 0 0 calc(var(--ef-rk-h) * -.3);
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, rgba(200, 210, 232, .6), transparent),
+    radial-gradient(closest-side at 60% 40%, var(--ef-rk-tint), transparent 70%);
+  opacity: 0;
+  animation: ef-rk-wisp 6.4s ease-in-out calc(var(--ef-rk-hit) + .5s + var(--ef-rk-w)) infinite;
+}
+$R .ef-rankup-stage > .ef-rankup-trail {
+  --ef-rk-a: 0deg;
+  --ef-rk-d: 1;
+  --ef-rk-w: 0s;
+  width: 14px;
+  height: 2px;
+  margin: -1px 0 0 -7px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, var(--ef-rk-tint), #fff);
+  opacity: 0;
+  animation: ef-rk-trail .75s cubic-bezier(.1, .7, .3, 1) calc(var(--ef-rk-hit) + var(--ef-rk-w)), ef-rk-sag .75s cubic-bezier(.6, 0, 1, .7) calc(var(--ef-rk-hit) + var(--ef-rk-w));
+}
+
+$R .ef-rankup-ghost {
+  color: transparent;
+  font: 800 clamp(120px, 30cqh, 230px) / 1 var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  -webkit-text-stroke: 1px rgba(239, 225, 214, .1);
+  transform: translate(-50%, -50%);
+  -webkit-user-select: none;
+}
+$R .ef-rankup-ghost[data-of=old] { opacity: 0; animation: ef-rk-ghost-out 1.4s linear both; }
+$R .ef-rankup-ghost[data-of=new] { -webkit-text-stroke-color: var(--ef-rk-tint); opacity: .22; animation: ef-rk-ghost-in .9s cubic-bezier(.2, .8, .2, 1) var(--ef-rk-t) both; }
+
+$R .ef-rankup-rail {
+  width: 1px;
+  height: 200cqh;
+  margin: -100cqh 0 0 0;
+  background: repeating-linear-gradient(to bottom, var(--ef-tick) 0 6px, transparent 6px 14px);
+  opacity: .5;
+}
+$R .ef-rankup-frame {
+  width: calc(var(--ef-rk-h) + 150px);
+  height: calc(var(--ef-rk-h) + 44px);
+  margin: calc(var(--ef-rk-h) * -.5 - 22px) 0 0 calc(var(--ef-rk-h) * -.5 - 75px);
+  background: var(--ef-crop-mark);
+  animation: ef-rk-frame .5s cubic-bezier(.2, .8, .2, 1) var(--ef-rk-t) both;
+}
+$R .ef-rankup-shock {
+  width: 100cqw;
+  height: 1px;
+  margin-left: -50cqw;
+  background: linear-gradient(90deg, transparent, var(--ef-rk-tint) 30% 70%, transparent);
+  opacity: 0;
+  animation: ef-rk-shock .8s cubic-bezier(.1, .7, .3, 1) var(--ef-rk-t);
+}
+$R .ef-rankup-shock[data-at=gem] {
+  top: calc(53% - var(--ef-rk-core) * .55);
+  width: 520px;
+  margin-left: -260px;
+  background: linear-gradient(90deg, transparent, #fff3c4 40% 60%, transparent);
+  animation: ef-rk-shock .6s ease-out calc(1.62s + var(--ef-rk-step) * 5);
+}
+$R .ef-rankup-pulse {
+  width: 190px;
+  height: 190px;
+  margin: -95px 0 0 -95px;
+  border: 1px solid var(--ef-rk-tint);
+  opacity: 0;
+  transform: rotate(45deg);
+  animation: ef-rk-pulse 1.4s cubic-bezier(.1, .7, .3, 1) var(--ef-rk-t);
+}
+$R .ef-rankup-pulse + .ef-rankup-pulse { animation-delay: calc(var(--ef-rk-t) + .18s); }
+$R .ef-rankup-bloom {
+  width: 560px;
+  height: 560px;
+  margin: -280px 0 0 -280px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 244, 214, .95) 0, rgba(255, 190, 90, .5) 22%, transparent 62%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: ef-rk-bloom .9s ease-out var(--ef-rk-t) both;
+}
+$R .ef-rankup-sparks {
+  width: 760px;
+  height: 760px;
+  margin: -380px 0 0 -380px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 3deg, rgba(255, 214, 150, .85) 0 .35deg, transparent .35deg 5deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 24%, #000 30%, transparent 62%);
+  opacity: 0;
+  animation: ef-rk-sparks .9s cubic-bezier(.1, .7, .3, 1) var(--ef-rk-t);
+}
+$R .ef-rankup-streaks {
+  width: 420px;
+  height: 120cqh;
+  margin: -60cqh 0 0 -210px;
+  background: repeating-linear-gradient(90deg, transparent 0 27px, rgba(255, 236, 190, .55) 27px 28px, transparent 28px 61px);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 30% 70%, transparent);
+  opacity: 0;
+  animation: ef-rk-streaks .75s ease-out var(--ef-rk-beam);
+}
+
+$R .ef-rankup-old,
+$R .ef-rankup-new,
+$R .ef-rankup-heart,
+$R .ef-rankup-lit,
+$R .ef-rankup-lit i {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+$R .ef-rankup-core,
+$R .ef-rankup-deco {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: auto;
+  max-width: none;
+  height: 100%;
+  -webkit-user-select: none;
+}
+$R .ef-rankup-core { -webkit-mask-image: radial-gradient(circle var(--ef-rk-core) at 50% 53%, #000 calc(100% - 1.5px), transparent 100%); }
+$R .ef-rankup-deco { -webkit-mask-image: radial-gradient(circle var(--ef-rk-core) at 50% 53%, transparent calc(100% - 4px), #000 calc(100% - 2.5px)); }
+$R .ef-rankup-lit i { -webkit-mask: var(--ef-rk-img) center / contain no-repeat; }
+$R .ef-rankup-lit[data-of=heat] { filter: drop-shadow(0 0 10px #ff6a1a); }
+$R .ef-rankup-lit[data-of=heat] i {
+  background: linear-gradient(to top, #fff3c4 0, #ffb347 33%, #ff6a1a 50%, rgba(255, 106, 26, 0) 66%) 0 100% / 100% 300% no-repeat;
+  animation: ef-rk-heat .55s ease-in .45s both;
+}
+$R .ef-rankup-lit[data-of=forge] {
+  filter: drop-shadow(0 0 14px var(--ef-rk-tint));
+  opacity: 0;
+  animation: ef-rk-hot 1.3s linear var(--ef-rk-drop) both;
+}
+$R .ef-rankup-lit[data-of=forge] i { background: linear-gradient(#fff, #fff3c4); }
+
+$R .ef-rankup-old {
+  opacity: 0;
+  transform-origin: 50% 53%;
+  animation: ef-rk-old 1.4s linear both;
+}
+
+$R .ef-rankup-heart { transform-origin: 50% 53%; animation: ef-rk-bump .6s ease-out var(--ef-rk-t); }
+$R .ef-rankup-core[data-of=old] { opacity: 0; animation: ef-rk-core-out calc(var(--ef-rk-beam) - .25s) linear both; }
+$R .ef-rankup-core[data-of=new] { animation: ef-rk-fade .25s linear calc(var(--ef-rk-beam) - .3s) both; }
+$R .ef-rankup-core[data-of=flash] {
+  opacity: 0;
+  filter: brightness(0) invert(1);
+  animation: ef-rk-flash .9s ease-out var(--ef-rk-t);
+}
+$R .ef-rankup-blank {
+  top: calc(53% - var(--ef-rk-core));
+  bottom: auto;
+  display: grid;
+  place-items: center;
+  width: calc(var(--ef-rk-core) * 2);
+  height: calc(var(--ef-rk-core) * 2);
+  margin: 0 auto;
+  border: 1px dashed var(--ef-mark);
+  border-radius: 50%;
+  color: var(--ef-fg-muted);
+  background: rgba(11, 20, 38, .92);
+  font: 700 10px var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .26em;
+  text-transform: uppercase;
+  -webkit-mask-image: none;
+}
+
+$R .ef-rankup-plates {
+  position: absolute;
+  left: 50%;
+  top: 53%;
+  width: calc(var(--ef-rk-core) * 2);
+  height: calc(var(--ef-rk-core) * 2);
+  margin: calc(var(--ef-rk-core) * -1) 0 0 calc(var(--ef-rk-core) * -1);
+  border-radius: 50%;
+  overflow: hidden;
+}
+$R .ef-rankup-plates i {
+  --ef-rk-sx: -9px;
+  --ef-rk-sy: 0px;
+  --ef-rk-n: 0;
+  position: absolute;
+  inset: 0;
+  background: var(--ef-rk-img) 50% calc(var(--ef-rk-core) - var(--ef-rk-h) * .53) / auto var(--ef-rk-h) no-repeat;
+  animation: ef-rk-plate .8s cubic-bezier(.2, .8, .2, 1) calc(1.5s + var(--ef-rk-step) * var(--ef-rk-n)) both;
+}
+$R .ef-rankup-plates i[data-side=r] { --ef-rk-sx: 9px; }
+$R .ef-rankup-plates i[data-plate=temple] { --ef-rk-n: 0; --ef-rk-sx: 0px; --ef-rk-sy: -9px; }
+$R .ef-rankup-plates i[data-plate=jaw] { --ef-rk-n: 1; --ef-rk-sx: 0px; --ef-rk-sy: 9px; }
+$R .ef-rankup-plates i[data-plate=cheek] { --ef-rk-n: 2; }
+$R .ef-rankup-plates i[data-plate=ridge] { --ef-rk-n: 3; --ef-rk-sx: 0px; --ef-rk-sy: 9px; }
+$R .ef-rankup-plates i[data-plate=visor] { --ef-rk-n: 4; }
+$R .ef-rankup-plates i[data-plate=gem] { --ef-rk-n: 5; --ef-rk-sx: 0px; --ef-rk-sy: -9px; }
+$R .ef-rankup-plates i[data-plate=temple][data-side=l] { clip-path: polygon(0 28%, 0 0, 50% 0, 50% 6%, 36% 12%, 32% 34%); }
+$R .ef-rankup-plates i[data-plate=temple][data-side=r] { clip-path: polygon(100% 28%, 100% 0, 50% 0, 50% 6%, 64% 12%, 68% 34%); }
+$R .ef-rankup-plates i[data-plate=jaw][data-side=l] { clip-path: polygon(0 100%, 0 74%, 30% 66%, 50% 80%, 50% 100%); }
+$R .ef-rankup-plates i[data-plate=jaw][data-side=r] { clip-path: polygon(100% 100%, 100% 74%, 70% 66%, 50% 80%, 50% 100%); }
+$R .ef-rankup-plates i[data-plate=cheek][data-side=l] { clip-path: polygon(0 74%, 0 46%, 30% 50%, 30% 66%); }
+$R .ef-rankup-plates i[data-plate=cheek][data-side=r] { clip-path: polygon(100% 74%, 100% 46%, 70% 50%, 70% 66%); }
+$R .ef-rankup-plates i[data-plate=ridge][data-side=l] { clip-path: polygon(30% 50%, 50% 40%, 50% 80%, 30% 66%); }
+$R .ef-rankup-plates i[data-plate=ridge][data-side=r] { clip-path: polygon(70% 50%, 50% 40%, 50% 80%, 70% 66%); }
+$R .ef-rankup-plates i[data-plate=visor][data-side=l] { clip-path: polygon(0 46%, 0 28%, 32% 34%, 50% 40%, 30% 50%); }
+$R .ef-rankup-plates i[data-plate=visor][data-side=r] { clip-path: polygon(100% 46%, 100% 28%, 68% 34%, 50% 40%, 70% 50%); }
+$R .ef-rankup-plates i[data-plate=gem][data-side=l] { clip-path: polygon(32% 34%, 36% 12%, 50% 6%, 50% 40%); }
+$R .ef-rankup-plates i[data-plate=gem][data-side=r] { clip-path: polygon(68% 34%, 64% 12%, 50% 6%, 50% 40%); }
+
+$R .ef-rankup-halo {
+  position: absolute;
+  left: 50%;
+  top: 53%;
+  width: calc(var(--ef-rk-core) * 2 + 8px);
+  height: calc(var(--ef-rk-core) * 2 + 8px);
+  margin: calc(var(--ef-rk-core) * -1 - 4px) 0 0 calc(var(--ef-rk-core) * -1 - 4px);
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 18px currentColor, inset 0 0 14px currentColor;
+  color: var(--ef-rk-tint);
+  opacity: 0;
+  animation: ef-rk-halo calc(var(--ef-rk-t) - .45s) linear 1.05s both;
+}
+$R .ef-rankup-flame {
+  position: absolute;
+  left: 50%;
+  top: calc(53% - var(--ef-rk-core) * 1.25);
+  width: 110px;
+  height: 80px;
+  margin: -40px 0 0 -55px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 70%, #fff3c4 0, #ffb347 26%, rgba(255, 90, 20, .7) 48%, transparent 70%);
+  opacity: 0;
+  animation: ef-rk-flame .55s ease-out 1s;
+}
+
+$R .ef-rankup-new {
+  transform-origin: 50% 53%;
+  animation: ef-rk-new 1s linear var(--ef-rk-drop) both;
+}
+
+$R .ef-rankup-stage > .ef-rankup-beam {
+  top: auto;
+  bottom: 47%;
+  width: 6px;
+  height: 80cqh;
+  margin-left: -3px;
+  background: linear-gradient(to bottom, transparent, var(--ef-rk-tint) 35%, #fff);
+  box-shadow: 0 0 18px var(--ef-rk-tint);
+  transform-origin: 50% 0;
+  opacity: 0;
+  animation: ef-rk-beam .52s linear var(--ef-rk-beam) both;
+}
+$R .ef-rankup-arcs {
+  width: 360px;
+  height: 360px;
+  margin: -180px 0 0 -180px;
+  fill: none;
+  stroke: var(--ef-peri);
+  stroke-width: 2;
+  stroke-linejoin: bevel;
+  filter: drop-shadow(0 0 6px var(--ef-peri));
+  opacity: 0;
+  animation: ef-rk-arcs .7s steps(1) calc(var(--ef-rk-t) + .08s);
+}
+$R .ef-rankup-arcs[data-at=frame] { width: 250px; height: 250px; margin: -125px 0 0 -125px; stroke: var(--ef-rk-tint); filter: drop-shadow(0 0 6px var(--ef-rk-tint)); animation-delay: 1.3s; }
+$R .ef-rankup-ember {
+  --ef-rk-dx: -26px;
+  --ef-rk-n: 0;
+  width: 3px;
+  height: 3px;
+  margin: -46px 0 0 calc(var(--ef-rk-core) * -1 - 6px);
+  background: #ffb347;
+  box-shadow: 0 0 8px #ff6a1a;
+  opacity: 0;
+  animation: ef-rk-ember 1.3s ease-out calc(1.6s + var(--ef-rk-step) * var(--ef-rk-n)) both;
+}
+$R .ef-rankup-ember[data-side=r] { --ef-rk-dx: 26px; margin-left: calc(var(--ef-rk-core) + 3px); }
+$R .ef-rankup-ember[data-n="2"] { --ef-rk-n: 1; margin-top: 44px; }
+$R .ef-rankup-ember[data-n="3"] { --ef-rk-n: 2; margin-top: 14px; }
+$R .ef-rankup-ember[data-n="4"] { --ef-rk-n: 4; margin-top: -10px; }
+$R .ef-rankup-ember[data-n="5"] { margin-top: 52px; animation-delay: calc(var(--ef-rk-t) + .1s); }
+
+$R .ef-rankup-cap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--ef-rk-tint);
+  font: 700 11px var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .34em;
+  text-transform: uppercase;
+  animation: ef-rk-rise .45s ease calc(var(--ef-rk-t) + .7s) both;
+}
+$R .ef-rankup-cap::before { content: ""; width: 7px; height: 7px; background: var(--ef-rk-tint); }
+$R .ef-rankup h2 {
+  margin: 0;
+  font-family: var(--ef-wide);
+  font-stretch: 118%;
+  font-weight: 800;
+  font-size: 46px;
+  line-height: 1.05;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  animation: ef-rk-slam .5s cubic-bezier(.2, .8, .2, 1) calc(var(--ef-rk-t) + .75s) both;
+}
+$R .ef-rankup h2::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 17px;
+  width: 30%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .7), transparent);
+  mix-blend-mode: overlay;
+  opacity: 0;
+  animation: ef-rk-sheen .9s ease-in-out calc(var(--ef-rk-t) + 1.5s);
+}
+$R .ef-rankup h2::after {
+  content: "";
+  display: block;
+  width: 96px;
+  height: 3px;
+  margin: 14px auto 0;
+  background: var(--ef-chroma);
+  animation: ef-rk-draw .5s cubic-bezier(.2, .8, .2, 1) calc(var(--ef-rk-t) + 1.15s) both;
+}
+$R .ef-rankup-queue {
+  margin: 4px 0 0;
+  color: var(--ef-fg-muted);
+  font: 700 11px var(--ef-wide);
+  font-stretch: 112%;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+  white-space: pre;
+  animation: ef-rk-rise .45s ease calc(var(--ef-rk-t) + .9s) both;
+}
+
+$R .ef-rankup-name {
+  display: flex;
+  align-items: stretch;
+  margin: 10px 0 0;
+  border: 1px solid var(--ef-rk-tint);
+  background: rgba(11, 20, 38, .72);
+  animation: ef-rk-rise .45s ease calc(var(--ef-rk-t) + 1.05s) both, ef-rk-now 1.1s ease-out calc(var(--ef-rk-t) + 1.5s) backwards;
+}
+$R .ef-rankup-name span {
+  display: flex;
+  align-items: center;
+  padding: 0 10px 0 12px;
+  color: var(--ef-ink);
+  background: var(--ef-rk-tint);
+  font: 800 9px var(--ef-wide);
+  font-stretch: 112%;
+  letter-spacing: .24em;
+}
+$R .ef-rankup-name b {
+  padding: 7px 18px 7px 16px;
+  color: var(--ef-fg);
+  font: 700 15px var(--ef-wide);
+  font-stretch: 112%;
+  letter-spacing: .14em;
+  white-space: nowrap;
+}
+
+$R .ef-rankup .rlc-button[data-variant=primary] {
+  margin-top: 16px;
+  animation: ef-rk-rise .45s ease calc(var(--ef-rk-t) + 1.3s) both;
+}
+
+$R .ef-rankup[data-leaving] { animation: ef-rk-out .3s ease .6s both; pointer-events: none; }
+$R .ef-rankup[data-leaving] :is(.ef-rankup-body, .ef-rankup-side, .ef-rankup-tag),
+$R .ef-rankup[data-leaving] .ef-rankup-fx::after { animation: ef-rk-out .22s ease both; }
+$R .ef-rankup[data-leaving] .ef-rankup-bar { animation: ef-rk-shut .5s cubic-bezier(.76, 0, .18, 1) .12s both; }
+$R .ef-rankup[data-leaving] .ef-rankup-seam { animation: ef-rk-seam-out .4s ease-in .5s forwards; }
+$R:is([data-motion=off], [data-motion=reduced]) .ef-rankup :is(.ef-rankup-impact, .ef-rankup-lines, .ef-rankup-hush, .ef-rankup-pull, .ef-rankup-pillar, .ef-rankup-flare, .ef-rankup-fleck, .ef-rankup-swarm, .ef-rankup-burst, .ef-rankup-ash, .ef-rankup-mist, .ef-rankup-smoke, .ef-rankup-trail, .ef-rankup-vfx) { display: none; }
+$R[data-motion=off] .ef-rankup :is(.ef-rankup-sync, .ef-rankup-ring, .ef-rankup-echo, .ef-rankup-word, .ef-rankup-glint, .ef-rankup-dust, .ef-rankup-drift, .ef-rankup-wisp) { display: none; }
+$R[data-motion=off] .ef-rankup :is(.ef-rankup-bar, .ef-rankup-tag, .ef-rankup-side, .ef-rankup-side b, .ef-rankup-body, .ef-rankup-mote),
+$R[data-motion=off] .ef-rankup-fx::after { animation: none; }
+
+$R .ef-ranktoast {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 46px;
+  z-index: 19;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: fit-content;
+  min-width: 320px;
+  max-width: min(520px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 10px 20px 12px 14px;
+  border: 1px solid var(--ef-border-strong);
+  border-radius: 0;
+  color: var(--ef-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  background:
+    linear-gradient(var(--ef-accent), var(--ef-accent)) left top / 3px 100% no-repeat,
+    var(--ef-hatch-light),
+    rgba(11, 20, 38, .97);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .5);
+  animation: ef-rk-toast-in .4s cubic-bezier(.2, .8, .2, 1) both;
+}
+$R .ef-ranktoast[data-tone=down] {
+  background:
+    linear-gradient(var(--rlc-color-danger), var(--rlc-color-danger)) left top / 3px 100% no-repeat,
+    var(--ef-hatch-light),
+    rgba(11, 20, 38, .97);
+}
+$R .ef-ranktoast[data-leaving] { animation: ef-rk-toast-out .26s ease both; pointer-events: none; }
+$R .ef-ranktoast img { height: 54px; width: auto; flex: none; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .5)); }
+$R .ef-ranktoast[data-tone=down] img { filter: grayscale(.45) drop-shadow(0 4px 8px rgba(0, 0, 0, .5)); }
+$R .ef-ranktoast-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+$R .ef-ranktoast-cap {
+  color: var(--ef-accent-text);
+  font: 700 9px var(--ef-wide);
+  font-stretch: 118%;
+  letter-spacing: .34em;
+  text-transform: uppercase;
+}
+$R .ef-ranktoast[data-tone=down] .ef-ranktoast-cap { color: var(--rlc-color-dangerText); }
+$R .ef-ranktoast strong {
+  font-family: var(--ef-wide);
+  font-stretch: 112%;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+$R .ef-ranktoast-sub { color: var(--ef-fg-muted); font-size: 12px; }
+$R .ef-ranktoast-timer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--ef-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: ef-rk-toast-timer var(--ef-rk-toast, 7000ms) linear both;
+}
+$R .ef-ranktoast[data-tone=down] .ef-ranktoast-timer { background: var(--rlc-color-danger); }
+
+@property --ef-rk-soft { syntax: '<percentage>'; inherits: false; initial-value: 71%; }
+@property --ef-rk-pct { syntax: '<integer>'; inherits: false; initial-value: 0; }
+@keyframes ef-rk-fade { from { opacity: 0; } }
+@keyframes ef-rk-out { to { opacity: 0; } }
+@keyframes ef-rk-letterbox {
+  0% { opacity: 0; transform: none; }
+  14% { opacity: 1; transform: none; }
+  60% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.76, 0, .18, 1); }
+}
+@keyframes ef-rk-shut { to { transform: none; } }
+@keyframes ef-rk-edge { from { opacity: 1; transform: scaleY(6); } }
+@keyframes ef-rk-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes ef-rk-seam {
+  0%, 12% { opacity: 0; transform: scale(0, 1); animation-timing-function: cubic-bezier(.1, .8, .2, 1); }
+  13% { opacity: 1; transform: scale(0, 1); animation-timing-function: cubic-bezier(.1, .8, .2, 1); }
+  50%, 64% { opacity: 1; transform: scale(1, 1); }
+  70% { opacity: 1; transform: scale(1, 7); }
+  78% { opacity: .9; transform: scale(1, 1); }
+  100% { opacity: 0; transform: scale(1, 1); }
+}
+@keyframes ef-rk-seam-out { from { opacity: 1; transform: scale(1, 1); } to { opacity: 0; transform: scale(0, 1); } }
+@keyframes ef-rk-lock {
+  0%, 16% { opacity: 0; }
+  20%, 86% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes ef-rk-lock-a {
+  0%, 20% { opacity: 1; clip-path: inset(0 100% 0 0); animation-timing-function: steps(20); }
+  52%, 72% { opacity: 1; clip-path: inset(0 0 0 0); animation-timing-function: steps(1); }
+  73%, 100% { opacity: 0; clip-path: inset(0 0 0 0); }
+}
+@keyframes ef-rk-lock-b {
+  0%, 72% { opacity: 0; animation-timing-function: steps(1); }
+  73% { opacity: 1; animation-timing-function: steps(1); }
+  77% { opacity: .15; animation-timing-function: steps(1); }
+  81%, 100% { opacity: 1; }
+}
+@keyframes ef-rk-lock-c {
+  0%, 22% { clip-path: inset(0 100% 0 0); animation-timing-function: steps(14); }
+  71%, 100% { clip-path: inset(0 0 0 0); }
+}
+@keyframes ef-rk-scan {
+  0% { opacity: 0; transform: translateY(var(--ef-rk-bar)); }
+  12% { opacity: .3; }
+  80% { opacity: .3; }
+  100% { opacity: 0; transform: translateY(calc(100cqh - var(--ef-rk-bar))); }
+}
+@keyframes ef-rk-side { from { opacity: 0; transform: scaleY(0); } }
+@keyframes ef-rk-charge { from { transform: scaleY(0); } }
+@keyframes ef-rk-charged { from { opacity: 1; filter: brightness(2.6); box-shadow: 0 0 16px var(--ef-rk-tint); } }
+@keyframes ef-rk-shake {
+  0% { transform: translate(0, 8px) scale(1.08); }
+  16% { transform: translate(-5px, -4px) scale(1.06); }
+  32% { transform: translate(5px, 3px) scale(1.035); }
+  50% { transform: translate(-3px, -2px) scale(1.015); }
+  70% { transform: translate(2px, 1px); }
+  86% { transform: translate(-1px, 0); }
+}
+@keyframes ef-rk-aura-in { from { opacity: .5; } to { opacity: .14; } }
+@keyframes ef-rk-aura { from { opacity: .14; } to { opacity: .26; } }
+@keyframes ef-rk-mote {
+  0% { opacity: 0; transform: none; }
+  12% { opacity: .9; }
+  80% { opacity: .45; }
+  100% { opacity: 0; transform: translateY(calc(var(--ef-rk-h) * -1.25)); }
+}
+@keyframes ef-rk-sheen {
+  0% { opacity: 1; transform: translateX(-110%); }
+  100% { opacity: 1; transform: translateX(440%); }
+}
+@keyframes ef-rk-draw { from { transform: scaleX(0); } }
+@keyframes ef-rk-soften {
+  0%, 35% { --ef-rk-soft: 62%; }
+  100% { --ef-rk-soft: 71%; }
+}
+@keyframes ef-rk-dim {
+  0%, 25% { filter: brightness(1); }
+  39%, 75% { filter: brightness(.4); }
+  100% { filter: brightness(1); }
+}
+@keyframes ef-rk-now { from { filter: brightness(2.2); box-shadow: 0 0 22px var(--ef-rk-tint); } }
+@keyframes ef-rk-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes ef-rk-slam {
+  0% { opacity: 0; transform: scale(1.7); filter: brightness(3); clip-path: inset(-40% -4% -40% 0); }
+  25% { opacity: 1; }
+  60% { transform: scale(.985); filter: brightness(1.4); }
+  100% { opacity: 1; transform: none; filter: brightness(1); clip-path: inset(0 -4% 0 0); }
+}
+@keyframes ef-rk-kick { from { translate: 0 var(--ef-rk-kick); } }
+@keyframes ef-rk-hush { to { opacity: 1; } }
+@keyframes ef-rk-lift { to { translate: 0 0; } }
+@keyframes ef-rk-impact-a { 0% { opacity: 1; } 20% { opacity: 0; } }
+@keyframes ef-rk-impact-b {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  46% { opacity: 0; }
+  64% { opacity: 1; }
+  86% { opacity: 0; }
+}
+@keyframes ef-rk-rays-in { from { opacity: .5; } to { opacity: .12; } }
+@keyframes ef-rk-spin { to { rotate: 360deg; } }
+@keyframes ef-rk-lines {
+  0% { opacity: 0; transform: scale(.8); }
+  18% { opacity: .95; transform: scale(.9); }
+  85% { opacity: .8; transform: scale(1.12); }
+  100% { opacity: 0; transform: scale(1.14); }
+}
+@keyframes ef-rk-wave {
+  0% { opacity: 1; transform: scale(.35); }
+  100% { opacity: 0; transform: scale(3); }
+}
+@keyframes ef-rk-chip {
+  0% { opacity: 1; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .3)); }
+  100% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 1.5)) scaleX(.4); }
+}
+@keyframes ef-rk-ring-in {
+  0% { opacity: 0; scale: 1.9; }
+  70% { opacity: .35; }
+  100% { opacity: .8; scale: 1; }
+}
+@keyframes ef-rk-ring-hit {
+  0% { opacity: 1; scale: 1; }
+  45% { opacity: .7; scale: 1.5; }
+  100% { opacity: .22; scale: 1.16; }
+}
+@keyframes ef-rk-echo {
+  0% { opacity: .5; transform: scale(.7); }
+  60%, 100% { opacity: 0; transform: scale(2.1); }
+}
+@keyframes ef-rk-pull-a {
+  0% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  9% { opacity: .9; }
+  29.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }
+  30% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  37.2% { opacity: .9; }
+  53.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }
+  54% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  59.4% { opacity: .9; }
+  71.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }
+  72% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  76.2% { opacity: .9; }
+  85.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }
+  86% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  88.7% { opacity: .9; }
+  94.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }
+  95% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  96.5% { opacity: .9; }
+  99.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }
+  100% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); }
+}
+@keyframes ef-rk-pull-b {
+  0% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); }
+  16% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  24.1% { opacity: .9; }
+  42.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }
+  43% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  49.3% { opacity: .9; }
+  63.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }
+  64% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  68.8% { opacity: .9; }
+  79.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }
+  80% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  83.3% { opacity: .9; }
+  90.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }
+  91% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  93.1% { opacity: .9; }
+  97.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }
+  98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  98.6% { opacity: .9; }
+  99.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }
+  100% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); }
+}
+@keyframes ef-rk-pillar {
+  0% { opacity: 1; transform: scaleX(1.8); }
+  30% { opacity: .9; transform: scaleX(.5); }
+  100% { opacity: 0; transform: scaleX(.03); }
+}
+@keyframes ef-rk-flare {
+  0% { opacity: 1; transform: rotate(var(--ef-rk-a)) scale(.15, 2.4); }
+  25% { opacity: 1; transform: rotate(var(--ef-rk-a)) scale(1, 1); }
+  100% { opacity: 0; transform: rotate(var(--ef-rk-a)) scale(1.1, .2); }
+}
+@keyframes ef-rk-fleck {
+  0% { opacity: 1; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .25)); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 1.25 * var(--ef-rk-d))) scale(.4); }
+}
+@keyframes ef-rk-fall { to { translate: 0 calc(var(--ef-rk-h) * .7); } }
+@keyframes ef-rk-word {
+  0% { opacity: .7; letter-spacing: .5em; filter: brightness(2); }
+  100% { opacity: .16; letter-spacing: .04em; filter: brightness(1); }
+}
+@keyframes ef-rk-sync { from { --ef-rk-pct: 0; } to { --ef-rk-pct: 100; } }
+@keyframes ef-rk-swarm-a {
+  0% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  9% { opacity: .9; }
+  29.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }
+  30% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  37.2% { opacity: .9; }
+  53.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }
+  54% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  59.4% { opacity: .9; }
+  71.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }
+  72% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  76.2% { opacity: .9; }
+  85.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }
+  86% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  88.7% { opacity: .9; }
+  94.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }
+  95% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  96.5% { opacity: .9; }
+  99.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }
+  100% { opacity: 0; transform: scale(.1) rotate(80deg); }
+}
+@keyframes ef-rk-swarm-b {
+  0% { opacity: 0; transform: scale(1.35); }
+  12% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  20.4% { opacity: .9; }
+  39.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }
+  40% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  46.6% { opacity: .9; }
+  61.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }
+  62% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  66.8% { opacity: .9; }
+  77.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }
+  78% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  81.6% { opacity: .9; }
+  89.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }
+  90% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  92.1% { opacity: .9; }
+  96.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }
+  97% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  97.9% { opacity: .9; }
+  99.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }
+  100% { opacity: 0; transform: scale(.1) rotate(80deg); }
+}
+@keyframes ef-rk-burst {
+  0% { opacity: 1; transform: scale(.12); }
+  60% { opacity: .9; }
+  100% { opacity: 0; transform: scale(var(--ef-rk-s)) rotate(14deg); }
+}
+@keyframes ef-rk-ash {
+  0% { opacity: 0; transform: translateY(calc(var(--ef-rk-h) * -.25)); }
+  12% { opacity: .95; }
+  70% { opacity: .6; }
+  100% { opacity: 0; transform: translateY(calc(var(--ef-rk-h) * .85)); }
+}
+@keyframes ef-rk-glint { from { opacity: 0; } to { opacity: .9; } }
+@keyframes ef-rk-dust { to { transform: translateY(-220em); } }
+@keyframes ef-rk-dust-in { to { opacity: var(--ef-rk-o); } }
+@keyframes ef-rk-drift { to { transform: translateY(-100cqh); } }
+@keyframes ef-rk-drift-in {
+  30% { opacity: .9; }
+  100% { opacity: .4; }
+}
+@keyframes ef-rk-mist {
+  0% { opacity: 0; transform: scale(1.5); }
+  85% { opacity: .3; }
+  100% { opacity: 0; transform: scale(.55); }
+}
+@keyframes ef-rk-smoke {
+  0% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .1)) scale(.3); }
+  12% { opacity: .42; }
+  100% { opacity: 0; transform: rotate(calc(var(--ef-rk-a) + 40deg)) translateX(calc(var(--ef-rk-h) * .95 * var(--ef-rk-d))) scale(1.7); }
+}
+@keyframes ef-rk-wisp {
+  0% { opacity: 0; transform: translate(calc(var(--ef-rk-h) * var(--ef-rk-x)), calc(var(--ef-rk-h) * .4)) scale(.5); }
+  30% { opacity: .26; }
+  100% { opacity: 0; transform: translate(calc(var(--ef-rk-h) * var(--ef-rk-x) * 1.5), calc(var(--ef-rk-h) * -.8)) scale(1.5) rotate(60deg); }
+}
+@keyframes ef-rk-trail {
+  0% { opacity: 1; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .3)) scaleX(1.8); }
+  100% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 1.7 * var(--ef-rk-d))) scaleX(.3); }
+}
+@keyframes ef-rk-sag { to { translate: 0 calc(var(--ef-rk-h) * .25); } }
+@keyframes ef-rk-ghost-out {
+  0% { opacity: 0; transform: translate(-50%, -50%); }
+  14% { opacity: 1; transform: translate(-50%, -50%); }
+  70% { opacity: 1; transform: translate(-50%, -50%); }
+  100% { opacity: 0; transform: translate(-60%, -50%); }
+}
+@keyframes ef-rk-ghost-in { from { opacity: 0; transform: translate(-40%, -50%); } }
+@keyframes ef-rk-frame { from { opacity: .35; transform: scale(1.14); } }
+@keyframes ef-rk-shock {
+  0% { opacity: 1; transform: scaleX(0); }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+@keyframes ef-rk-pulse {
+  0% { opacity: .9; transform: rotate(45deg) scale(.5); }
+  100% { opacity: 0; transform: rotate(45deg) scale(3.6); }
+}
+@keyframes ef-rk-bloom {
+  0% { opacity: 0; transform: scale(.3); }
+  10% { opacity: 1; transform: scale(.8); }
+  100% { opacity: 0; transform: scale(1.35); }
+}
+@keyframes ef-rk-sparks {
+  0% { opacity: .9; transform: scale(.35); }
+  100% { opacity: 0; transform: scale(1.15); }
+}
+@keyframes ef-rk-old {
+  0% { opacity: 0; transform: scale(.96); }
+  14% { opacity: 1; transform: none; }
+  32% { opacity: 1; transform: none; }
+  71% { opacity: 1; transform: scale(.93); filter: brightness(1.4); animation-timing-function: cubic-bezier(.5, 0, .9, .4); }
+  96% { opacity: .9; transform: scale(.6); filter: brightness(2.6); }
+  100% { opacity: 0; transform: scale(.56); filter: brightness(3); }
+}
+@keyframes ef-rk-heat { from { background-position: 0 0; } }
+@keyframes ef-rk-core-out {
+  0% { opacity: 0; }
+  3.5%, 95% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes ef-rk-plate {
+  0% { opacity: 0; transform: translate(var(--ef-rk-sx), var(--ef-rk-sy)); filter: brightness(3.6) saturate(.2); }
+  35% { opacity: 1; transform: none; filter: brightness(3) saturate(.3); }
+  100% { opacity: 1; transform: none; filter: brightness(1) saturate(1); }
+}
+@keyframes ef-rk-halo {
+  0% { opacity: 0; transform: scale(1.25); color: #fff3c4; }
+  5% { opacity: 1; transform: scale(1.04); color: #ffb347; }
+  12% { opacity: 1; transform: none; color: #ff7a1f; }
+  30% { opacity: 1; color: var(--ef-rk-tint); }
+  90% { opacity: .8; transform: none; color: var(--ef-rk-tint); }
+  100% { opacity: 0; transform: scale(1.5); color: var(--ef-rk-tint); }
+}
+@keyframes ef-rk-flame {
+  0% { opacity: 0; transform: scale(.4); }
+  25% { opacity: 1; transform: scale(1.1); }
+  100% { opacity: 0; transform: translateY(-34px) scale(.5); }
+}
+@keyframes ef-rk-bump { 25% { transform: scale(1.1); } }
+@keyframes ef-rk-flash { from { opacity: .95; } }
+@keyframes ef-rk-new {
+  0% { opacity: 0; transform: translateY(-170%) scaleX(.2) scaleY(1.18); animation-timing-function: cubic-bezier(.6, 0, 1, .5); }
+  2% { opacity: 1; }
+  21% { opacity: 1; transform: translateY(0) scaleX(.2) scaleY(1.18); animation-timing-function: ease-out; }
+  27% { opacity: 1; transform: translateY(2%) scaleX(.3) scaleY(.94); animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
+  52% { opacity: 1; transform: scaleX(1.04) scaleY(1); animation-timing-function: ease-out; }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ef-rk-hot {
+  0%, 35% { opacity: 1; }
+  70% { opacity: .45; }
+  100% { opacity: 0; }
+}
+@keyframes ef-rk-beam {
+  0% { opacity: 1; transform: scaleY(0); }
+  35% { opacity: 1; transform: scaleY(1); }
+  55% { opacity: 1; transform: scaleX(2.4); }
+  100% { opacity: 0; transform: scaleX(.2); }
+}
+@keyframes ef-rk-arcs {
+  0% { opacity: 1; }
+  15% { opacity: .2; }
+  30% { opacity: 1; }
+  50% { opacity: .3; }
+  65% { opacity: .9; }
+  100% { opacity: 0; }
+}
+@keyframes ef-rk-streaks {
+  0% { opacity: 0; }
+  30% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes ef-rk-ember {
+  0% { opacity: 0; transform: none; }
+  12% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--ef-rk-dx), -70px); }
+}
+@keyframes ef-rk-toast-in { from { opacity: 0; transform: translateY(-14px); } }
+@keyframes ef-rk-toast-out { to { opacity: 0; transform: translateY(-10px); } }
+@keyframes ef-rk-toast-timer { from { transform: scaleX(1); } }

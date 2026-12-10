@@ -1,17 +1,17 @@
-import { t as __esmMin } from "./rolldown-runtime.js";
+import { n as __esmMin } from "./rolldown-runtime.js";
 import { a as t, i as setLocale, n as init_i18n } from "./i18n.js";
 import { C as k, S as init_preact, a as g, b as S, c as y, f as T, h as init_hooks, i as useComputed, l as A, m as d, n as u, o as init_signals_core_module, r as init_signals_module, s as j, t as init_jsxRuntime, u as F, v as K, w as x, x as W } from "./vendor.js";
-import { i as loadEndpoints, l as init_request, n as init_lcu, r as init_capabilities, t as createLcu, u as request$1 } from "./lcu.js";
+import { d as request$1, i as loadEndpoints, n as init_lcu, r as init_capabilities, t as createLcu, u as init_request } from "./lcu.js";
 import { F as init_useAction, I as useAction, L as Loader, O as init_useEscape, R as init_Loader, a as Rail, c as init_MediaBackground, g as layoutScale, h as init_geometry, i as init_Reveal, k as useEscape, m as useDecoded, n as watchScrollEdges, o as init_Rail, p as init_useDecoded, r as Reveal, s as MediaBackground, t as init_scrollEdges, v as localRect } from "./ui.js";
 import { n as init_Honor, t as Honor } from "./screens-honor.js";
 import { a as init_Modes, c as init_Emblems, i as Modes, l as init_queues, n as init_CustomBrowser, r as LAST_QUEUE_KEY, s as ModeEmblem, t as CustomBrowser, u as queueGroup } from "./screens-modes.js";
 import { i as getJson, o as init_data } from "./screens-profile.js";
-import { A as currentTrack, F as LoopMusic, Ft as setAssetBase, I as init_backgroundMusic, L as musicLevel, M as nextTrackId, N as playTrack, Nt as asset, P as radioClock, Pt as init_assets, R as musicState, a as Ops, c as useMatchFoundMusic, i as useLpWatch, j as init_radio, n as mountSkin, o as init_Ops, r as init_lpWatch, s as init_readyCheckMusic, t as init_skin } from "./endfield.js";
+import { B as loadLibrary, G as nextTrackId, H as trackUrl, J as LoopMusic, Jt as setAssetBase, K as playTrack, Kt as asset, R as init_radioLibrary, U as currentTrack, V as trackData, W as init_radio, X as musicLevel, Y as init_backgroundMusic, Z as musicState, a as init_RankNotices, c as init_lpWatch, d as init_Ops, f as init_readyCheckMusic, i as init_Celebrations, l as useLpWatch, n as mountSkin, o as operatorName, p as useMatchFoundMusic, q as radioClock, qt as init_assets, r as Notices, t as init_skin, u as Ops, z as libraryPending } from "./endfield.js";
+import { I as init_spotify, W as spotifyOnAir, X as startSpotify, f as init_autoAccept, g as init_SpotifyWidget, h as SpotifyWidget, p as startAutoAccept, v as init_appearOffline, y as startAppearOffline } from "./plugins.js";
 import { n as init_Home, t as Home } from "./screens-home.js";
-import { a as init_MemberMenu, d as init_format, i as MemberMenu, n as init_Lobby, o as friendDrag, p as useClock, r as lobbyPanelOpen, s as init_InviteFriends, t as Lobby, u as formatClock } from "./screens-lobby.js";
-import { A as presenceOf, C as FriendCard, D as init_FriendCard, E as friendName, O as isActive, S as watchSpectateEntry, T as activityLine, _ as init_spectate, a as init_FriendTools, b as watchFriend, c as init_SpectateNotice, d as roomChatOpen, f as ChatDock, h as canWatch, i as StatusEditor, j as profileIcon, k as openParty, l as ContextChat, n as Folder, o as EyeIcon, p as init_Chat, r as FriendRequests, s as SpectateNotice, t as AddFriend, u as init_ContextChat, w as PRESENCE_ORDER } from "./screens-social.js";
+import { _ as init_format, a as MemberMenu, c as init_InviteFriends, g as formatClock, n as init_Lobby, o as init_MemberMenu, r as lobbyPanelOpen, s as friendDrag, t as Lobby, y as useClock } from "./screens-lobby.js";
+import { A as openParty, C as watchSpectateEntry, D as friendName, E as activityLine, M as profileIcon, O as init_FriendCard, T as PRESENCE_ORDER, a as init_FriendTools, c as init_SpectateNotice, d as roomChatOpen, f as ChatDock, g as canWatch, i as StatusEditor, j as presenceOf, k as isActive, l as ContextChat, n as Folder, o as EyeIcon, p as init_Chat, r as FriendRequests, s as SpectateNotice, t as AddFriend, u as init_ContextChat, v as init_spectate, w as FriendCard, x as watchFriend } from "./screens-social.js";
 import { n as init_InGame, t as InGame } from "./screens-ingame.js";
-import { _ as init_spotify, b as init_appearOffline, f as init_autoAccept, g as init_SpotifyWidget, h as SpotifyWidget, p as startAutoAccept, v as startSpotify, x as startAppearOffline } from "./plugins.js";
 import { a as mediaUrl, b as wantsRandom, d as background, g as pickRandom, h as loadBg, i as init_apply, m as init_background, n as init_engine, p as getMedia, r as applyTheme, s as DEFAULT_BG, t as createThemeEngine, u as SESSION_SEED, y as sourceFor } from "./theme.js";
 import { n as init_Unknown, t as Unknown } from "./screens-unknown.js";
 import { h as pendingClaims, l as init_data$1 } from "./screens-events.js";
@@ -86,6 +86,7 @@ function sanitizePrefs(v) {
 			"playlist",
 			"shuffle"
 		], DEFAULT_PREFS.radioMode),
+		radioOff: Array.isArray(o.radioOff) ? [...new Set(o.radioOff.filter((id) => typeof id === "string" && /^[a-z0-9-]{1,48}$/.test(id)))].slice(0, 200) : DEFAULT_PREFS.radioOff,
 		opsTab: oneOf(o.opsTab, [
 			"session",
 			"squad",
@@ -96,7 +97,7 @@ function sanitizePrefs(v) {
 		riftMap: bool(o.riftMap, DEFAULT_PREFS.riftMap),
 		fullscreen: bool(o.fullscreen, DEFAULT_PREFS.fullscreen),
 		fullscreenOn: bool(o.fullscreenOn, DEFAULT_PREFS.fullscreenOn),
-		allModes: bool(o.allModes, DEFAULT_PREFS.allModes),
+		showAllModes: bool(o.showAllModes, DEFAULT_PREFS.showAllModes),
 		uiScale: oneOf(o.uiScale, [
 			"room",
 			"balanced",
@@ -148,12 +149,13 @@ function init_prefs() {
 			homeView: "deck",
 			radioTrack: "planters-trace",
 			radioMode: "repeat",
+			radioOff: [],
 			opsTab: "session",
 			sidebarGlass: false,
 			riftMap: true,
 			fullscreen: false,
 			fullscreenOn: false,
-			allModes: false,
+			showAllModes: true,
 			uiScale: "balanced"
 		};
 		KEY = "rlc.prefs";
@@ -162,6 +164,542 @@ function init_prefs() {
 		unit = (v, def) => typeof v === "number" && v >= 0 && v <= 1 ? v : def;
 		prefs = y(DEFAULT_PREFS);
 		loadPrefs = () => prefs.value = sanitizePrefs(readSetting(KEY, null));
+	})))();
+}
+
+function plainText(value) {
+	if (typeof value !== "string") return "";
+	return value.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+}
+function classify(entry) {
+	const data = dataOf(entry);
+	if (!data) return null;
+	const art = `${typeof data.backgroundVideoUrl === "string" ? data.backgroundVideoUrl : ""} ${typeof data.backgroundImageUrl === "string" ? data.backgroundImageUrl : ""}`.toLowerCase();
+	if (art.includes("/champion-mastery/")) return "mastery";
+	if (art.includes("/honor/celebration/background")) return "honor";
+	if (art.includes("/challenges-shared/vgn_crs_bg")) return "challenge";
+	return null;
+}
+function headerOf(entry) {
+	const header = dataOf(entry)?.header;
+	return {
+		title: plainText(header?.title),
+		detail: plainText(header?.titleSubtext)
+	};
+}
+function masteryOf(payload) {
+	const list = Array.isArray(payload) ? payload : [payload];
+	for (let n = list.length - 1; n >= 0; n--) {
+		const item = list[n];
+		const championId = whole(item?.championId);
+		const level = whole(item?.championLevel);
+		if (item?.championLevelUp === true && championId !== null && championId > 0 && level !== null && level > 1) return {
+			kind: "mastery",
+			championId,
+			level
+		};
+	}
+	return null;
+}
+function honorOf(payload) {
+	const change = payload;
+	const action = typeof change?.actionType === "string" ? HONOR_ACTIONS[change.actionType] : void 0;
+	const level = whole(change?.currentState?.level);
+	if (!action || level === null || level < 0 || level > 5) return null;
+	const checkpoint = Math.min(3, Math.max(0, whole(change?.currentState?.checkpoint) ?? 0));
+	if (action === "checkpoint" && checkpoint < 1) return null;
+	return {
+		kind: "honor",
+		level,
+		checkpoint,
+		action
+	};
+}
+function honorMailOf(payload) {
+	if (!Array.isArray(payload)) return null;
+	for (const mail of payload) {
+		if (typeof mail?.message !== "string") continue;
+		try {
+			const found = honorOf(JSON.parse(mail.message));
+			if (found) return found;
+		} catch {
+			continue;
+		}
+	}
+	return null;
+}
+function challengeRank(text) {
+	const upper = typeof text === "string" ? text.toUpperCase() : "";
+	if (!upper) return null;
+	return [...CHALLENGE_RANKS].sort((a, b) => b.length - a.length).find((rank) => new RegExp(`(^|[^A-Z])${rank}([^A-Z]|$)`).test(upper)) ?? null;
+}
+function challengeOf(title, summary) {
+	const rank = challengeRank(title) ?? challengeRank(summary?.overallChallengeLevel);
+	return rank ? {
+		kind: "challenge",
+		rank
+	} : null;
+}
+async function read$1(url, fetcher) {
+	try {
+		const r = await fetcher(url);
+		return r.ok ? await r.json() : null;
+	} catch {
+		return null;
+	}
+}
+async function resolveCelebration(kind, entry, fetcher = (u, i) => fetch(u, i)) {
+	const header = headerOf(entry);
+	let found = null;
+	if (kind === "mastery") found = masteryOf(await read$1(MASTERY_NOTIFICATIONS, fetcher));
+	else if (kind === "honor") found = honorOf(await read$1("/lol-honor-v2/v1/level-change", fetcher)) ?? honorMailOf(await read$1("/lol-honor-v2/v1/level-change-notifications", fetcher));
+	else found = challengeOf(header.title, challengeRank(header.title) ? null : await read$1(CHALLENGE_SUMMARY, fetcher));
+	return found ? {
+		...found,
+		...header
+	} : null;
+}
+function pushCelebration(c, onClose, preview = false) {
+	const key = `e${++serial$1}`;
+	if (onClose) closers$1.set(key, onClose);
+	celebrations.value = [...celebrations.value, {
+		...c,
+		key,
+		preview
+	}];
+	return key;
+}
+function closeCelebration(key) {
+	if (!celebrations.value.some((c) => c.key === key)) return;
+	celebrations.value = celebrations.value.filter((c) => c.key !== key);
+	const done = closers$1.get(key);
+	closers$1.delete(key);
+	done?.();
+}
+function topChampion(payload) {
+	if (!Array.isArray(payload)) return null;
+	let best = null;
+	for (const item of payload) {
+		const id = whole(item?.championId);
+		const points = typeof item?.championPoints === "number" ? item.championPoints : 0;
+		if (id !== null && id > 0 && (!best || points > best.points)) best = {
+			id,
+			points
+		};
+	}
+	return best?.id ?? null;
+}
+async function previewCelebration(kind, fetcher = (u, i) => fetch(u, i)) {
+	if (celebrations.value.length) return;
+	let sample = PREVIEWS[kind];
+	if (sample.kind === "mastery") {
+		const mine = topChampion(await read$1("/lol-champion-mastery/v1/local-player/champion-mastery", fetcher));
+		if (mine !== null) sample = {
+			...sample,
+			championId: mine
+		};
+	}
+	if (celebrations.value.length) return;
+	pushCelebration({
+		...sample,
+		title: "",
+		detail: ""
+	}, void 0, true);
+}
+var MASTERY_NOTIFICATIONS, HONOR_CHANGE, HONOR_MAIL, CHALLENGE_SUMMARY, CHALLENGE_RANKS, HONOR_MAX, celebrations, closers$1, serial$1, dataOf, whole, HONOR_ACTIONS, PREVIEW_CHAMPION, PREVIEWS;
+function init_celebrations() {
+	return (init_celebrations = __esmMin((() => {
+		init_signals_module();
+		MASTERY_NOTIFICATIONS = "/lol-champion-mastery/v1/notifications";
+		HONOR_CHANGE = "/lol-honor-v2/v1/level-change";
+		HONOR_MAIL = "/lol-honor-v2/v1/level-change-notifications";
+		CHALLENGE_SUMMARY = "/lol-challenges/v1/summary-player-data/local-player";
+		CHALLENGE_RANKS = [
+			"IRON",
+			"BRONZE",
+			"SILVER",
+			"GOLD",
+			"PLATINUM",
+			"DIAMOND",
+			"MASTER",
+			"GRANDMASTER",
+			"CHALLENGER"
+		];
+		HONOR_MAX = 5;
+		celebrations = y([]);
+		closers$1 = new Map();
+		serial$1 = 0;
+		dataOf = (entry) => {
+			const data = entry?.data;
+			return data && typeof data === "object" ? data : null;
+		};
+		whole = (value) => typeof value === "number" && Number.isInteger(value) ? value : null;
+		HONOR_ACTIONS = {
+			LEVEL_UP: "levelup",
+			RECLIMB_LEVEL_UP: "levelup",
+			REWARDS_UNLOCKED: "unlock",
+			CHECKPOINT_REACHED: "checkpoint",
+			RECLIMB_CHECKPOINT_REACHED: "checkpoint"
+		};
+		PREVIEW_CHAMPION = 202;
+		PREVIEWS = {
+			mastery: {
+				kind: "mastery",
+				championId: 202,
+				level: 10
+			},
+			honor: {
+				kind: "honor",
+				level: 5,
+				checkpoint: 0,
+				action: "levelup"
+			},
+			challenge: {
+				kind: "challenge",
+				rank: "CHALLENGER"
+			}
+		};
+	})))();
+}
+
+function syncLayer() {
+	enabled.value = loadPrefs().openOnStart ?? readSetting("rlc.enabled", true) === true;
+	hideRiot.value = readSetting("rlc.hideRiot", true) !== false;
+}
+function setEnabled(value) {
+	enabled.value = value;
+	writeSetting("rlc.enabled", value);
+	window.Toast?.success(value ? t("layerOn") : t("layerOff"));
+}
+var enabled, shown, hideRiot, toggleEnabled;
+function init_layer() {
+	return (init_layer = __esmMin((() => {
+		init_signals_module();
+		init_i18n();
+		init_prefs();
+		enabled = y(false);
+		shown = y(false);
+		hideRiot = y(true);
+		toggleEnabled = () => setEnabled(!enabled.value);
+	})))();
+}
+
+function previousTier(tier, division) {
+	const at = RANK_TIERS.indexOf(tier);
+	if (at <= 0) return null;
+	return APEX_TIERS.includes(tier) || division === "IV" ? RANK_TIERS[at - 1] ?? null : null;
+}
+function ceremonyOf(n) {
+	const tier = String(n?.tier ?? "").toUpperCase();
+	const queueType = String(n?.queueType ?? "");
+	if (!n || !RANK_TIERS.includes(tier) || !RANK_QUEUES.includes(queueType)) return null;
+	const division = String(n.division ?? "NA").toUpperCase();
+	const leaguePoints = typeof n.leaguePoints === "number" && Number.isFinite(n.leaguePoints) ? n.leaguePoints : null;
+	if (n.notifyReason === "LEAGUE_PROMOTED") return {
+		kind: "promoted",
+		tier,
+		division,
+		queueType,
+		from: previousTier(tier, division),
+		leaguePoints
+	};
+	if (n.notifyReason === "COMPLETED_PROVISIONALS") return {
+		kind: "placed",
+		tier,
+		division,
+		queueType,
+		from: null,
+		leaguePoints
+	};
+	return null;
+}
+function noticeId(id) {
+	const m = typeof id === "string" ? /^leagues-notification-(.+)$/.exec(id) : null;
+	return m ? m[1] ?? null : null;
+}
+function toastOf(entry) {
+	const data = entry?.data;
+	const icon = data?.iconElement;
+	if (!data || !icon || typeof icon.querySelector !== "function") return null;
+	const emblem = icon.matches?.("lol-regalia-emblem-element") ? icon : icon.querySelector("lol-regalia-emblem-element");
+	const tier = String(emblem?.getAttribute("ranked-tier") ?? "").toUpperCase();
+	const title = typeof data.title === "string" ? data.title.trim() : "";
+	if (!RANK_TIERS.includes(tier) || !title) return null;
+	return {
+		tier,
+		title,
+		details: typeof data.details === "string" ? data.details.trim() : "",
+		muted: data.isMuted === true
+	};
+}
+async function findNotification(id, fetcher = (u, i) => fetch(u, i)) {
+	try {
+		const r = await fetcher(NOTIFICATIONS);
+		const list = r.ok ? await r.json() : null;
+		return Array.isArray(list) ? list.find((n) => String(n?.id) === id) ?? null : null;
+	} catch {
+		return null;
+	}
+}
+function acknowledge(id, fetcher = (u, i) => fetch(u, i)) {
+	return fetcher(`${NOTIFICATIONS}/${encodeURIComponent(id)}/acknowledge`, { method: "POST" }).then(() => void 0, () => void 0);
+}
+function pushCeremony(c, onClose, preview = false) {
+	const key = `c${++serial}`;
+	if (onClose) closers.set(key, onClose);
+	rankCeremonies.value = [...rankCeremonies.value, {
+		...c,
+		key,
+		preview
+	}];
+	return key;
+}
+function closeCeremony(key) {
+	if (!rankCeremonies.value.some((c) => c.key === key)) return;
+	rankCeremonies.value = rankCeremonies.value.filter((c) => c.key !== key);
+	const done = closers.get(key);
+	closers.delete(key);
+	done?.();
+}
+function pushToast(toast, hooks) {
+	const key = `t${++serial}`;
+	if (hooks) toastHooks.set(key, hooks);
+	rankToasts.value = [...rankToasts.value, {
+		...toast,
+		key
+	}];
+	return key;
+}
+function closeToast(key, clicked = false) {
+	if (!rankToasts.value.some((x) => x.key === key)) return;
+	rankToasts.value = rankToasts.value.filter((x) => x.key !== key);
+	const hooks = toastHooks.get(key);
+	toastHooks.delete(key);
+	try {
+		if (clicked) hooks?.click?.();
+		hooks?.close?.(clicked);
+	} catch (e) {
+		console.error("[rlc]", e);
+	}
+}
+function plainToastOf(entry) {
+	const e = entry;
+	const data = e?.data;
+	if (!data || typeof data !== "object") return null;
+	if (e.type !== void 0 && e.type !== null && !(typeof e.type === "string" && PLAIN_TOASTS.includes(e.type))) return null;
+	const title = plainText(data.title);
+	if (!title) return null;
+	const icon = [data.iconUrl, data.backgroundImageUrl].find((u) => typeof u === "string" && u.trim() !== "");
+	return {
+		tier: "",
+		title,
+		details: plainText(data.details),
+		muted: data.isMuted === true,
+		icon,
+		hold: typeof e.timing === "string" && e.timing.toUpperCase() === "INFINITE"
+	};
+}
+function managerOf(api, getter) {
+	const get = api?.[getter];
+	if (typeof get !== "function") return null;
+	try {
+		const m = get.call(api);
+		return isManager(m) && !m.__efRank ? m : null;
+	} catch {
+		return null;
+	}
+}
+function routeRankNotices(api, { active = () => enabled.peek(), find = findNotification, ack = acknowledge, resolve = resolveCelebration } = {}) {
+	let routed = 0;
+	const vignettes = managerOf(api, "getVignetteCelebrationManager");
+	if (vignettes) {
+		const add = vignettes.add;
+		const remove = vignettes.remove;
+		const ours = new Map();
+		const others = new Map();
+		const finish = (entry) => {
+			try {
+				entry.onClick?.();
+			} catch (e) {
+				console.error("[rlc]", e);
+			}
+			others.delete(entry);
+			try {
+				entry.onRemove?.({ type: "dismissed" });
+			} catch (e) {
+				console.error("[rlc]", e);
+			}
+		};
+		const settle = (entry, id) => {
+			let own = false;
+			try {
+				if (typeof entry.onClick === "function") {
+					entry.onClick();
+					own = true;
+				}
+			} catch (e) {
+				console.error("[rlc]", e);
+			}
+			if (!own) ack(id);
+			ours.delete(id);
+			try {
+				entry.onRemove?.();
+			} catch (e) {
+				console.error("[rlc]", e);
+			}
+		};
+		vignettes.add = function(entry) {
+			const id = noticeId(entry?.id);
+			if (!active()) return add.call(this, entry);
+			const riot = () => {
+				try {
+					add.call(vignettes, entry);
+				} catch (e) {
+					console.error("[rlc]", e);
+				}
+			};
+			if (id === null) {
+				const kind = classify(entry);
+				if (!kind) return add.call(this, entry);
+				resolve(kind, entry).then((c) => {
+					if (!c || !active()) return riot();
+					others.set(entry, pushCelebration(c, () => finish(entry)));
+				}, riot);
+				return entry;
+			}
+			find(id).then((n) => {
+				const c = active() ? ceremonyOf(n) : null;
+				if (!c) return riot();
+				ours.set(id, pushCeremony(c, () => settle(entry, id)));
+			}, riot);
+			return entry;
+		};
+		if (typeof remove === "function") vignettes.remove = function(entry, other) {
+			const id = noticeId(entry?.id);
+			const key = id === null ? void 0 : ours.get(id);
+			if (key !== void 0) {
+				closeCeremony(key);
+				return;
+			}
+			const mine = others.get(entry);
+			if (mine === void 0) return remove.call(this, entry, other);
+			closeCelebration(mine);
+			if (typeof other === "function") other({ type: "managed" });
+		};
+		vignettes.__efRank = true;
+		routed++;
+	}
+	const toasts = managerOf(api, "getToastCelebrationManager");
+	if (toasts) {
+		const add = toasts.add;
+		toasts.add = function(entry) {
+			if (!active()) return add.call(this, entry);
+			const toast = toastOf(entry);
+			if (toast) {
+				pushToast(toast);
+				return entry;
+			}
+			const plain = plainToastOf(entry);
+			if (!plain) return add.call(this, entry);
+			const hooks = entry;
+			pushToast(plain, {
+				click: () => hooks.onClick?.(),
+				close: (clicked) => hooks.onRemove?.({ type: clicked ? "dismissed" : "timeout" })
+			});
+			return entry;
+		};
+		toasts.__efRank = true;
+		routed++;
+	}
+	return routed;
+}
+function previewRank(stats) {
+	for (const queueType of RANK_QUEUES) {
+		const q = stats?.queueMap?.[queueType];
+		const tier = String(q?.tier ?? "").toUpperCase();
+		if (RANK_TIERS.includes(tier)) return {
+			tier,
+			division: String(q?.division ?? "NA").toUpperCase(),
+			queueType,
+			leaguePoints: q?.leaguePoints ?? 0
+		};
+	}
+	return {
+		...SAMPLE,
+		queueType: "RANKED_SOLO_5x5"
+	};
+}
+async function previewRankNotice(kind, title, details) {
+	let stats = null;
+	try {
+		const r = await fetch("/lol-ranked/v1/current-ranked-stats");
+		stats = r.ok ? await r.json() : null;
+	} catch {
+		stats = null;
+	}
+	const rank = previewRank(stats);
+	if (kind === "toast") {
+		if (rankToasts.value.length) return;
+		pushToast({
+			tier: rank.tier,
+			title: title(rank.tier, rank.division),
+			details: details(rank.queueType),
+			muted: false
+		});
+		return;
+	}
+	if (rankCeremonies.value.length) return;
+	pushCeremony({
+		...PREVIEW_CEREMONY,
+		queueType: rank.queueType
+	}, void 0, true);
+}
+var RANK_TIERS, APEX_TIERS, RANK_QUEUES, NOTIFICATIONS, TOAST_MS, TOAST_HOLD_MS, rankCeremonies, rankToasts, closers, toastHooks, serial, PLAIN_TOASTS, isManager, SAMPLE, PREVIEW_CEREMONY;
+function init_rankNotices() {
+	return (init_rankNotices = __esmMin((() => {
+		init_signals_module();
+		init_celebrations();
+		init_layer();
+		RANK_TIERS = [
+			"IRON",
+			"BRONZE",
+			"SILVER",
+			"GOLD",
+			"PLATINUM",
+			"EMERALD",
+			"DIAMOND",
+			"MASTER",
+			"GRANDMASTER",
+			"CHALLENGER"
+		];
+		APEX_TIERS = [
+			"MASTER",
+			"GRANDMASTER",
+			"CHALLENGER"
+		];
+		RANK_QUEUES = ["RANKED_SOLO_5x5", "RANKED_FLEX_SR"];
+		NOTIFICATIONS = "/lol-ranked/v1/notifications";
+		TOAST_MS = 7e3;
+		TOAST_HOLD_MS = 12e3;
+		rankCeremonies = y([]);
+		rankToasts = y([]);
+		closers = new Map();
+		toastHooks = new Map();
+		serial = 0;
+		PLAIN_TOASTS = ["DialogToastCelebration", "ToastCelebration"];
+		isManager = (m) => !!m && typeof m.add === "function";
+		SAMPLE = {
+			tier: "GOLD",
+			division: "IV",
+			leaguePoints: 0
+		};
+		PREVIEW_CEREMONY = {
+			kind: "promoted",
+			tier: "CHALLENGER",
+			division: "NA",
+			from: "GRANDMASTER",
+			leaguePoints: 0
+		};
 	})))();
 }
 
@@ -199,11 +737,11 @@ function clickSound(target) {
 function useSound(root, screen, visible, focused, audio, phase = "") {
 	const p = prefs.value;
 	const volume = homeMusicVolume(audio);
-	const state = musicState({
+	const state = libraryPending() ? "release" : musicState({
 		visible,
 		focused,
 		phase,
-		framed: screen === "home" && homeIframe.value,
+		framed: musicHeld(screen, homeIframe.value, rankCeremonies.value.length + celebrations.value.length) || spotifyOnAir(),
 		volume
 	});
 	const level = musicLevel({
@@ -218,7 +756,7 @@ function useSound(root, screen, visible, focused, audio, phase = "") {
 	A(() => {
 		if (state === "release" && !music.current) return;
 		if (!music.current) {
-			const made = new LoopMusic(void 0, void 0, track);
+			const made = new LoopMusic(void 0, trackData, track, trackUrl);
 			made.setTrack(track, repeat);
 			made.onEnded = () => playTrack(nextTrackId(prefs.value.radioMode, currentTrack().id));
 			radioClock.read = () => made.position();
@@ -247,15 +785,19 @@ function useSound(root, screen, visible, focused, audio, phase = "") {
 		p.clicks
 	]);
 }
-var SOUNDS, AUDIO_SETTINGS, musicMuted, muteMusic, homeIframe;
+var SOUNDS, AUDIO_SETTINGS, musicMuted, muteMusic, homeIframe, musicHeld;
 function init_sound() {
 	return (init_sound = __esmMin((() => {
 		init_signals_module();
 		init_hooks();
 		init_backgroundMusic();
 		init_radio();
+		init_radioLibrary();
 		init_request();
+		init_spotify();
 		init_prefs();
+		init_celebrations();
+		init_rankNotices();
 		SOUNDS = {
 			click: "/fe/lol-parties/sfx-soc-ui-click-generic.ogg",
 			confirm: "/fe/lol-parties/sfx-gameselect-button-confirm-click.ogg",
@@ -269,6 +811,7 @@ function init_sound() {
 			clientAmbienceMusicEnabled: !muted
 		});
 		homeIframe = y(false);
+		musicHeld = (screen, iframe, ceremonies) => screen === "home" && iframe || ceremonies > 0;
 	})))();
 }
 
@@ -481,7 +1024,7 @@ function init_Confirm() {
 	})))();
 }
 
-var profileRequest, openProfile, storeRequest, openStoreChampion;
+var profileRequest, openProfile, storeRequest, openStoreChampion, opsRequest;
 function init_nav() {
 	return (init_nav = __esmMin((() => {
 		init_signals_module();
@@ -489,6 +1032,7 @@ function init_nav() {
 		openProfile = (puuid) => void (profileRequest.value = puuid);
 		storeRequest = y(null);
 		openStoreChampion = (championId) => void (storeRequest.value = championId);
+		opsRequest = y(null);
 	})))();
 }
 
@@ -561,28 +1105,6 @@ function init_lazy() {
 		init_hooks();
 		init_reload();
 		init_jsxRuntime();
-	})))();
-}
-
-function syncLayer() {
-	enabled.value = loadPrefs().openOnStart ?? readSetting("rlc.enabled", true) === true;
-	hideRiot.value = readSetting("rlc.hideRiot", true) !== false;
-}
-function setEnabled(value) {
-	enabled.value = value;
-	writeSetting("rlc.enabled", value);
-	window.Toast?.success(value ? t("layerOn") : t("layerOff"));
-}
-var enabled, shown, hideRiot, toggleEnabled;
-function init_layer() {
-	return (init_layer = __esmMin((() => {
-		init_signals_module();
-		init_i18n();
-		init_prefs();
-		enabled = y(false);
-		shown = y(false);
-		hideRiot = y(true);
-		toggleEnabled = () => setEnabled(!enabled.value);
 	})))();
 }
 
@@ -1247,10 +1769,11 @@ function healthOf(s) {
 		text: state === "SUCCEEDED" ? "ok" : state === "ERROR" ? s.login?.error?.description || s.login?.error?.errorCode || "error" : s.login?.isInLoginQueue ? "in queue" : state === "IN_PROGRESS" ? "logging in" : "no answer"
 	};
 	const readiness = s.config?.readiness;
+	const missed = s.lolConfig === "missing" && readiness === "Ready" && state !== "SUCCEEDED";
 	const config = {
 		key: "config",
-		ok: readiness === "Ready",
-		text: readiness ? words(readiness) : "no answer"
+		ok: s.lolConfig === "ready" || s.lolConfig === null && readiness === "Ready",
+		text: missed ? "not received" : readiness && readiness !== "Ready" ? words(readiness) : s.lolConfig === "missing" ? "not loaded" : "no answer"
 	};
 	const account = {
 		key: "account",
@@ -1279,6 +1802,7 @@ function healthOf(s) {
 		parts,
 		ok: parts.every((p) => p.ok),
 		blocking: !login.ok || !config.ok || !account.ok,
+		missed,
 		leaving: state === "LOGGING_OUT"
 	};
 }
@@ -1290,10 +1814,20 @@ async function read(fetcher, url) {
 		return null;
 	}
 }
+async function readLolConfig(fetcher) {
+	try {
+		const r = await fetcher(LOL_CONFIG);
+		if (r.ok || r.status === 404) return "ready";
+		return (await r.json().catch(() => null))?.message === "CLIENT_CONFIG_NOT_AVAILABLE" ? "missing" : null;
+	} catch {
+		return null;
+	}
+}
 async function snapshot(fetcher) {
-	const [login, config, account, chat, play] = await Promise.all([
+	const [login, config, lolConfig, account, chat, play] = await Promise.all([
 		read(fetcher, "/lol-login/v1/session"),
 		read(fetcher, "/client-config/v1/status/player"),
+		readLolConfig(fetcher),
 		read(fetcher, "/lol-summoner/v1/current-summoner"),
 		read(fetcher, "/lol-chat/v1/session"),
 		read(fetcher, "/lol-gameflow/v1/availability")
@@ -1301,6 +1835,7 @@ async function snapshot(fetcher) {
 	return {
 		login,
 		config,
+		lolConfig,
 		account,
 		chat,
 		play
@@ -1372,8 +1907,11 @@ function ClientHealthNotice({ fetcher = (u, i) => fetch(u, i) }) {
 	if (health.ok || health.leaving || sickSince === null) return null;
 	const sick = now - sickSince;
 	if (sick < HEALTH.graceMs || dismissed === sickSince) return null;
-	const stuck = health.blocking && sick >= HEALTH.stuckMs;
+	const missed = health.missed && sick >= HEALTH.missedMs;
+	const stuck = missed || health.blocking && sick >= HEALTH.stuckMs;
 	const level = stuck ? "stuck" : health.blocking ? "connecting" : "partial";
+	const title = missed ? "healthMissed" : stuck ? "healthStuck" : health.blocking ? "healthConnecting" : "healthPartial";
+	const text = missed ? "healthMissedText" : stuck ? "healthStuckText" : health.blocking ? "healthConnectingText" : "healthPartialText";
 	const close = () => {
 		if (!armed) return setArmed(true);
 		fetcher("/process-control/v1/process/quit", { method: "POST" }).catch(() => void 0);
@@ -1387,7 +1925,7 @@ function ClientHealthNotice({ fetcher = (u, i) => fetch(u, i) }) {
 			u("div", {
 				class: "rlc-health-head",
 				children: [
-					u("b", { children: t(stuck ? "healthStuck" : health.blocking ? "healthConnecting" : "healthPartial") }),
+					u("b", { children: t(title) }),
 					u("time", { children: formatClock(sick / 1e3) }),
 					!health.blocking ? u("button", {
 						type: "button",
@@ -1408,7 +1946,7 @@ function ClientHealthNotice({ fetcher = (u, i) => fetch(u, i) }) {
 			}),
 			u("p", {
 				class: "rlc-health-text",
-				children: t(stuck ? "healthStuckText" : health.blocking ? "healthConnectingText" : "healthPartialText")
+				children: t(text)
 			}),
 			stuck ? u("div", {
 				class: "rlc-health-actions",
@@ -1429,7 +1967,7 @@ function ClientHealthNotice({ fetcher = (u, i) => fetch(u, i) }) {
 		]
 	});
 }
-var HEALTH, words, clientHealth, LABEL;
+var HEALTH, LOL_CONFIG, words, clientHealth, LABEL;
 function init_ClientHealth() {
 	return (init_ClientHealth = __esmMin((() => {
 		init_signals_module();
@@ -1441,12 +1979,14 @@ function init_ClientHealth() {
 		init_jsxRuntime();
 		HEALTH = {
 			graceMs: 12e3,
+			missedMs: 2e4,
 			stuckMs: 6e4,
 			sickPollMs: 4e3,
 			wellPollMs: 3e4,
 			reloadMs: 2500,
 			confirmMs: 4e3
 		};
+		LOL_CONFIG = "/lol-client-config/v3/client-config/lol.client_settings.riotclient.disable_recovery";
 		words = (s) => s.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase();
 		clientHealth = y(null);
 		LABEL = {
@@ -2062,6 +2602,24 @@ function init_useBackground() {
 	})))();
 }
 
+function keepThroughClientShow(doc) {
+	const host = doc;
+	const original = host.webkitExitFullscreen;
+	if (typeof original !== "function") return () => {};
+	const own = Object.getOwnPropertyDescriptor(doc, "webkitExitFullscreen");
+	Object.defineProperty(doc, "webkitExitFullscreen", {
+		configurable: true,
+		writable: true,
+		value: function() {
+			if (want() && doc.fullscreenElement === doc.documentElement) return void 0;
+			return original.call(this);
+		}
+	});
+	return () => {
+		if (own) Object.defineProperty(doc, "webkitExitFullscreen", own);
+		else delete host.webkitExitFullscreen;
+	};
+}
 function request(doc, warn) {
 	return (doc.documentElement.requestFullscreen?.() ?? Promise.reject(new Error("no Fullscreen API"))).catch((e) => {
 		if (warn) window.Toast?.error(t("fullscreenFailed"));
@@ -2101,7 +2659,7 @@ function startFullscreen(doc = document) {
 			full = [view.outerWidth, view.outerHeight];
 			return;
 		}
-		if (leavingForRiot) {
+		if (leavingForRiot || minimized(doc)) {
 			leavingForRiot = false;
 			if (want()) arm(doc);
 			return;
@@ -2109,11 +2667,12 @@ function startFullscreen(doc = document) {
 		if (prefs.value.fullscreenOn) setPrefs({ fullscreenOn: false });
 	};
 	doc.addEventListener("fullscreenchange", onChange);
+	const releaseExit = keepThroughClientShow(doc);
 	let check;
 	const onResize = () => {
 		clearTimeout(check);
 		check = setTimeout(() => {
-			if (!doc.fullscreenElement) return;
+			if (!doc.fullscreenElement || minimized(doc)) return;
 			const w = view.outerWidth;
 			const h = view.outerHeight;
 			if (w >= full[0] - 8 && h >= full[1] - 8) {
@@ -2142,11 +2701,12 @@ function startFullscreen(doc = document) {
 		stop();
 		disarm?.();
 		doc.removeEventListener("fullscreenchange", onChange);
+		releaseExit();
 		view.removeEventListener("resize", onResize);
 		clearTimeout(check);
 	};
 }
-var RESIZE_SETTLE_MS, leavingForRiot, disarm, want, activated;
+var RESIZE_SETTLE_MS, leavingForRiot, disarm, want, minimized, activated;
 function init_fullscreen() {
 	return (init_fullscreen = __esmMin((() => {
 		init_signals_module();
@@ -2157,6 +2717,7 @@ function init_fullscreen() {
 		leavingForRiot = false;
 		disarm = null;
 		want = () => shown.value && prefs.value.fullscreen && prefs.value.fullscreenOn;
+		minimized = (doc) => doc.visibilityState === "hidden";
 		activated = () => navigator.userActivation?.isActive !== false;
 	})))();
 }
@@ -2414,6 +2975,13 @@ function App({ root, lcu, themes, base, focused, dom, screens = {
 		setStoreChampion(buyChampion);
 		setView("store");
 	}, [buyChampion]);
+	const opsTab = opsRequest.value;
+	A(() => {
+		if (!opsTab) return;
+		opsRequest.value = null;
+		setPrefs({ opsTab });
+		setView("ops");
+	}, [opsTab]);
 	A(() => {
 		const next = NEXT[phaseName];
 		if (visible && next) idle(next.preload);
@@ -2718,6 +3286,7 @@ function App({ root, lcu, themes, base, focused, dom, screens = {
 						lcu,
 						roomId,
 						join,
+						kind: room?.type,
 						hidden: lobbyPanelOpen.value || panel === "modes" || panel === "custom"
 					}, roomId) : null
 				}),
@@ -2782,6 +3351,10 @@ function App({ root, lcu, themes, base, focused, dom, screens = {
 					reset: phaseName,
 					children: u(Rewards, { lcu })
 				}),
+				u(Safe, { children: u(Notices, {
+					audio: lcu.audioSettings.value.data?.data,
+					name: operatorName(lcu.currentSummoner.value.data)
+				}) }),
 				u(Safe, {
 					reset: phaseName,
 					children: u(InvitationCards, {
@@ -2906,6 +3479,8 @@ function init_App() {
 		init_sound();
 		init_Ops();
 		init_lpWatch();
+		init_Celebrations();
+		init_RankNotices();
 		init_WindowBar();
 		init_boot();
 		init_devhook();
@@ -3193,6 +3768,7 @@ async function start() {
 	document.head.append(style);
 	setAssetBase(base);
 	const skin = mountSkin();
+	loadLibrary();
 	const root = document.createElement("div");
 	root.id = "rlc-root";
 	root.dataset.visible = "false";
@@ -3294,6 +3870,7 @@ function init_start() {
 		init_readyCheckSound();
 		init_assets();
 		init_skin();
+		init_radioLibrary();
 		init_base();
 		base = appBase;
 	})))();
@@ -3424,4 +4001,4 @@ function init_riotWindow() {
 	})))();
 }
 
-export { playChatSound as $, init_Rewards as A, openStoreChampion as B, readPotato as C, readyCheckPreview as D, init_ReadyCheck as E, syncLayer as F, errorReport as G, init_Confirm as H, init_lazy as I, homeIframe as J, init_report as K, lazyView as L, enabled as M, init_layer as N, ChoicePicker as O, shown as P, muteMusic as Q, init_nav as R, liteAuto as S, READY_STYLES as T, Safe as U, Confirm as V, init_Boundary as W, init_sound as X, homeMusicVolume as Y, musicMuted as Z, init_boot as _, routeRiotSfx as a, init_storage as at, init_perf as b, init_start as c, setRiotAudio as d, saveClientAudio as et, init_hotkey as f, hideBoot as g, init_App as h, init_riotSfx as i, setPrefs as it, selectChoice as j, choiceOf as k, start as l, RIOT_ROOT_ID as m, setUikitApi as n, init_prefs as nt, init_riotMusic as o, readSetting as ot, registerHotkey as p, lastError as q, windowSizes as r, prefs as rt, silenceRiotMusic as s, writeSetting as st, init_riotWindow as t, sfxVolume as tt, init_readyCheckSound as u, showBoot as v, writePotato as w, isLite as x, init_RightColumn as y, openProfile as z };
+export { APEX_TIERS as $, init_Rewards as A, Safe as B, readPotato as C, writeSetting as Ct, readyCheckPreview as D, init_ReadyCheck as E, openProfile as F, homeIframe as G, errorReport as H, openStoreChampion as I, musicMuted as J, homeMusicVolume as K, opsRequest as L, init_lazy as M, lazyView as N, ChoicePicker as O, init_nav as P, sfxVolume as Q, Confirm as R, liteAuto as S, readSetting as St, READY_STYLES as T, init_report as U, init_Boundary as V, lastError as W, playChatSound as X, muteMusic as Y, saveClientAudio as Z, init_boot as _, previewCelebration as _t, routeRiotSfx as a, init_rankNotices as at, init_perf as b, setPrefs as bt, init_start as c, rankToasts as ct, setRiotAudio as d, init_layer as dt, RANK_TIERS as et, init_hotkey as f, shown as ft, hideBoot as g, init_celebrations as gt, init_App as h, closeCelebration as ht, init_riotSfx as i, closeToast as it, selectChoice as j, choiceOf as k, start as l, routeRankNotices as lt, RIOT_ROOT_ID as m, celebrations as mt, setUikitApi as n, TOAST_MS as nt, init_riotMusic as o, previewRankNotice as ot, registerHotkey as p, syncLayer as pt, init_sound as q, windowSizes as r, closeCeremony as rt, silenceRiotMusic as s, rankCeremonies as st, init_riotWindow as t, TOAST_HOLD_MS as tt, init_readyCheckSound as u, enabled as ut, showBoot as v, init_prefs as vt, writePotato as w, isLite as x, init_storage as xt, init_RightColumn as y, prefs as yt, init_Confirm as z };

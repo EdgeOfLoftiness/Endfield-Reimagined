@@ -2,8 +2,12 @@ import { signal } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
 import { LoopMusic, musicLevel, musicState } from '../endfield/backgroundMusic';
 import { currentTrack, nextTrackId, playTrack, radioClock } from '../endfield/radio';
+import { libraryPending, trackData, trackUrl } from '../endfield/radioLibrary';
 import { request } from '../lcu/request';
+import { spotifyOnAir } from '../plugins/spotify';
 import { prefs } from './prefs';
+import { celebrations } from './celebrations';
+import { rankCeremonies } from './rankNotices';
 
 export const SOUNDS = {
   click: '/fe/lol-parties/sfx-soc-ui-click-generic.ogg',
@@ -63,6 +67,8 @@ export function homeMusicVolume(a: ClientAudio | null | undefined): number {
 
 export const homeIframe = signal(false);
 
+export const musicHeld = (screen: string, iframe: boolean, ceremonies: number): boolean => (screen === 'home' && iframe) || ceremonies > 0;
+
 export function clickSound(target: Element | null): keyof typeof SOUNDS | null {
   const el = target?.closest('button, [role="button"], [role="tab"], a');
   if (!el || (el as HTMLButtonElement).disabled) return null;
@@ -74,7 +80,7 @@ export function clickSound(target: Element | null): keyof typeof SOUNDS | null {
 export function useSound(root: HTMLElement, screen: string, visible: boolean, focused: boolean, audio: ClientAudio | null | undefined, phase = ''): void {
   const p = prefs.value;
   const volume = homeMusicVolume(audio);
-  const state = musicState({ visible, focused, phase, framed: screen === 'home' && homeIframe.value, volume });
+  const state = libraryPending() ? 'release' : musicState({ visible, focused, phase, framed: musicHeld(screen, homeIframe.value, rankCeremonies.value.length + celebrations.value.length) || spotifyOnAir(), volume });
   const level = musicLevel({ focused, volume });
   const track = currentTrack();
   const repeat = p.radioMode === 'repeat';
@@ -85,7 +91,7 @@ export function useSound(root: HTMLElement, screen: string, visible: boolean, fo
   useEffect(() => {
     if (state === 'release' && !music.current) return;
     if (!music.current) {
-      const made = new LoopMusic(undefined, undefined, track);
+      const made = new LoopMusic(undefined, trackData, track, trackUrl);
       made.setTrack(track, repeat);
       made.onEnded = () => playTrack(nextTrackId(prefs.value.radioMode, currentTrack().id));
       radioClock.read = () => made.position();

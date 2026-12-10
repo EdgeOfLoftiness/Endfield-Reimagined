@@ -1,11 +1,12 @@
-import { t as __esmMin } from "./rolldown-runtime.js";
+import { i as __toESM, n as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n } from "./i18n.js";
 import { S as init_preact, c as y, f as T, h as init_hooks, l as A, m as d, n as u, o as init_signals_core_module, p as b, r as init_signals_module, t as init_jsxRuntime, u as F, w as x, x as W } from "./vendor.js";
-import { l as init_request, u as request } from "./lcu.js";
-import { D as init_SkinPreview, E as championJson, M as init_Rank, b as viewWidth, h as init_geometry, j as crestUrl, v as localRect, y as viewHeight } from "./ui.js";
+import { d as request, o as hidesLosses, s as init_opgg$1, u as init_request } from "./lcu.js";
+import { D as init_SkinPreview, E as championJson, M as init_Rank, O as init_useEscape, b as viewWidth, h as init_geometry, j as crestUrl, k as useEscape, v as localRect, y as viewHeight } from "./ui.js";
 import { d as queueLabel, l as init_queues } from "./screens-modes.js";
 import { f as num$1, g as tierLabel, i as getJson, l as laneOf, n as init_ReplayButton, o as init_data$1, t as ReplayButton, u as mine } from "./screens-profile.js";
-import { Q as muteMusic, X as init_sound, Y as homeMusicVolume, Z as musicMuted, at as init_storage, et as saveClientAudio, it as setPrefs, nt as init_prefs$1, ot as readSetting, rt as prefs, st as writeSetting, tt as sfxVolume } from "./shell.js";
+import { $ as APEX_TIERS$1, Ct as writeSetting, J as musicMuted, K as homeMusicVolume, L as opsRequest, P as init_nav, Q as sfxVolume, St as readSetting, Y as muteMusic, Z as saveClientAudio, at as init_rankNotices, bt as setPrefs, ct as rankToasts, et as RANK_TIERS, gt as init_celebrations, ht as closeCelebration, it as closeToast, mt as celebrations, nt as TOAST_MS, q as init_sound, rt as closeCeremony, st as rankCeremonies, tt as TOAST_HOLD_MS, vt as init_prefs$1, xt as init_storage, yt as prefs } from "./shell.js";
+import { B as spotifyConfig, F as finishSpotifyLogin, G as spotifyPlay, H as spotifyDevices, I as init_spotify, J as spotifyTrack, K as spotifyPlaylists, L as protectedAudio, M as DEFAULT_REDIRECT, N as connectSpotifyInBrowser, P as disconnectSpotify, R as setSpotifyClient, U as spotifyError, V as spotifyControl, W as spotifyOnAir, Y as spotifyTransfer, q as spotifySearch, z as spotifyCanControl } from "./plugins.js";
 import { _ as putMedia, d as background, f as deleteMedia, m as init_background, v as setBackground } from "./theme.js";
 import { l as init_controls, s as VolumeRow } from "./screens-settings.js";
 
@@ -82,10 +83,22 @@ function RecordPlate({ data, queue }) {
 	const solo = op?.solo?.games ? op.solo : null;
 	if (op && solo) {
 		const updated = op.updated ? ago(op.updated) : "";
+		const stamp = `OP.GG${updated ? ` · ${updated}` : ""}`;
+		const opggNote = `op.gg${updated ? ` · updated ${updated.toLowerCase()}` : ""}`;
+		const source = solo.rank !== "client" ? {
+			text: stamp,
+			note: opggNote
+		} : solo.counts === "client" ? {
+			text: "RIOT CLIENT",
+			note: `Rank, LP and W/L: Riot client · past seasons: ${opggNote}`
+		} : {
+			text: `W/L ${stamp}`,
+			note: `Rank and LP: Riot client · W/L and past seasons: ${opggNote}`
+		};
 		return u(x, { children: [
 			u("h4", { children: [`SEASON ${op.season ?? ""} `, u("small", {
-				title: `op.gg${updated ? ` · updated ${updated.toLowerCase()}` : ""}`,
-				children: `OP.GG${updated ? ` · ${updated}` : ""}`
+				title: source.note,
+				children: source.text
 			})] }),
 			u("div", {
 				class: "ef-dos-big",
@@ -882,7 +895,7 @@ function lpTrend(games) {
 		changes
 	};
 }
-function performance(games) {
+function performance$1(games) {
 	if (!games.length) return null;
 	const rated = games.filter((g) => g.early || g.late);
 	const words = new Map();
@@ -3178,7 +3191,7 @@ function LpPanel({ solo }) {
 	});
 }
 function PerformancePanel({ solo }) {
-	const p = performance(solo.games);
+	const p = performance$1(solo.games);
 	const cells = p ? [
 		["KILL PART.", pct$1(p.kp)],
 		["DMG SHARE", pct$1(p.dmgShare)],
@@ -3228,7 +3241,7 @@ function PerformancePanel({ solo }) {
 function DamagePanel({ games, solo, rofl }) {
 	const d = damageProfile(games);
 	const heal = sustain(joinRofl(games, rofl));
-	const lobby = solo ? performance(solo.games) : null;
+	const lobby = solo ? performance$1(solo.games) : null;
 	if (!d) return u("section", {
 		class: "ef-dos-panel ef-sq-panel",
 		"data-kind": "damage",
@@ -4386,7 +4399,7 @@ function Head({ children, action }) {
 	});
 }
 function RankCard({ stats, log, now, onProfile }) {
-	const queues = DECK_QUEUES.filter((q) => ranked(stats?.queueMap?.[q]));
+	const queues = DECK_QUEUES.filter((q) => ranked$1(stats?.queueMap?.[q]));
 	const main = queues[0] ?? null;
 	const entry = main ? stats?.queueMap?.[main] : void 0;
 	const other = queues[1] ?? null;
@@ -4457,7 +4470,7 @@ function Pips({ form, label }) {
 function TodayCard({ ops, log, stats, now }) {
 	const today = ops ? todayOf(ops, now) : null;
 	const streak = ops ? streakOf(ops) : null;
-	const main = DECK_QUEUES.find((q) => ranked(stats?.queueMap?.[q])) ?? null;
+	const main = DECK_QUEUES.find((q) => ranked$1(stats?.queueMap?.[q])) ?? null;
 	const lp = main ? lpToday(log, main, now) : null;
 	const tilt = streak && !streak.win && streak.count >= 3;
 	return u("section", {
@@ -4614,7 +4627,7 @@ function OrdersCard({ orders, now, onEvents }) {
 		})]
 	});
 }
-var QUEUE_NAME$1, APEX, DAYS$1, MONTHS$3, deckDate, namesPromise, championNames, ranked;
+var QUEUE_NAME$1, APEX, DAYS$1, MONTHS$3, deckDate, namesPromise, championNames, ranked$1;
 function init_Deck() {
 	return (init_Deck = __esmMin((() => {
 		init_hooks();
@@ -4665,7 +4678,7 @@ function init_Deck() {
 		};
 		namesPromise = null;
 		championNames = () => namesPromise ??= getJson("/lol-game-data/assets/v1/champion-summary.json").then((list) => new Map((Array.isArray(list) ? list : []).map((c) => [c.id, c.name])));
-		ranked = (e) => !!e?.tier && e.tier !== "NONE";
+		ranked$1 = (e) => !!e?.tier && e.tier !== "NONE";
 	})))();
 }
 
@@ -4873,30 +4886,53 @@ function init_backgroundMusic() {
 	})))();
 }
 
+function onAir() {
+	const all = playlist();
+	const on = all.filter((t) => isOn(t.id));
+	return on.length ? on : all;
+}
 function playTrack(id) {
 	const track = trackById(id);
 	radioNow.value = track.id;
-	setPrefs({ radioTrack: track.id });
+	const off = prefs.value.radioOff;
+	setPrefs(off.includes(track.id) ? {
+		radioTrack: track.id,
+		radioOff: off.filter((x) => x !== track.id)
+	} : { radioTrack: track.id });
+}
+function setTrackOn(id, on) {
+	const off = prefs.value.radioOff.filter((x) => x !== id);
+	if (on) return setPrefs({ radioOff: off });
+	if (!playlist().some((t) => t.id !== id && !off.includes(t.id))) return;
+	setPrefs({ radioOff: [...off, id] });
+	if (currentTrack().id === id) playTrack(nextTrackId("playlist", id));
 }
 function nextTrackId(mode, current, step = 1, random = Math.random) {
-	const i = Math.max(0, TRACKS.findIndex((t) => t.id === current));
-	if (mode === "shuffle" && TRACKS.length > 1) {
-		const pick = Math.floor(random() * (TRACKS.length - 1));
-		return TRACKS[pick >= i ? pick + 1 : pick].id;
+	const all = playlist();
+	const on = onAir();
+	if (mode === "shuffle") {
+		const others = on.filter((t) => t.id !== current);
+		if (others.length) return others[Math.floor(random() * others.length)].id;
 	}
-	return TRACKS[(i + step + TRACKS.length) % TRACKS.length].id;
+	let i = Math.max(0, all.findIndex((t) => t.id === current));
+	for (let n = 0; n < all.length; n++) {
+		i = (i + step + all.length) % all.length;
+		if (on.includes(all[i])) break;
+	}
+	return all[i].id;
 }
 function skip(step) {
 	const mode = prefs.value.radioMode;
 	playTrack(nextTrackId(mode === "repeat" ? "playlist" : mode, currentTrack().id, step));
 }
-var RADIO_ARTIST, radio, TRACKS, RADIO_MODES, trackById, radioNow, radioClock, currentTrack, minutes;
+var RADIO_ARTIST, USER_ALBUM, radio, TRACKS, RADIO_MODES, userTracks, playlist, trackById, radioNow, radioClock, currentTrack, isOn, minutes;
 function init_radio() {
 	return (init_radio = __esmMin((() => {
 		init_signals_module();
 		init_prefs$1();
 		init_backgroundMusic();
 		RADIO_ARTIST = "Metal Scar Radio";
+		USER_ALBUM = "My music";
 		radio = (id, title, album, artists, seconds) => ({
 			id,
 			title,
@@ -4928,11 +4964,329 @@ function init_radio() {
 			["playlist", "PLAYLIST"],
 			["shuffle", "SHUFFLE"]
 		];
-		trackById = (id) => TRACKS.find((t) => t.id === id) ?? TRACKS[0];
+		userTracks = y([]);
+		playlist = () => [...TRACKS, ...userTracks.value];
+		trackById = (id) => playlist().find((t) => t.id === id) ?? TRACKS[0];
 		radioNow = y(null);
 		radioClock = { read: () => null };
 		currentTrack = () => trackById(radioNow.value ?? prefs.value.radioTrack);
+		isOn = (id) => !prefs.value.radioOff.includes(id);
 		minutes = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+	})))();
+}
+
+function cleanTrack(v) {
+	if (typeof v !== "object" || v === null) return null;
+	const o = v;
+	if (typeof o.id !== "string" || !TRACK_ID.test(o.id)) return null;
+	if (typeof o.title !== "string" || !o.title.trim()) return null;
+	return {
+		id: o.id,
+		title: o.title.trim().slice(0, TEXT_MAX),
+		artists: typeof o.artists === "string" ? o.artists.trim().slice(0, TEXT_MAX) : "",
+		seconds: Math.round(amount(o.seconds)),
+		added: amount(o.added)
+	};
+}
+function memoryVault() {
+	const tracks = new Map();
+	const audio = new Map();
+	return {
+		durable: false,
+		list: async () => [...tracks.values()],
+		get: async (id) => audio.get(id) ?? null,
+		put: async (meta, data) => {
+			tracks.set(meta.id, meta);
+			audio.set(meta.id, data);
+		},
+		remove: async (id) => {
+			tracks.delete(id);
+			audio.delete(id);
+		}
+	};
+}
+function frameVault(url = asset(VAULT_PAGE), wait = VAULT_WAIT_MS, doc = document) {
+	return new Promise((resolve) => {
+		const view = doc.defaultView;
+		let origin = "";
+		try {
+			origin = new URL(url, doc.baseURI).origin;
+		} catch {}
+		if (!view || !origin || origin === "null") return resolve(null);
+		const frame = doc.createElement("iframe");
+		frame.hidden = true;
+		frame.tabIndex = -1;
+		frame.style.display = "none";
+		frame.setAttribute("aria-hidden", "true");
+		frame.dataset.efVault = "";
+		frame.src = url;
+		const calls = new Map();
+		let seq = 0;
+		let live = Promise.resolve(false);
+		let answer = null;
+		const drop = (why) => {
+			for (const c of calls.values()) {
+				clearTimeout(c.timer);
+				c.reject(new Error(why));
+			}
+			calls.clear();
+		};
+		const mount = () => {
+			for (const stray of doc.querySelectorAll("iframe[data-ef-vault]")) if (stray !== frame) stray.remove();
+			if (frame.isConnected && frame.contentWindow) return live;
+			drop(RELOADED);
+			live = new Promise((ok) => {
+				const done = (v) => {
+					clearTimeout(timer);
+					if (answer === done) answer = null;
+					ok(v);
+				};
+				const timer = setTimeout(() => done(false), wait);
+				answer = done;
+			});
+			doc.documentElement.append(frame);
+			return live;
+		};
+		const send = (op, args) => new Promise((ok, fail) => {
+			const target = frame.contentWindow;
+			if (!target) return fail(new Error(CLOSED));
+			const id = ++seq;
+			const timer = setTimeout(() => {
+				calls.delete(id);
+				fail(new Error("vault timed out"));
+			}, VAULT_CALL_MS);
+			calls.set(id, {
+				resolve: ok,
+				reject: fail,
+				timer
+			});
+			target.postMessage({
+				vault: id,
+				op,
+				args
+			}, origin);
+		});
+		const call = async (op, args = {}) => {
+			for (let attempt = 0;; attempt++) {
+				if (!await mount()) throw new Error("vault unavailable");
+				try {
+					return await send(op, args);
+				} catch (e) {
+					if (!(e instanceof Error && (e.message === CLOSED || e.message === RELOADED)) || attempt > 0) throw e;
+				}
+			}
+		};
+		const vault = {
+			durable: true,
+			list: async () => {
+				const rows = await call("list");
+				return Array.isArray(rows) ? rows.map(cleanTrack).filter((t) => t !== null) : [];
+			},
+			get: async (id) => {
+				const blob = await call("get", { id });
+				return blob instanceof Blob ? blob : null;
+			},
+			put: async (meta, data) => void await call("put", {
+				meta,
+				data: await inMemory(data)
+			}),
+			remove: async (id) => void await call("remove", { id })
+		};
+		const onMessage = (e) => {
+			if (e.source !== frame.contentWindow || e.origin !== origin) return;
+			const m = e.data;
+			if (typeof m !== "object" || m === null) return;
+			if (m.vault === "ready") return answer ? answer(true) : drop(RELOADED);
+			if (m.vault === "unavailable") return answer?.(false);
+			if (typeof m.vault !== "number") return;
+			const hit = calls.get(m.vault);
+			if (!hit) return;
+			calls.delete(m.vault);
+			clearTimeout(hit.timer);
+			if (m.ok === true) hit.resolve(m.result);
+			else hit.reject(new Error(typeof m.error === "string" ? m.error : "vault error"));
+		};
+		view.addEventListener("message", onMessage);
+		mount().then((ok) => {
+			if (!ok) {
+				view.removeEventListener("message", onMessage);
+				frame.remove();
+			}
+			resolve(ok ? vault : null);
+		});
+	});
+}
+var VAULT_PAGE, VAULT_WAIT_MS, VAULT_CALL_MS, TRACK_ID, TEXT_MAX, amount, CLOSED, RELOADED, inMemory, opened, openVault;
+function init_musicVault() {
+	return (init_musicVault = __esmMin((() => {
+		init_assets();
+		VAULT_PAGE = "vault.html";
+		VAULT_WAIT_MS = 4e3;
+		VAULT_CALL_MS = 3e4;
+		TRACK_ID = /^[a-z0-9-]{1,48}$/;
+		TEXT_MAX = 80;
+		amount = (v) => typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0;
+		CLOSED = "vault closed";
+		RELOADED = "vault reloaded";
+		inMemory = async (blob) => new Blob([await blob.arrayBuffer()], { type: blob.type });
+		opened = null;
+		openVault = () => opened ??= frameVault().then((v) => v ?? memoryVault(), () => memoryVault());
+	})))();
+}
+
+function nameOf(fileName) {
+	const base = fileName.replace(/\.[a-z0-9]{2,5}$/i, "").replace(/_+/g, " ").replace(/\s+/g, " ").trim();
+	const cut = base.indexOf(" - ");
+	const title = (cut > 0 ? base.slice(cut + 3) : base).trim().slice(0, 80);
+	const artists = (cut > 0 ? base.slice(0, cut) : "").trim().slice(0, 80);
+	return {
+		title: title || "Untitled",
+		artists
+	};
+}
+function probeSeconds(blob) {
+	if (typeof Audio === "undefined" || typeof URL.createObjectURL !== "function") return Promise.resolve(null);
+	return new Promise((resolve) => {
+		const url = URL.createObjectURL(blob);
+		const audio = new Audio();
+		let timer = null;
+		const done = (seconds) => {
+			if (timer) clearTimeout(timer);
+			audio.onloadedmetadata = null;
+			audio.onerror = null;
+			audio.removeAttribute("src");
+			URL.revokeObjectURL(url);
+			resolve(seconds);
+		};
+		timer = setTimeout(() => done(null), PROBE_MS);
+		audio.preload = "metadata";
+		audio.onloadedmetadata = () => done(Number.isFinite(audio.duration) ? audio.duration : 0);
+		audio.onerror = () => done(null);
+		audio.src = url;
+	});
+}
+function loadLibrary(open = openVault) {
+	return loading ??= open().then(async (vault) => {
+		libraryDurable.value = vault.durable;
+		const rows = await vault.list();
+		userTracks.value = rows.sort((a, b) => a.added - b.added).map(toTrack);
+	}).catch(() => {}).finally(() => {
+		libraryReady.value = true;
+	});
+}
+function newId(now, random) {
+	for (;;) {
+		const tail = Math.floor(random() * 36 ** 6).toString(36).padStart(6, "0");
+		const id = `${USER_ID}${now().toString(36)}-${tail}`;
+		if (TRACK_ID.test(id) && !userTracks.value.some((t) => t.id === id)) return id;
+	}
+}
+async function addFiles(files, deps = {}) {
+	const { open = openVault, probe = probeSeconds, now = Date.now, random = Math.random } = deps;
+	const out = {
+		added: 0,
+		refused: []
+	};
+	const refuse = (file, why, error) => void out.refused.push({
+		name: file.name,
+		why,
+		...error instanceof Error && error.message ? { detail: error.message.slice(0, 80) } : {}
+	});
+	let vault;
+	try {
+		vault = await open();
+	} catch (e) {
+		for (const file of files) refuse(file, "save", e);
+		return out;
+	}
+	libraryDurable.value = vault.durable;
+	for (const file of files) {
+		if (!isAudio(file)) {
+			refuse(file, "type");
+			continue;
+		}
+		if (file.size > 41943040) {
+			refuse(file, "size");
+			continue;
+		}
+		if (userTracks.value.length >= 50) {
+			refuse(file, "full");
+			continue;
+		}
+		const seconds = await probe(file);
+		if (seconds === null) {
+			refuse(file, "unreadable");
+			continue;
+		}
+		if (seconds > 600) {
+			refuse(file, "length");
+			continue;
+		}
+		const meta = {
+			id: newId(now, random),
+			...nameOf(file.name),
+			seconds: Math.round(seconds),
+			added: now()
+		};
+		try {
+			await vault.put(meta, file);
+		} catch (e) {
+			refuse(file, "save", e);
+			continue;
+		}
+		userTracks.value = [...userTracks.value, toTrack(meta)];
+		out.added++;
+	}
+	return out;
+}
+async function removeTrack(id, open = openVault) {
+	if (!userTracks.value.some((t) => t.id === id)) return;
+	if (currentTrack().id === id) playTrack(nextTrackId("playlist", id));
+	userTracks.value = userTracks.value.filter((t) => t.id !== id);
+	if (prefs.value.radioOff.includes(id)) setPrefs({ radioOff: prefs.value.radioOff.filter((x) => x !== id) });
+	try {
+		await (await open()).remove(id);
+	} catch {}
+}
+function trackData(url, open = openVault) {
+	if (!url.startsWith("vault:")) return fetch(url).then((r) => r.arrayBuffer());
+	return open().then((vault) => vault.get(url.slice(6))).then((blob) => {
+		if (!blob) throw new Error("track not in the vault");
+		return blob.arrayBuffer();
+	});
+}
+var VAULT_FILE, USER_ID, MAX_TRACK_BYTES, MAX_TRACK_SECONDS, MAX_USER_TRACKS, PROBE_MS, AUDIO_FILES, AUDIO_NAME, libraryReady, libraryDurable, toTrack, isAudio, loading, trackUrl, libraryPending;
+function init_radioLibrary() {
+	return (init_radioLibrary = __esmMin((() => {
+		init_signals_module();
+		init_prefs$1();
+		init_assets();
+		init_musicVault();
+		init_radio();
+		VAULT_FILE = "vault:";
+		USER_ID = "user-";
+		MAX_TRACK_BYTES = 41943040;
+		MAX_TRACK_SECONDS = 600;
+		MAX_USER_TRACKS = 50;
+		PROBE_MS = 8e3;
+		AUDIO_FILES = ".mp3,.ogg,.oga,.opus,.wav,.flac,.webm,audio/*";
+		AUDIO_NAME = /\.(mp3|ogg|oga|opus|wav|flac|webm|m4a|aac)$/i;
+		libraryReady = y(false);
+		libraryDurable = y(true);
+		toTrack = (v) => ({
+			id: v.id,
+			file: `${VAULT_FILE}${v.id}`,
+			loop: null,
+			title: v.title,
+			album: USER_ALBUM,
+			artists: v.artists || "Local file",
+			seconds: v.seconds,
+			user: true
+		});
+		isAudio = (file) => file.type.startsWith("audio/") || AUDIO_NAME.test(file.name);
+		loading = null;
+		trackUrl = (file) => file.startsWith("vault:") ? file : asset(file);
+		libraryPending = () => !libraryReady.value && prefs.value.radioTrack.startsWith("user-");
 	})))();
 }
 
@@ -5085,9 +5439,9 @@ function pickWall(walls, random = Math.random) {
 	return wall;
 }
 function backdropTone(luma = .6) {
-	const bright = clamp((luma - .35) / .45, 0, 1);
+	const bright = clamp$1((luma - .35) / .45, 0, 1);
 	return {
-		dim: round(clamp(BACKDROP.target / Math.max(luma, .01), BACKDROP.minDim, BACKDROP.maxDim)),
+		dim: round(clamp$1(BACKDROP.target / Math.max(luma, .01), BACKDROP.minDim, BACKDROP.maxDim)),
 		blur: round(BACKDROP.blur + BACKDROP.extraBlur * bright)
 	};
 }
@@ -5095,7 +5449,7 @@ function useRandomWall() {
 	const walls = useWalls();
 	return b(() => pickWall(walls), [walls]);
 }
-var THEME_LOBBY_WALL, list, lastPick, wallList, wallUrl, wallThumb, clamp, round, BACKDROP;
+var THEME_LOBBY_WALL, list, lastPick, wallList, wallUrl, wallThumb, clamp$1, round, BACKDROP;
 function init_walls() {
 	return (init_walls = __esmMin((() => {
 		init_hooks();
@@ -5107,7 +5461,7 @@ function init_walls() {
 		wallList = () => list ??= getJson(`${wallsBase()}lista.json`).then((l) => Array.isArray(l) ? l : []);
 		wallUrl = (file) => `${wallsBase()}${file}`;
 		wallThumb = (file) => `${wallsBase()}thumbs/${file}`;
-		clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+		clamp$1 = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 		round = (x) => Math.round(x * 100) / 100;
 		BACKDROP = {
 			target: .15,
@@ -5279,6 +5633,479 @@ function init_LobbyTools() {
 	})))();
 }
 
+async function readClipboard() {
+	try {
+		const text = await navigator.clipboard?.readText?.();
+		return typeof text === "string" ? text : null;
+	} catch {
+		return null;
+	}
+}
+function callbackOf(text, redirect = DEFAULT_REDIRECT) {
+	const raw = text.trim();
+	try {
+		const u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `http://${raw}`);
+		const r = new URL(redirect);
+		return u.host === r.host && u.pathname === r.pathname && (u.searchParams.has("code") || u.searchParams.has("error")) ? u.href : null;
+	} catch {
+		return null;
+	}
+}
+function Setup() {
+	const saved = spotifyConfig.value.clientId ?? "";
+	const [clientId, setClientId] = d(saved);
+	const [step, setStep] = d(CLIENT_ID.test(saved) ? 2 : 0);
+	const [pasted, setPasted] = d("");
+	const [note, setNote] = d("");
+	const [auto, setAuto] = d(true);
+	const busy = T(false);
+	const waiting = T(false);
+	const id = clientId.trim();
+	const valid = CLIENT_ID.test(id);
+	const takeId = (text, how) => {
+		const value = text.trim();
+		if (!CLIENT_ID.test(value)) return false;
+		if (value === spotifyConfig.peek().clientId) return true;
+		setClientId(value);
+		setSpotifyClient(value);
+		setStep(2);
+		setNote(how);
+		return true;
+	};
+	const takeAddress = async (text) => {
+		const href = callbackOf(text);
+		if (!href || busy.current) return false;
+		busy.current = true;
+		waiting.current = false;
+		const ok = await finishSpotifyLogin(href);
+		busy.current = false;
+		if (ok) setPasted("");
+		else setNote("That address did not work. Press LOG IN WITH SPOTIFY again and copy the new address.");
+		return ok;
+	};
+	const take = T({
+		takeId,
+		takeAddress
+	});
+	take.current = {
+		takeId,
+		takeAddress
+	};
+	A(() => {
+		const offer = (text, how) => {
+			if (take.current.takeId(text, how)) return;
+			if (waiting.current) take.current.takeAddress(text);
+		};
+		const onFocus = () => void readClipboard().then((text) => {
+			setAuto(text !== null);
+			if (text) offer(text, "Client ID picked up from your clipboard.");
+		});
+		const onPaste = (e) => {
+			if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+			waiting.current = true;
+			offer(e.clipboardData?.getData("text") ?? "", "");
+		};
+		onFocus();
+		window.addEventListener("focus", onFocus);
+		document.addEventListener("paste", onPaste);
+		return () => {
+			window.removeEventListener("focus", onFocus);
+			document.removeEventListener("paste", onPaste);
+		};
+	}, []);
+	const copy = () => void navigator.clipboard?.writeText(DEFAULT_REDIRECT).then(() => setNote("Address copied: paste it under Redirect URIs."), () => setNote("Could not copy: select the address and copy it by hand."));
+	const login = () => {
+		setSpotifyClient(id);
+		waiting.current = true;
+		connectSpotifyInBrowser();
+		setNote(auto ? "Waiting for you to accept in the browser and copy the address it ends on." : "Accept in the browser, copy the address it ends on and paste it here.");
+	};
+	const back = auto ? "come back to the client: it is picked up by itself." : "press Ctrl+V on this screen.";
+	const body = [
+		u(x, { children: [
+			u("span", { children: "Press OPEN DASHBOARD, sign in with your Premium account and choose Create app. Name and description: anything you like. Under Redirect URIs paste the address below and press Add. Tick Web API if it asks, accept the terms and press Save." }),
+			u("span", {
+				class: "ef-sp-line",
+				children: [u("code", {
+					"data-key": "spotify-redirect",
+					children: DEFAULT_REDIRECT
+				}), u("button", {
+					type: "button",
+					class: "ef-deck-link",
+					onClick: copy,
+					children: "COPY"
+				})]
+			}),
+			u("span", {
+				class: "ef-sp-line",
+				children: [u("button", {
+					type: "button",
+					class: "ef-deck-link",
+					"data-main": "true",
+					onClick: () => openInBrowser(SPOTIFY_DASHBOARD),
+					children: "OPEN DASHBOARD"
+				}), u("button", {
+					type: "button",
+					class: "ef-deck-link",
+					onClick: () => setStep(1),
+					children: "APP CREATED ›"
+				})]
+			})
+		] }),
+		u(x, { children: [
+			u("span", { children: `On your app's page in the dashboard, copy the Client ID and ${back}` }),
+			u("input", {
+				class: "rlc-input",
+				value: clientId,
+				spellcheck: false,
+				placeholder: "…or paste the Client ID here",
+				"aria-label": "Spotify Client ID",
+				onInput: (e) => {
+					setClientId(e.currentTarget.value);
+					takeId(e.currentTarget.value, "");
+				}
+			}),
+			id && !valid ? u("small", { children: "A Client ID is 32 letters and digits." }) : null
+		] }),
+		u(x, { children: [
+			u("span", { children: `Press the button and accept in your browser. It ends on a page that cannot load: that is expected. Copy that page's address (Ctrl+L, then Ctrl+C) and ${back}` }),
+			u("button", {
+				type: "button",
+				class: "ef-deck-link",
+				"data-main": "true",
+				disabled: !valid,
+				onClick: login,
+				children: "LOG IN WITH SPOTIFY"
+			}),
+			u("input", {
+				class: "rlc-input",
+				value: pasted,
+				spellcheck: false,
+				placeholder: "…or paste the address here",
+				"aria-label": "Address the browser ended on",
+				onInput: (e) => {
+					setPasted(e.currentTarget.value);
+					takeAddress(e.currentTarget.value);
+				}
+			})
+		] })
+	];
+	return u(x, { children: [
+		u("ol", {
+			class: "ef-sp-steps",
+			children: STEPS.map((title, i) => u("li", {
+				"data-state": i === step ? "current" : i < step ? "done" : "todo",
+				children: [u("button", {
+					type: "button",
+					class: "ef-sp-step",
+					"aria-expanded": i === step,
+					onClick: () => setStep(i),
+					children: title
+				}), i === step ? body[i] : null]
+			}, title))
+		}),
+		note ? u("p", {
+			class: "ef-ops-note",
+			role: "status",
+			children: note
+		}) : null,
+		spotifyError.value ? u("p", {
+			class: "ef-ops-note ef-sp-error",
+			role: "alert",
+			children: `Spotify refused the connection (${spotifyError.value}).`
+		}) : null
+	] });
+}
+function SpotifyNow() {
+	const tr = spotifyTrack.value;
+	const can = spotifyCanControl.value;
+	const [note, setNote] = d("");
+	const toggle = () => {
+		setNote("");
+		if (tr?.playing) return void spotifyControl("pause");
+		spotifyPlay().then((r) => setNote(PLAY_NOTE[r]));
+	};
+	return u("div", {
+		class: "ef-sp-now",
+		"data-live": tr?.playing ? "true" : void 0,
+		children: [
+			tr?.art ? u("img", {
+				src: tr.art,
+				alt: ""
+			}) : null,
+			u("span", {
+				class: "ef-sp-song",
+				children: tr ? u(x, { children: [
+					u("b", {
+						title: tr.name,
+						children: tr.name
+					}),
+					u("small", { children: [tr.artists, tr.album].filter(Boolean).join(" · ") }),
+					tr.device ? u("small", {
+						class: "ef-sp-on",
+						children: `ON ${tr.device.toUpperCase()}`
+					}) : null
+				] }) : u("small", { children: "Nothing is playing. Press PLAY or pick something below; the Spotify app has to be open on this PC, your phone or a speaker." })
+			}),
+			u("span", {
+				class: "ef-sp-keys",
+				children: [
+					u("button", {
+						type: "button",
+						class: "ef-deck-link",
+						"aria-label": "Previous Spotify track",
+						disabled: !tr || !can,
+						onClick: () => void spotifyControl("previous"),
+						children: "‹ PREV"
+					}),
+					u("button", {
+						type: "button",
+						class: "ef-deck-link",
+						"data-main": "true",
+						"aria-label": tr?.playing ? "Pause Spotify" : "Play Spotify",
+						disabled: !can,
+						onClick: toggle,
+						children: tr?.playing ? "PAUSE" : "PLAY"
+					}),
+					u("button", {
+						type: "button",
+						class: "ef-deck-link",
+						"aria-label": "Next Spotify track",
+						disabled: !tr || !can,
+						onClick: () => void spotifyControl("next"),
+						children: "NEXT ›"
+					})
+				]
+			}),
+			note ? u("small", {
+				class: "ef-sp-warn",
+				role: "status",
+				children: note
+			}) : null
+		]
+	});
+}
+function SpotifyBrowse() {
+	const [q, setQ] = d("");
+	const [rows, setRows] = d(void 0);
+	const [note, setNote] = d("");
+	const query = q.trim();
+	const searching = query.length >= 2;
+	const wanted = searching ? query : "";
+	A(() => {
+		let live = true;
+		setRows(void 0);
+		const id = setTimeout(() => void (wanted ? spotifySearch(wanted) : spotifyPlaylists()).then((r) => live && setRows(r)), wanted ? 400 : 0);
+		return () => {
+			live = false;
+			clearTimeout(id);
+		};
+	}, [wanted]);
+	const play = (pick) => {
+		setNote("");
+		spotifyPlay(pick.uri).then((r) => setNote(r === "ok" ? `Playing ${pick.name}.` : PLAY_NOTE[r]));
+	};
+	const empty = rows === void 0 ? "Loading…" : rows === null ? "Spotify did not answer. If it keeps failing, press DISCONNECT and log in again." : rows.length ? "" : searching ? "Nothing found." : "Your account has no playlists yet: search above.";
+	return u("div", {
+		class: "ef-sp-browse",
+		children: [
+			u("p", {
+				class: "ef-sp-sub",
+				children: searching ? "PLAY FROM HERE  //  SEARCH" : "PLAY FROM HERE  //  YOUR PLAYLISTS"
+			}),
+			u("input", {
+				class: "rlc-input",
+				type: "search",
+				value: q,
+				spellcheck: false,
+				placeholder: "Search a song, album or playlist",
+				"aria-label": "Search Spotify",
+				onInput: (e) => setQ(e.currentTarget.value)
+			}),
+			empty ? u("p", {
+				class: "ef-ops-note",
+				children: empty
+			}) : u("ul", {
+				class: "ef-sp-picks",
+				children: rows.map((pick) => u("li", { children: u("button", {
+					type: "button",
+					title: `Play ${pick.name}`,
+					onClick: () => play(pick),
+					children: [pick.art ? u("img", {
+						src: pick.art,
+						alt: "",
+						loading: "lazy"
+					}) : u("i", { "aria-hidden": "true" }), u("span", { children: [u("b", { children: pick.name }), u("small", { children: [KIND[pick.kind], pick.sub].filter(Boolean).join(" · ") })] })]
+				}) }, pick.uri))
+			}),
+			note ? u("p", {
+				class: "ef-ops-note",
+				role: "status",
+				children: note
+			}) : null
+		]
+	});
+}
+function Remote() {
+	const tr = spotifyTrack.value;
+	const can = spotifyCanControl.value;
+	const status = prefs.value.spotifyStatus;
+	const [devices, setDevices] = d(null);
+	const showDevices = () => {
+		if (devices) return setDevices(null);
+		spotifyDevices().then(setDevices);
+	};
+	const move = (d) => {
+		setDevices(null);
+		spotifyTransfer(d.id);
+	};
+	return u(x, { children: [
+		u(SpotifyNow, {}),
+		u("div", {
+			class: "ef-radio-controls",
+			children: [
+				u("button", {
+					type: "button",
+					class: "ef-deck-link",
+					"data-on": tr?.shuffle ? "true" : void 0,
+					"aria-pressed": !!tr?.shuffle,
+					disabled: !tr || !can,
+					onClick: () => void spotifyControl("shuffle", tr?.shuffle ? 0 : 1),
+					children: "SHUFFLE"
+				}),
+				u("button", {
+					type: "button",
+					class: "ef-deck-link",
+					"aria-expanded": !!devices,
+					disabled: !can,
+					onClick: showDevices,
+					children: "DEVICES"
+				}),
+				u("button", {
+					type: "button",
+					class: "ef-deck-link",
+					"data-on": status ? "true" : void 0,
+					"aria-pressed": status,
+					title: "Friends see the current song in your status message",
+					onClick: () => setPrefs({ spotifyStatus: !status }),
+					children: "SONG AS CHAT STATUS"
+				}),
+				u("button", {
+					type: "button",
+					class: "ef-deck-link ef-sp-out",
+					onClick: disconnectSpotify,
+					children: "DISCONNECT"
+				})
+			]
+		}),
+		devices ? u("div", {
+			class: "ef-radio-controls ef-sp-devices",
+			children: devices.length ? devices.map((d) => u("button", {
+				type: "button",
+				class: "ef-deck-link",
+				"data-on": d.active ? "true" : void 0,
+				"aria-pressed": d.active,
+				title: `Play on ${d.name}`,
+				onClick: () => move(d),
+				children: d.name.toUpperCase()
+			}, d.id)) : u("p", {
+				class: "ef-ops-note",
+				children: "Spotify sees no device: open the Spotify app on this PC or your phone."
+			})
+		}) : null,
+		tr && tr.volume !== null ? u(VolumeRow, {
+			name: "Spotify",
+			desc: tr.device ? `Volume on ${tr.device}` : "Volume of the Spotify device",
+			dataKey: "spotify-volume",
+			muted: tr.volume === 0,
+			value: tr.volume,
+			max: 100,
+			onMute: (m) => {
+				if (m) spotifyControl("volume", 0);
+				else if (spotifyTrack.peek()?.volume === 0) spotifyControl("volume", 50);
+			},
+			onChange: (v) => void spotifyControl("volume", v)
+		}) : null,
+		can ? u(SpotifyBrowse, {}) : u("p", {
+			class: "ef-ops-note",
+			children: "Spotify refused the controls: they only work on Premium accounts."
+		})
+	] });
+}
+function SpotifyDeck() {
+	const on = prefs.value.spotify;
+	const connected = !!spotifyConfig.value.refresh;
+	const [inClient, setInClient] = d(null);
+	A(() => {
+		let live = true;
+		protectedAudio().then((v) => live && setInClient(v));
+		return () => {
+			live = false;
+		};
+	}, []);
+	return u("section", {
+		class: "ef-deck-card ef-radio-spotify",
+		"data-on": on ? "true" : void 0,
+		children: [
+			u("p", {
+				class: "ef-deck-head",
+				children: [u("span", { children: `SPOTIFY  //  ${!on ? "OFF" : connected ? "CONNECTED" : "NOT CONNECTED"}` }), u("button", {
+					type: "button",
+					class: "ef-deck-link",
+					"aria-pressed": on,
+					"aria-label": "Spotify remote",
+					onClick: () => setPrefs({ spotify: !on }),
+					children: on ? "TURN OFF" : "CONNECT SPOTIFY"
+				})]
+			}),
+			u("p", {
+				class: "ef-ops-note",
+				children: ABOUT
+			}),
+			on ? connected ? u(Remote, {}) : u(Setup, {}) : null,
+			on && inClient !== null ? u("p", {
+				class: "ef-ops-note ef-sp-probe",
+				children: inClient ? MAYBE_IN_CLIENT : NO_IN_CLIENT
+			}) : null
+		]
+	});
+}
+var SPOTIFY_DASHBOARD, CLIENT_ID, SEARCH_WAIT_MS, PLAY_NOTE, KIND, ABOUT, NO_IN_CLIENT, MAYBE_IN_CLIENT, STEPS, openInBrowser, spotifyLinked;
+function init_SpotifyDeck() {
+	return (init_SpotifyDeck = __esmMin((() => {
+		init_hooks();
+		init_request();
+		init_spotify();
+		init_controls();
+		init_prefs$1();
+		init_jsxRuntime();
+		SPOTIFY_DASHBOARD = "https://developer.spotify.com/dashboard";
+		CLIENT_ID = /^[0-9a-f]{32}$/i;
+		SEARCH_WAIT_MS = 400;
+		PLAY_NOTE = {
+			ok: "",
+			"no-device": "Spotify has nowhere to play: open the Spotify app on this PC or your phone and try again.",
+			premium: "Spotify refused: playing from here needs a Premium account.",
+			failed: "Spotify did not start that. Try again in a moment."
+		};
+		KIND = {
+			track: "SONG",
+			playlist: "PLAYLIST",
+			album: "ALBUM"
+		};
+		ABOUT = "Pick playlists, search and control your Spotify from the client. The sound comes from the Spotify app (this PC, your phone or a speaker) and the Endfield radio pauses while it plays. Needs Spotify Premium, so there are no ads.";
+		NO_IN_CLIENT = "This client cannot play Spotify by itself: it lacks the protected-audio module Spotify requires, so the Spotify app does the playing.";
+		MAYBE_IN_CLIENT = "This client reports protected-audio support, but playing Spotify inside it is not built: the Spotify app does the playing.";
+		STEPS = [
+			"CREATE YOUR SPOTIFY APP",
+			"COPY THE CLIENT ID",
+			"LOG IN"
+		];
+		openInBrowser = (url) => void request("POST", "/riotclient/open-url-in-browser", url).catch(() => {});
+		spotifyLinked = () => prefs.value.spotify && !!spotifyConfig.value.refresh;
+	})))();
+}
+
 function musicStatus(a) {
 	if (musicMuted(a)) return "MUTED";
 	if (a.masterSoundEnabled === false) return "CLIENT MUTED";
@@ -5340,6 +6167,9 @@ function MusicTool({ doc }) {
 	const box = T(null);
 	const { view, setMuted, muted } = useClientAudio(doc);
 	const track = currentTrack();
+	const yielding = spotifyOnAir();
+	const song = spotifyTrack.value;
+	const linked = spotifyLinked();
 	A(() => {
 		if (!open) return;
 		const onDown = (e) => {
@@ -5395,7 +6225,7 @@ function MusicTool({ doc }) {
 				onClick: () => setOpen((o) => !o),
 				children: u("span", {
 					class: "ef-tool-text",
-					children: ["Music", u("small", { children: musicStatus(view) })]
+					children: ["Music", u("small", { children: yielding && !muted ? "SPOTIFY" : musicStatus(view) })]
 				})
 			})]
 		}), u("div", {
@@ -5403,45 +6233,77 @@ function MusicTool({ doc }) {
 			...DIALOG$1,
 			"aria-label": "Background music",
 			hidden: !open,
-			children: [
-				u("p", {
+			"data-spotify": linked ? "true" : void 0,
+			children: [u("div", {
+				class: "ef-mu-main",
+				children: [
+					u("p", {
+						class: "ef-wp-head",
+						children: "BACKGROUND MUSIC  //  ENDFIELD RADIO"
+					}),
+					u("div", {
+						class: "ef-mu-track",
+						children: [
+							u("b", { children: track.title }),
+							u("small", { children: `${track.album} · ${track.artists}` }),
+							u("output", {
+								class: "ef-mu-out",
+								"data-key": "lobby-output",
+								children: yielding ? "PAUSED FOR SPOTIFY" : `OUTPUT ${pct(homeMusicVolume(view))}`
+							}),
+							u("span", {
+								class: "ef-mu-skip",
+								children: [u("button", {
+									type: "button",
+									class: "ef-deck-link",
+									"aria-label": "Previous track",
+									onClick: () => skip(-1),
+									children: "‹ PREV"
+								}), u("button", {
+									type: "button",
+									class: "ef-deck-link",
+									"aria-label": "Next track",
+									onClick: () => skip(1),
+									children: "NEXT ›"
+								})]
+							})
+						]
+					}),
+					u(AudioLevels, { doc }),
+					u("p", {
+						class: "ef-mu-note",
+						children: "More tracks and play modes in Field Ops › Radio. Drops to 20% while the client is in the background; stops for champ select and games."
+					})
+				]
+			}), linked ? u("div", {
+				class: "ef-mu-spotify",
+				children: [
+					u("p", {
+						class: "ef-wp-head",
+						children: `SPOTIFY  //  ${song?.playing ? "PLAYING" : song ? "PAUSED" : "IDLE"}`
+					}),
+					u(SpotifyNow, {}),
+					open && spotifyCanControl.value ? u(SpotifyBrowse, {}) : null
+				]
+			}) : u("div", {
+				class: "ef-mu-spotify",
+				children: [u("p", {
 					class: "ef-wp-head",
-					children: "BACKGROUND MUSIC  //  ENDFIELD RADIO"
-				}),
-				u("div", {
-					class: "ef-mu-track",
-					children: [
-						u("b", { children: track.title }),
-						u("small", { children: `${track.album} · ${track.artists}` }),
-						u("output", {
-							class: "ef-mu-out",
-							"data-key": "lobby-output",
-							children: ["OUTPUT ", pct(homeMusicVolume(view))]
-						}),
-						u("span", {
-							class: "ef-mu-skip",
-							children: [u("button", {
-								type: "button",
-								class: "ef-deck-link",
-								"aria-label": "Previous track",
-								onClick: () => skip(-1),
-								children: "‹ PREV"
-							}), u("button", {
-								type: "button",
-								class: "ef-deck-link",
-								"aria-label": "Next track",
-								onClick: () => skip(1),
-								children: "NEXT ›"
-							})]
-						})
-					]
-				}),
-				u(AudioLevels, { doc }),
-				u("p", {
-					class: "ef-mu-note",
-					children: "More tracks and play modes in Field Ops › Radio. Drops to 20% while the client is in the background; stops for champ select and games."
-				})
-			]
+					children: "SPOTIFY  //  NOT CONNECTED"
+				}), u("div", {
+					class: "ef-mu-connect",
+					children: [u("small", { children: "Pick your playlists and search songs from here. Needs Spotify Premium." }), u("button", {
+						type: "button",
+						class: "ef-deck-link",
+						onClick: () => {
+							setOpen(false);
+							setPrefs({ spotify: true });
+							opsRequest.value = "radio";
+						},
+						children: "CONNECT SPOTIFY ›"
+					})]
+				})]
+			})]
 		})]
 	});
 }
@@ -5452,6 +6314,10 @@ function init_MusicTool() {
 		init_hooks();
 		init_controls();
 		init_sound();
+		init_spotify();
+		init_SpotifyDeck();
+		init_nav();
+		init_prefs$1();
 		init_radio();
 		init_jsxRuntime();
 		DIALOG$1 = { role: "dialog" };
@@ -5578,6 +6444,31 @@ function init_BannerPicker() {
 	})))();
 }
 
+function liveLeague(queue, op, client) {
+	const tier = client?.tier && client.tier !== "NONE" ? client.tier : null;
+	if (!client || !tier) return op && {
+		...op,
+		rank: "opgg",
+		counts: "opgg"
+	};
+	const own = (client.wins ?? 0) + (client.losses ?? 0) > 0 && !hidesLosses(queue, client);
+	if (!own && !op) return null;
+	const wins = own ? client.wins ?? 0 : op.wins;
+	const losses = own ? client.losses ?? 0 : op.losses;
+	const games = wins + losses;
+	return {
+		tier,
+		division: divisionNumber(client.division),
+		lp: client.leaguePoints ?? 0,
+		wins,
+		losses,
+		games,
+		rate: games ? Math.round(wins / games * 100) : null,
+		hot: op?.hot ?? false,
+		rank: "client",
+		counts: own ? "client" : "opgg"
+	};
+}
 function cached(kind, puuid, url) {
 	const key = `${kind}:${puuid}`;
 	const hit = cache.get(key);
@@ -5595,12 +6486,13 @@ function meIn(game, puuid) {
 }
 async function dossier(puuid, prefs, lite = false) {
 	const enc = encodeURIComponent(puuid);
-	const [history, mastery, names, op, meta] = await Promise.all([
+	const [history, mastery, names, op, meta, ranked] = await Promise.all([
 		cached("history", puuid, `/lol-match-history/v1/products/lol/${enc}/matches`),
 		lite ? null : cached("mastery", puuid, `/lol-champion-mastery/v1/${enc}/champion-mastery`),
 		champions(),
 		prefs.opgg ? opggProfile(puuid).catch(() => null) : null,
-		prefs.opgg && !lite ? opggMeta().catch(() => null) : null
+		prefs.opgg && !lite ? opggMeta().catch(() => null) : null,
+		prefs.opgg ? getJson(`/lol-ranked/v1/ranked-stats/${enc}`) : null
 	]);
 	const allowed = QUEUES[prefs.queue] ?? null;
 	const rows = (history?.games?.games ?? []).filter((g) => (g.gameDuration ?? 0) >= REMAKE_SECONDS && (!allowed || allowed.includes(g.queueId ?? -1))).slice(0, prefs.games).map((g) => {
@@ -5661,6 +6553,8 @@ async function dossier(puuid, prefs, lite = false) {
 		})),
 		op: op && {
 			...op,
+			solo: liveLeague("RANKED_SOLO_5x5", op.solo, ranked?.queueMap?.RANKED_SOLO_5x5),
+			flex: liveLeague("RANKED_FLEX_SR", op.flex, ranked?.queueMap?.RANKED_FLEX_SR),
 			champs: op.champs.slice(0, 3).map((c) => ({
 				...c,
 				name: nameOf(c.id)
@@ -5672,8 +6566,10 @@ async function dossier(puuid, prefs, lite = false) {
 var REMAKE_SECONDS, CACHE_MS, QUEUES, cache, championsPromise, champions, stat, kda;
 function init_data() {
 	return (init_data = __esmMin((() => {
+		init_opgg$1();
 		init_data$1();
 		init_opgg();
+		init_rankedData();
 		REMAKE_SECONDS = 300;
 		CACHE_MS = 18e4;
 		QUEUES = {
@@ -5824,7 +6720,7 @@ function PlatePeek({ lobby }) {
 		const moving = col.getAnimations?.().filter((a) => a.playState === "running") ?? [];
 		if (moving.length) Promise.all(moving.map((a) => a.finished)).then(() => live && reposition(), () => {});
 		document.fonts?.ready.then(() => live && reposition());
-		const id = setTimeout(reposition, SETTLE_MS);
+		const id = setTimeout(reposition, SETTLE_MS$1);
 		return () => {
 			live = false;
 			clearTimeout(id);
@@ -5846,7 +6742,7 @@ function PlatePeek({ lobby }) {
 		})
 	});
 }
-var HOVER_MS, PLATE_MS, SETTLE_MS, COL, plates, peekOf;
+var HOVER_MS, PLATE_MS, SETTLE_MS$1, COL, plates, peekOf;
 function init_PlatePeek() {
 	return (init_PlatePeek = __esmMin((() => {
 		init_hooks();
@@ -5857,7 +6753,7 @@ function init_PlatePeek() {
 		init_jsxRuntime();
 		HOVER_MS = 220;
 		PLATE_MS = 18e4;
-		SETTLE_MS = 600;
+		SETTLE_MS$1 = 600;
 		COL = ".rlc-stage > .rlc-col:not([data-empty='true'])";
 		plates = new Map();
 		peekOf = (col) => col?.dataset.efPeek || null;
@@ -5908,6 +6804,594 @@ function init_useFlip() {
 	})))();
 }
 
+var NOTE, hz, CHIME, ReelSound;
+function init_reelSound() {
+	return (init_reelSound = __esmMin((() => {
+		NOTE = {
+			C4: 261.63,
+			D4: 293.66,
+			Eb4: 311.13,
+			E4: 329.63,
+			G4: 392,
+			C5: 523.25,
+			E5: 659.25,
+			G5: 783.99,
+			C6: 1046.5,
+			E6: 1318.5,
+			G6: 1568,
+			C7: 2093
+		};
+		hz = (name) => NOTE[name] ?? 440;
+		CHIME = [
+			["C5", "G5"],
+			[
+				"C5",
+				"E5",
+				"G5"
+			],
+			[
+				"C5",
+				"E5",
+				"G5",
+				"C6"
+			],
+			[
+				"C5",
+				"G5",
+				"C6",
+				"E6",
+				"G6"
+			]
+		];
+		ReelSound = class {
+			volume;
+			ctx = null;
+			out = null;
+			lastTick = -1;
+			constructor(volume) {
+				this.volume = volume;
+			}
+			ready() {
+				if (this.volume <= 0) return null;
+				if (this.ctx) return this.ctx;
+				const Ctor = globalThis.AudioContext;
+				if (!Ctor) return null;
+				try {
+					const ctx = new Ctor();
+					const out = ctx.createGain();
+					out.gain.value = Math.min(1, this.volume) * .6;
+					out.connect(ctx.destination);
+					this.ctx = ctx;
+					this.out = out;
+					return ctx;
+				} catch {
+					return null;
+				}
+			}
+			note(n) {
+				const ctx = this.ready();
+				if (!ctx || !this.out) return;
+				try {
+					const start = ctx.currentTime + n.at / 1e3;
+					const end = start + n.ms / 1e3;
+					const osc = ctx.createOscillator();
+					const amp = ctx.createGain();
+					osc.type = n.wave;
+					osc.frequency.setValueAtTime(n.from, start);
+					if (n.to) osc.frequency.exponentialRampToValueAtTime(Math.max(20, n.to), end);
+					amp.gain.setValueAtTime(1e-4, start);
+					amp.gain.exponentialRampToValueAtTime(n.gain, start + Math.min(.012, n.ms / 4e3));
+					amp.gain.exponentialRampToValueAtTime(1e-4, end);
+					osc.connect(amp);
+					amp.connect(this.out);
+					osc.start(start);
+					osc.stop(end + .02);
+				} catch {
+					return;
+				}
+			}
+			tick(now, slow = 0) {
+				if (now - this.lastTick < 46) return;
+				this.lastTick = now;
+				this.note({
+					at: 0,
+					from: 1250 - slow * 380,
+					to: 760 - slow * 200,
+					ms: 26 + slow * 18,
+					gain: .1 + slow * .08,
+					wave: "square"
+				});
+			}
+			open() {
+				this.note({
+					at: 0,
+					from: 340,
+					to: 90,
+					ms: 200,
+					gain: .26,
+					wave: "triangle"
+				});
+				this.note({
+					at: 190,
+					from: 120,
+					to: 240,
+					ms: 120,
+					gain: .16,
+					wave: "triangle"
+				});
+			}
+			stop() {
+				this.note({
+					at: 0,
+					from: 170,
+					to: 62,
+					ms: 150,
+					gain: .5,
+					wave: "sine"
+				});
+				this.note({
+					at: 0,
+					from: 1900,
+					to: 900,
+					ms: 22,
+					gain: .14,
+					wave: "square"
+				});
+			}
+			reveal(rank) {
+				if (rank === null) {
+					this.note({
+						at: 0,
+						from: hz("E4"),
+						to: hz("C4"),
+						ms: 420,
+						gain: .16,
+						wave: "triangle"
+					});
+					return;
+				}
+				const notes = CHIME[Math.max(0, Math.min(CHIME.length - 1, rank + 1))] ?? [];
+				notes.forEach((n, i) => this.note({
+					at: i * 95,
+					from: hz(n),
+					ms: i === notes.length - 1 ? 520 : 180,
+					gain: .2,
+					wave: "triangle"
+				}));
+			}
+			close() {
+				const ctx = this.ctx;
+				this.ctx = null;
+				this.out = null;
+				if (!ctx) return;
+				try {
+					ctx.close();
+				} catch {
+					return;
+				}
+			}
+		};
+	})))();
+}
+
+function rng(seed) {
+	let a = seed >>> 0;
+	return () => {
+		a = a + 1831565813 >>> 0;
+		let t = a;
+		t = Math.imul(t ^ t >>> 15, t | 1);
+		t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+		return ((t ^ t >>> 14) >>> 0) / 4294967296;
+	};
+}
+function ranked(prizes) {
+	return prizes.map((p, i) => ({
+		p,
+		i
+	})).sort((a, b) => rankOf(b.p) - rankOf(a.p) || a.i - b.i).map((x) => x.p);
+}
+function rollRank(random) {
+	const roll = random();
+	return (CASE_ODDS.find(([upTo]) => roll < upTo) ?? [1, -1])[1];
+}
+function poolOf(decoys, random) {
+	const seen = new Map();
+	const out = [];
+	for (const d of decoys) {
+		const art = typeof d === "string" ? d : d.art;
+		if (!art) continue;
+		const rank = typeof d === "string" ? void 0 : d.rank;
+		const cell = seen.get(art) ?? {
+			art,
+			rank: typeof rank === "number" ? rank : rollRank(random)
+		};
+		seen.set(art, cell);
+		out.push(cell);
+	}
+	return out;
+}
+function decoyCells(pool, random, count) {
+	const out = [];
+	for (let i = 0; i < count; i++) {
+		const near = [out[i - 1], out[i - 2]];
+		if (random() < .015 && !near.some((c) => c?.hot)) {
+			out.push(rareCell());
+			continue;
+		}
+		const far = pool.filter((c) => !near.some((n) => n?.art === c.art));
+		const next = pool.filter((c) => out[i - 1]?.art !== c.art);
+		out.push(plainCell(far.length ? far : next.length ? next : pool, random));
+	}
+	return out;
+}
+function stripOf(final, spin, pool, random, beside, hide = final.art) {
+	const others = pool.filter((cell) => cell.art !== hide);
+	const from = others.length >= 4 ? others : pool;
+	const cells = decoyCells(from, random, 5 + spin.cells + 5 + 2);
+	const at = 5 + spin.cells;
+	for (let n = -2; n <= 2; n++) if (cells[at + n]?.hot) cells[at + n] = plainCell(from, random);
+	cells[at] = final;
+	if (beside.lean) cells[at + sideOf(spin)] = beside.lean;
+	if (beside.far) cells[at - sideOf(spin)] = beside.far;
+	return cells;
+}
+function restOf(random) {
+	const side = random() < .5 ? -1 : 1;
+	const edge = random() < EDGE_CHANCE;
+	const roll = random();
+	return side * (edge ? EDGE_MAX - EDGE_SPREAD * roll * roll : CENTRE_MAX * roll);
+}
+function reelSpin(random) {
+	return {
+		cells: 64,
+		ms: 16e3,
+		power: 3.2,
+		rest: restOf(random),
+		creep: 1,
+		creepMs: 6500,
+		creepPower: 2.6
+	};
+}
+function besideOf(top, pool, random) {
+	const rank = top ? rankOf(top) : -2;
+	const others = pool.filter((c) => c.art !== top?.art);
+	const pick = (list, not) => {
+		const free = list.filter((c) => c.art !== not?.art);
+		const from = free.length ? free : list;
+		return from[Math.floor(random() * from.length)] ?? null;
+	};
+	if (rank >= 1) {
+		const floor = Math.min(...others.map((c) => c.rank ?? -1));
+		const low = others.filter((c) => (c.rank ?? -1) === floor);
+		const lean = pick(low);
+		return {
+			lean,
+			far: pick(low, lean)
+		};
+	}
+	const better = others.filter((c) => (c.rank ?? -1) > rank);
+	const peak = Math.max(...better.map((c) => c.rank ?? -1));
+	return {
+		lean: rareCell(),
+		far: pick(better.filter((c) => (c.rank ?? -1) === peak))
+	};
+}
+function reelAt(ms, spin) {
+	const goal = spin.cells + spin.rest;
+	if (ms <= 0) return 0;
+	if (ms >= spin.ms) return goal;
+	const mainMs = spin.ms - spin.creepMs;
+	const far = goal - spin.creep;
+	const speed = spin.creep * spin.creepPower / spin.creepMs;
+	if (ms < mainMs) return speed * ms + (far - speed * mainMs) * (1 - Math.pow(1 - ms / mainMs, spin.power));
+	return far + spin.creep * (1 - Math.pow(1 - (ms - mainMs) / spin.creepMs, spin.creepPower));
+}
+var RARE_SYMBOL, RARE_RANK, RARE_CHANCE, BLANK_SYMBOL, MISS_SYMBOL, CASE_ODDS, LEAD, SETTLE_MS, EDGE_CHANCE, EDGE_MAX, EDGE_SPREAD, CENTRE_MAX, rankOf, rareCell, plainCell, prizeCell, mystery, sideOf, spinEnd;
+function init_spin() {
+	return (init_spin = __esmMin((() => {
+		RARE_SYMBOL = "★";
+		RARE_RANK = 3;
+		RARE_CHANCE = .015;
+		BLANK_SYMBOL = "?";
+		MISS_SYMBOL = "✕";
+		CASE_ODDS = [
+			[.74, -1],
+			[.93, 0],
+			[.985, 1],
+			[1, 2]
+		];
+		LEAD = 5;
+		SETTLE_MS = 280;
+		EDGE_CHANCE = .9;
+		EDGE_MAX = .475;
+		EDGE_SPREAD = .08;
+		CENTRE_MAX = .25;
+		rankOf = (p) => typeof p.rank === "number" ? p.rank : p.chase ? 2 : -1;
+		rareCell = () => ({
+			symbol: "★",
+			hot: true,
+			rank: 3
+		});
+		plainCell = (pool, random) => pool[Math.floor(random() * pool.length)] ?? {
+			symbol: "?",
+			rank: rollRank(random)
+		};
+		prizeCell = (p) => p ? p.art ? {
+			art: p.art,
+			rank: rankOf(p)
+		} : {
+			symbol: "?",
+			rank: rankOf(p)
+		} : {
+			symbol: "✕",
+			rank: -1
+		};
+		mystery = (p) => !!p && (rankOf(p) >= 2 || !!p.chase);
+		sideOf = (spin) => spin.rest < 0 ? -1 : 1;
+		spinEnd = (spin) => spin.ms + 280;
+	})))();
+}
+
+function planOf(prizes, decoys, seed) {
+	const random = rng(seed);
+	const order = ranked(prizes);
+	const pool = poolOf([...decoys, ...prizes.map((p) => ({
+		art: p.art ?? "",
+		rank: p.rank
+	}))], random);
+	const top = order[0] ?? null;
+	const spin = reelSpin(random);
+	return {
+		order,
+		spin,
+		strip: stripOf(mystery(top) ? rareCell() : prizeCell(top), spin, pool, random, besideOf(top, pool, random), top?.art),
+		at: 5 + spin.cells
+	};
+}
+function CellView({ cell, won }) {
+	return u("span", {
+		class: "ef-cs-cell",
+		"data-hot": cell.hot ? "" : void 0,
+		"data-won": won ? "" : void 0,
+		"data-rank": rankAttr(cell.rank),
+		children: cell.art ? u("img", {
+			src: cell.art,
+			alt: "",
+			draggable: false
+		}) : u("b", { children: cell.symbol })
+	});
+}
+function previewPlay(seed, reroll, real = []) {
+	const random = rng(seed);
+	const icon = (id) => `/lol-game-data/assets/v1/champion-icons/${id}.png`;
+	const pick = () => PREVIEW_ICONS[Math.floor(random() * PREVIEW_ICONS.length)] ?? 1;
+	const drawn = real[Math.floor(random() * real.length)];
+	const prize = drawn && typeof drawn !== "string" ? drawn : {
+		art: icon(pick()),
+		rank: PREVIEW_RANKS[Math.floor(random() * PREVIEW_RANKS.length)] ?? -1
+	};
+	const shard = () => {
+		const from = real[Math.floor(random() * real.length)];
+		return from ? typeof from === "string" ? from : from.art : icon(pick());
+	};
+	return {
+		prizes: [{
+			name: t("csPreviewPrize"),
+			art: prize.art,
+			rank: prize.rank
+		}],
+		stake: reroll ? [
+			shard(),
+			shard(),
+			shard()
+		] : [],
+		decoys: real.length ? real : PREVIEW_ICONS.map(icon),
+		chest: reroll ? void 0 : PREVIEW_CHEST
+	};
+}
+function CaseOpening({ title, name, chest, prizes, stake = [], decoys = [], volume = 0, seed, note, onClose }) {
+	const plan = b(() => planOf(prizes, decoys, seed ?? Date.now()), []);
+	const sound = b(() => new ReelSound(volume), []);
+	const [phase, setPhase] = d("open");
+	const [stopped, setStopped] = d(false);
+	const belt = T(null);
+	const button = T(null);
+	const shown = phase === "reveal";
+	const top = plan.order[0] ?? null;
+	const skip = () => {
+		if (!shown) setPhase("reveal");
+	};
+	useEscape(() => shown ? onClose() : skip());
+	A(() => () => sound.close(), []);
+	A(() => {
+		if (phase !== "open") return;
+		const id = setTimeout(() => {
+			sound.open();
+			setPhase("roll");
+		}, 800);
+		return () => clearTimeout(id);
+	}, [phase]);
+	A(() => {
+		if (phase !== "roll") return;
+		const { spin } = plan;
+		const halt = setTimeout(() => {
+			sound.stop();
+			setStopped(true);
+		}, spin.ms);
+		const end = setTimeout(() => setPhase("reveal"), spinEnd(spin) + 900);
+		const timers = () => {
+			clearTimeout(halt);
+			clearTimeout(end);
+		};
+		if (typeof requestAnimationFrame !== "function") return timers;
+		const t0 = performance.now();
+		let last = -1;
+		let frame = 0;
+		const place = (now) => {
+			const ms = Math.max(0, now - t0);
+			const p = reelAt(ms, spin);
+			const el = belt.current;
+			if (el) {
+				el.style.setProperty("--ef-cs-p", (5 + p).toFixed(4));
+				el.parentElement?.toggleAttribute("data-fast", ms < spin.ms * FAST_UNTIL);
+			}
+			const cell = Math.floor(p + .5);
+			if (cell !== last) {
+				if (last >= 0 && ms < spin.ms) sound.tick(now, Math.min(1, ms / spin.ms) ** 2);
+				last = cell;
+			}
+			if (ms < spin.ms) frame = requestAnimationFrame(place);
+		};
+		frame = requestAnimationFrame(place);
+		return () => {
+			cancelAnimationFrame(frame);
+			timers();
+		};
+	}, [phase]);
+	A(() => {
+		if (!shown) return;
+		const el = belt.current;
+		if (el) {
+			el.style.setProperty("--ef-cs-p", String(plan.at));
+			el.parentElement?.removeAttribute("data-fast");
+		}
+		setStopped(true);
+		sound.reveal(top ? rankOf(top) : null);
+		button.current?.focus();
+	}, [shown]);
+	const body = u("div", {
+		class: "rlc-veil ef-case",
+		role: "dialog",
+		"aria-modal": "true",
+		"aria-label": title,
+		"data-phase": phase,
+		onClick: shown ? void 0 : skip,
+		children: [u("div", {
+			class: "ef-cs-box",
+			children: [u("header", {
+				class: "ef-cs-head",
+				children: [u("span", {
+					class: "ef-cs-source",
+					"aria-hidden": "true",
+					children: stake.length ? stake.slice(0, 3).map((art, i) => u("span", {
+						class: "ef-cs-shard",
+						children: art ? u("img", {
+							src: art,
+							alt: "",
+							draggable: false
+						}) : null
+					}, i)) : chest ? u("img", {
+						class: "ef-cs-crate",
+						src: chest,
+						alt: "",
+						draggable: false
+					}) : null
+				}), u("span", {
+					class: "ef-cs-name",
+					children: [u("small", { children: note ?? t(stake.length ? "csRerolling" : "csOpening") }), u("b", { children: name ?? title })]
+				})]
+			}), u("div", {
+				class: "ef-cs-window",
+				"aria-hidden": "true",
+				children: [u("div", {
+					class: "ef-cs-track",
+					"data-stopped": stopped ? "" : void 0,
+					children: u("div", {
+						class: "ef-cs-belt",
+						ref: belt,
+						style: { "--ef-cs-p": String(5) },
+						children: plan.strip.map((cell, n) => {
+							const won = n === plan.at;
+							return u(CellView, {
+								cell: won && shown ? prizeCell(top) : cell,
+								won: won && stopped
+							}, n);
+						})
+					})
+				}), u("i", { class: "ef-cs-needle" })]
+			})]
+		}), shown ? u("div", {
+			class: "ef-cs-reveal",
+			children: [
+				u("h2", {
+					class: "ef-cs-title",
+					children: title
+				}),
+				plan.order.length ? u("div", {
+					class: "ef-cs-tray",
+					"data-count": plan.order.length > 4 ? "many" : String(plan.order.length),
+					children: plan.order.map((p, i) => u("div", {
+						class: "ef-cs-prize",
+						"data-rank": rankAttr(rankOf(p)),
+						style: { "--ef-cs-n": String(Math.min(i, 12)) },
+						children: [p.art ? u("img", {
+							src: p.art,
+							alt: "",
+							draggable: false
+						}) : u("span", {
+							class: "ef-cs-noart",
+							"aria-hidden": "true"
+						}), u("span", { children: [p.name, p.count && p.count > 1 ? ` ×${p.count}` : ""] })]
+					}, i))
+				}) : u("p", {
+					class: "ef-cs-empty",
+					children: t("lootRevealEmpty")
+				}),
+				u("button", {
+					ref: button,
+					type: "button",
+					class: "rlc-button",
+					"data-variant": "primary",
+					onClick: onClose,
+					children: t("csContinue")
+				})
+			]
+		}) : u("small", {
+			class: "ef-cs-hint",
+			children: t("csSkip")
+		})]
+	});
+	const root = document.getElementById("rlc-root");
+	return root ? W(body, root) : body;
+}
+var FAST_UNTIL, rankAttr, PREVIEW_ICONS, PREVIEW_CHEST, PREVIEW_RANKS;
+function init_CaseOpening() {
+	return (init_CaseOpening = __esmMin((() => {
+		init_preact();
+		init_hooks();
+		init_i18n();
+		init_useEscape();
+		init_reelSound();
+		init_spin();
+		init_jsxRuntime();
+		FAST_UNTIL = .25;
+		rankAttr = (rank) => typeof rank === "number" ? String(Math.max(-1, rank)) : void 0;
+		PREVIEW_ICONS = [
+			1,
+			22,
+			51,
+			81,
+			84,
+			99,
+			103,
+			157,
+			202,
+			222,
+			236,
+			412
+		];
+		PREVIEW_CHEST = "/lol-game-data/assets/ASSETS/Loot/chest_generic.png";
+		PREVIEW_RANKS = [
+			2,
+			1,
+			0,
+			-1,
+			-1,
+			-1
+		];
+	})))();
+}
+
 function start(a) {
 	try {
 		const p = a.play();
@@ -5918,7 +7402,7 @@ function start(a) {
 }
 function fadeOut(a, ms) {
 	const from = a.volume;
-	const steps = Math.max(1, Math.round(ms / STEP_MS));
+	const steps = Math.max(1, Math.round(ms / STEP_MS$1));
 	let n = 0;
 	const id = setInterval(() => {
 		n++;
@@ -5930,7 +7414,7 @@ function fadeOut(a, ms) {
 		} catch {
 			return;
 		}
-	}, STEP_MS);
+	}, STEP_MS$1);
 }
 function useMatchFoundMusic(response, audio) {
 	const music = T(null);
@@ -5957,7 +7441,7 @@ function useMatchFoundMusic(response, audio) {
 		fadeOut(a, 400);
 	}, [response]);
 }
-var MATCH_FOUND_MUSIC, FADE_MS, DECLINE_FADE_MS, STEP_MS, matchFoundVolume;
+var MATCH_FOUND_MUSIC, FADE_MS, DECLINE_FADE_MS, STEP_MS$1, matchFoundVolume;
 function init_readyCheckMusic() {
 	return (init_readyCheckMusic = __esmMin((() => {
 		init_hooks();
@@ -5966,122 +7450,194 @@ function init_readyCheckMusic() {
 		MATCH_FOUND_MUSIC = "audio/match-found.ogg";
 		FADE_MS = 1200;
 		DECLINE_FADE_MS = 400;
-		STEP_MS = 50;
+		STEP_MS$1 = 50;
 		matchFoundVolume = (audio) => Math.max(0, Math.min(1, audio ? sfxVolume(audio) : 1));
 	})))();
 }
 
+function addReport(r) {
+	const lines = r.added ? [`Added ${r.added} ${r.added === 1 ? "track" : "tracks"}.`] : [];
+	for (const { name, why, detail } of r.refused.slice(0, SHOWN_REFUSALS)) lines.push(`${name}: ${WHY[why]}${detail ? ` (${detail})` : ""}.`);
+	if (r.refused.length > SHOWN_REFUSALS) lines.push(`${r.refused.length - SHOWN_REFUSALS} more not added.`);
+	return lines;
+}
 function Radio({ lcu }) {
 	const doc = lcu.audioSettings.value.data;
 	const { view, muted, setMuted } = useClientAudio(doc);
 	const track = currentTrack();
 	const mode = prefs.value.radioMode;
 	const [clock, setClock] = d(radioClock.read());
+	const list = playlist();
+	const on = onAir();
+	const picker = T(null);
+	const [busy, setBusy] = d(false);
+	const [report, setReport] = d([]);
+	const durable = libraryDurable.value;
+	const onPick = async (input) => {
+		const files = [...input.files ?? []];
+		input.value = "";
+		if (!files.length || busy) return;
+		setBusy(true);
+		setReport([]);
+		try {
+			setReport(addReport(await addFiles(files)));
+		} finally {
+			setBusy(false);
+		}
+	};
 	A(() => {
 		setClock(radioClock.read());
 		const id = setInterval(() => setClock(radioClock.read()), 500);
 		return () => clearInterval(id);
 	}, [track.id]);
 	const status = musicStatus(view);
-	const live = !!clock && !muted;
+	const yielding = spotifyOnAir();
+	const live = !!clock && !muted && !yielding;
 	const share = clock ? Math.min(1, clock.at / clock.duration) : 0;
 	return u("div", {
 		class: "ef-ops-radio",
-		children: [u("section", {
-			class: "ef-deck-card ef-radio-now",
-			"data-live": live ? "true" : void 0,
-			children: [
-				u("p", {
-					class: "ef-deck-head",
-					children: u("span", { children: `NOW PLAYING  //  ${live ? "ON AIR" : muted ? "MUTED" : "STANDBY"}` })
-				}),
-				u("div", {
-					class: "ef-radio-title",
-					children: [u("span", {
-						class: "ef-mu-eq",
-						"aria-hidden": "true",
+		children: [u("div", {
+			class: "ef-radio-side",
+			children: [u("section", {
+				class: "ef-deck-card ef-radio-now",
+				"data-live": live ? "true" : void 0,
+				children: [
+					u("p", {
+						class: "ef-deck-head",
+						children: u("span", { children: `NOW PLAYING  //  ${live ? "ON AIR" : muted ? "MUTED" : yielding ? "PAUSED FOR SPOTIFY" : "STANDBY"}` })
+					}),
+					u("div", {
+						class: "ef-radio-title",
+						children: [u("span", {
+							class: "ef-mu-eq",
+							"aria-hidden": "true",
+							children: [
+								u("i", {}),
+								u("i", {}),
+								u("i", {}),
+								u("i", {})
+							]
+						}), u("div", { children: [u("b", { children: track.title }), u("small", { children: `${track.album} · ${track.artists}` })] })]
+					}),
+					u("div", {
+						class: "ef-radio-progress",
+						children: [u("span", {
+							class: "ef-deck-bar",
+							"aria-hidden": "true",
+							children: u("i", { style: { width: `${Math.round(share * 1e3) / 10}%` } })
+						}), u("small", { children: clock ? `${minutes(clock.at)} / ${minutes(clock.duration)}` : `— / ${minutes(track.seconds)}` })]
+					}),
+					u("div", {
+						class: "ef-radio-controls",
 						children: [
-							u("i", {}),
-							u("i", {}),
-							u("i", {}),
-							u("i", {})
-						]
-					}), u("div", { children: [u("b", { children: track.title }), u("small", { children: `${track.album} · ${track.artists}` })] })]
-				}),
-				u("div", {
-					class: "ef-radio-progress",
-					children: [u("span", {
-						class: "ef-deck-bar",
-						"aria-hidden": "true",
-						children: u("i", { style: { width: `${Math.round(share * 1e3) / 10}%` } })
-					}), u("small", { children: clock ? `${minutes(clock.at)} / ${minutes(clock.duration)}` : `— / ${minutes(track.seconds)}` })]
-				}),
-				u("div", {
-					class: "ef-radio-controls",
-					children: [
-						u("button", {
-							type: "button",
-							class: "ef-deck-link",
-							"aria-label": "Previous track",
-							onClick: () => skip(-1),
-							children: "‹ PREV"
-						}),
-						u("button", {
-							type: "button",
-							class: "ef-deck-link",
-							"data-on": muted ? "true" : void 0,
-							"aria-pressed": muted,
-							onClick: () => setMuted(!muted),
-							children: muted ? "UNMUTE" : "MUTE"
-						}),
-						u("button", {
-							type: "button",
-							class: "ef-deck-link",
-							"aria-label": "Next track",
-							onClick: () => skip(1),
-							children: "NEXT ›"
-						}),
-						u("span", {
-							class: "ef-radio-modes",
-							role: "group",
-							"aria-label": "Play mode",
-							children: RADIO_MODES.map(([m, label]) => u("button", {
+							u("button", {
 								type: "button",
-								"aria-pressed": m === mode,
-								onClick: () => setPrefs({ radioMode: m }),
-								children: label
-							}, m))
-						})
-					]
-				}),
-				u("div", {
-					class: "ef-radio-levels",
-					children: [u(AudioLevels, {
-						doc,
-						prefix: "radio"
-					}), u("p", {
-						class: "ef-ops-note",
-						children: `Output ${status === "MUTED" || status === "CLIENT MUTED" ? status.toLowerCase() : status}. Plays on every screen, drops to 20% in the background and stops for champ select and games.`
-					})]
-				})
-			]
+								class: "ef-deck-link",
+								"aria-label": "Previous track",
+								onClick: () => skip(-1),
+								children: "‹ PREV"
+							}),
+							u("button", {
+								type: "button",
+								class: "ef-deck-link",
+								"data-on": muted ? "true" : void 0,
+								"aria-pressed": muted,
+								onClick: () => setMuted(!muted),
+								children: muted ? "UNMUTE" : "MUTE"
+							}),
+							u("button", {
+								type: "button",
+								class: "ef-deck-link",
+								"aria-label": "Next track",
+								onClick: () => skip(1),
+								children: "NEXT ›"
+							}),
+							u("span", {
+								class: "ef-radio-modes",
+								role: "group",
+								"aria-label": "Play mode",
+								children: RADIO_MODES.map(([m, label]) => u("button", {
+									type: "button",
+									"aria-pressed": m === mode,
+									onClick: () => setPrefs({ radioMode: m }),
+									children: label
+								}, m))
+							})
+						]
+					}),
+					u("div", {
+						class: "ef-radio-levels",
+						children: [u(AudioLevels, {
+							doc,
+							prefix: "radio"
+						}), u("p", {
+							class: "ef-ops-note",
+							children: `Output ${status === "MUTED" || status === "CLIENT MUTED" ? status.toLowerCase() : status}. Plays on every screen, drops to 20% in the background and stops for champ select and games.`
+						})]
+					})
+				]
+			}), u(SpotifyDeck, {})]
 		}), u("section", {
 			class: "ef-deck-card ef-radio-list",
 			children: [
 				u("p", {
 					class: "ef-deck-head",
-					children: u("span", { children: `TRACKLIST  //  ${TRACKS.length} TRACKS` })
+					children: [u("span", { children: on.length === list.length ? `TRACKLIST  //  ${list.length} TRACKS` : `TRACKLIST  //  ${on.length} OF ${list.length} ON` }), u("button", {
+						type: "button",
+						class: "ef-deck-link ef-radio-add",
+						disabled: busy,
+						onClick: () => picker.current?.click(),
+						children: busy ? "ADDING…" : "+ ADD MUSIC"
+					})]
 				}),
-				u("ol", { children: TRACKS.map((t, i) => u("li", { children: u("button", {
-					type: "button",
-					"aria-current": t.id === track.id ? "true" : void 0,
-					onClick: () => playTrack(t.id),
+				u("input", {
+					ref: picker,
+					type: "file",
+					accept: AUDIO_FILES,
+					multiple: true,
+					hidden: true,
+					"aria-label": "Add music files",
+					onChange: (e) => void onPick(e.currentTarget)
+				}),
+				u("ol", { children: list.map((t, i) => u("li", {
+					"data-user": t.user ? "true" : void 0,
+					"data-off": on.includes(t) ? void 0 : "true",
 					children: [
-						u("small", { children: two(i + 1) }),
-						u("span", { children: [u("b", { children: t.title }), u("em", { children: t.album })] }),
-						u("time", { children: minutes(t.seconds) })
+						u("input", {
+							type: "checkbox",
+							class: "ef-radio-mark",
+							"aria-label": `Play ${t.title}`,
+							title: on.includes(t) ? on.length === 1 ? "At least one track stays on" : "Leave this track out" : "Play this track",
+							checked: on.includes(t),
+							disabled: on.length === 1 && on.includes(t),
+							onChange: (e) => setTrackOn(t.id, e.currentTarget.checked)
+						}),
+						u("button", {
+							type: "button",
+							class: "ef-radio-row",
+							"aria-current": t.id === track.id ? "true" : void 0,
+							onClick: () => playTrack(t.id),
+							children: [
+								u("small", { children: two(i + 1) }),
+								u("span", { children: [u("b", { children: t.title }), u("em", { children: t.user ? `${t.album} · ${t.artists}` : t.album })] }),
+								u("time", { children: t.seconds ? minutes(t.seconds) : "—" })
+							]
+						}),
+						t.user ? u("button", {
+							type: "button",
+							class: "ef-radio-drop",
+							"aria-label": `Remove ${t.title}`,
+							title: "Remove from the list",
+							onClick: () => void removeTrack(t.id),
+							children: "×"
+						}) : null
 					]
-				}) }, t.id)) }),
+				}, t.id)) }),
+				u("p", {
+					class: "ef-ops-note ef-radio-report",
+					role: "status",
+					children: report.length ? [...report, ...durable ? [] : [NOT_KEPT]].join("\n") : `Only ticked tracks play. + ADD MUSIC puts your own audio files in the list. ${durable ? KEPT : NOT_KEPT}`
+				}),
 				u("p", {
 					class: "ef-ops-note",
 					children: `Arknights: Endfield soundtrack by ${RADIO_ARTIST}.`
@@ -6090,16 +7646,30 @@ function Radio({ lcu }) {
 		})]
 	});
 }
-var RADIO_TICK_MS;
+var RADIO_TICK_MS, SHOWN_REFUSALS, KEPT, NOT_KEPT, WHY;
 function init_Radio() {
 	return (init_Radio = __esmMin((() => {
 		init_hooks();
 		init_prefs$1();
+		init_spotify();
 		init_format();
 		init_MusicTool();
 		init_radio();
+		init_SpotifyDeck();
+		init_radioLibrary();
 		init_jsxRuntime();
 		RADIO_TICK_MS = 500;
+		SHOWN_REFUSALS = 3;
+		KEPT = "They are kept on this PC and stay after a restart.";
+		NOT_KEPT = "This client can't keep added tracks: they last until it closes.";
+		WHY = {
+			type: "not an audio file",
+			size: `larger than ${Math.round(MAX_TRACK_BYTES / 1024 / 1024)} MB`,
+			length: `longer than ${Math.round(600 / 60)} minutes`,
+			unreadable: "the client can't play this format (use MP3, OGG, WAV, FLAC or WebM)",
+			full: `the list is full (${50} tracks of your own)`,
+			save: "could not be saved"
+		};
 	})))();
 }
 
@@ -7131,10 +8701,1877 @@ function init_lpWatch() {
 	})))();
 }
 
+function point(v) {
+	if (v.a !== 1 || !Array.isArray(v.k)) return {
+		a: 0,
+		k: pad(v.k)
+	};
+	return {
+		a: 1,
+		k: v.k.map((frame) => {
+			const next = { ...frame };
+			for (const key of [
+				"s",
+				"e",
+				"to",
+				"ti"
+			]) if (key in next) next[key] = pad(next[key]);
+			return next;
+		})
+	};
+}
+function hasExpression(o) {
+	if (Array.isArray(o)) return o.some(hasExpression);
+	if (!o || typeof o !== "object") return false;
+	const v = o;
+	return typeof v.x === "string" || Object.values(v).some(hasExpression);
+}
+function imagePaths(data) {
+	return (data.assets ?? []).filter((a) => !a.layers && typeof a.p === "string").map((a) => `${a.u ?? ""}${a.p}`);
+}
+function bakeLottie(data, images, flags = {}) {
+	for (const a of data.assets ?? []) {
+		if (a.layers || typeof a.p !== "string") continue;
+		const path = images[a.p.split("?")[0] ?? ""];
+		if (typeof path !== "string" || !path) return null;
+		a.u = "";
+		a.p = path;
+		a.e = 0;
+	}
+	for (const a of data.assets ?? []) for (const l of a.layers ?? []) if (l.nm === "Black Dimming" && l.ks) l.ks.o = {
+		a: 0,
+		k: 0
+	};
+	const layers = data.layers ?? [];
+	const controls = new Map();
+	for (const e of layers.find((l) => l.nm === "Animation Control Layer")?.ef ?? []) {
+		const v = e.ef?.[0]?.v;
+		if (!e.nm || !v) continue;
+		if (e.nm in flags) v.k = flags[e.nm] ? 1 : 0;
+		controls.set(e.nm, v);
+	}
+	for (const layer of layers) for (const [name, value] of Object.entries(layer.ks ?? {})) {
+		if (typeof value.x !== "string") continue;
+		const m = REFERENCE.exec(value.x);
+		const control = m && m[1] === "Animation Control Layer" ? controls.get(m[2] ?? "") : void 0;
+		if (!m || !control || !layer.ks) return null;
+		layer.ks[name] = m[3] === "Point" ? point(control) : {
+			a: 0,
+			k: control.k ? 100 : 0
+		};
+	}
+	return hasExpression(data.layers) || hasExpression(data.assets) ? null : data;
+}
+async function json(url) {
+	try {
+		const r = await fetch(url);
+		return r.ok ? await r.json() : null;
+	} catch {
+		return null;
+	}
+}
+async function loadOriginal(file, flags = {}) {
+	const [mod, data, generic] = await Promise.all([
+		import("./lottie_light.js").then((m) => __toESM(m.default, 1)),
+		json(originalUrl(file, "json")),
+		json(GENERIC_ASSETS)
+	]);
+	const images = generic?.[IMAGE_MAP];
+	if (!data || !images || typeof images !== "object") return null;
+	const baked = bakeLottie(data, {
+		...images,
+		...emeraldImages()
+	}, flags);
+	if (!baked) return null;
+	return (await Promise.all(imagePaths(baked).map(loads))).every(Boolean) ? {
+		lottie: mod.default,
+		data: baked
+	} : null;
+}
+var GENERIC_ASSETS, IMAGE_MAP, CONTROL_LAYER, DIMMING_LAYER, EMERALD_PARTS, originalUrl, EMERALD_SHAPED, emeraldImages, REFERENCE, pad, loads;
+function init_original() {
+	return (init_original = __esmMin((() => {
+		init_assets();
+		GENERIC_ASSETS = "/lol-game-data/assets/v1/generic-assets.json";
+		IMAGE_MAP = "regalia-ranked-promotion-images";
+		CONTROL_LAYER = "Animation Control Layer";
+		DIMMING_LAYER = "Black Dimming";
+		EMERALD_PARTS = [
+			"Base",
+			"Face",
+			"Crown_d1",
+			"Crown_d2",
+			"Crown_d3",
+			"Crown_d4",
+			"S1",
+			"S2",
+			"S3"
+		];
+		originalUrl = (file, ext) => asset(`rankup/${file}.${ext}`);
+		EMERALD_SHAPED = ["S1", "S2"];
+		emeraldImages = () => Object.fromEntries([...EMERALD_PARTS.flatMap((part) => [part, `${part}_sheenG`]), ...EMERALD_SHAPED.map((part) => `${part}_hotG`)].map((name) => [`Emerald_${name}.png`, asset(`rankup/emerald/${name}.webp`)]));
+		REFERENCE = /thisComp\.layer\('([^']+)'\)\.effect\('([^']+)'\)\('(Checkbox|Point)'\)/;
+		pad = (v) => Array.isArray(v) && v.length === 2 ? [...v, 0] : v;
+		loads = (src) => new Promise((done) => {
+			const img = new Image();
+			img.onload = () => done(true);
+			img.onerror = () => done(false);
+			img.src = src;
+		});
+	})))();
+}
+
+function originalOf(c) {
+	const at = ORIGINAL_TIERS.indexOf(c.tier);
+	const hit = ORIGINAL_HIT_MS[c.tier];
+	if (at < 0 || !hit) return null;
+	const name = c.tier.toLowerCase();
+	const division = ORIGINAL_DIVISIONS.indexOf(c.division) + 1;
+	if (c.kind === "placed") {
+		if (at > LAST_DIVIDED || !division) return null;
+		const file = `unranked_to_${name}`;
+		return {
+			file,
+			media: file,
+			hit,
+			over: false,
+			flags: {
+				...SPLIT_REWARDS,
+				...oneOf("Display Division ", division)
+			}
+		};
+	}
+	if (c.from) {
+		if (ORIGINAL_TIERS[at - 1] !== c.from) return null;
+		const file = `${c.from.toLowerCase()}_to_${name}`;
+		return {
+			file,
+			media: file,
+			hit,
+			over: false,
+			flags: {
+				...SPLIT_REWARDS,
+				...oneOf("Display Previous Division ", 1),
+				...oneOf("Display Next Division ", at > LAST_DIVIDED ? 1 : 4)
+			}
+		};
+	}
+	if (at > LAST_DIVIDED || division < 1 || division > 3) return null;
+	return {
+		file: `division_up_${name}`,
+		media: "division_up",
+		hit: DIVISION_HIT_MS,
+		over: true,
+		flags: {
+			...SPLIT_REWARDS,
+			"Display Division 2 to 1": division === 1,
+			"Display Division 3 to 2": division === 2,
+			"Display Division 4 to 3": division === 3
+		}
+	};
+}
+function fleckCount(tier) {
+	const grade = RANK_TIERS.indexOf(tier);
+	return grade >= 7 ? 20 : grade >= 3 ? 15 : 10;
+}
+function seeded(seed) {
+	let s = seed >>> 0;
+	return () => {
+		s = s + 1831565813 >>> 0;
+		let t = Math.imul(s ^ s >>> 15, 1 | s);
+		t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+		return ((t ^ t >>> 14) >>> 0) / 4294967296;
+	};
+}
+function dotRing(seed, count, inner, outer) {
+	const next = seeded(seed);
+	return Array.from({ length: count }, () => {
+		const at = next() * Math.PI * 2;
+		const reach = Math.sqrt(inner * inner + next() * (outer * outer - inner * inner));
+		const big = next() < .3;
+		return `${tenth(Math.cos(at) * reach)}em ${tenth(Math.sin(at) * reach)}em ${big ? 3 : 1}px ${big ? 1 : 0}px`;
+	}).join(", ");
+}
+function dotSheet(seed, count, x, y, unit, repeat = 0) {
+	const next = seeded(seed);
+	return Array.from({ length: count }, () => {
+		const left = tenth(x[0] + next() * (x[1] - x[0]));
+		const top = y[0] + next() * (y[1] - y[0]);
+		const big = next() < .3;
+		const dot = (shift) => `${left}${unit[0]} ${tenth(top + shift)}${unit[1]} ${big ? 3 : 1}px ${big ? 1 : 0}px`;
+		return repeat ? `${dot(0)}, ${dot(repeat)}` : dot(0);
+	}).join(", ");
+}
+function ceremonyLines(c) {
+	const placed = c.kind === "placed";
+	const lp = placed && c.leaguePoints !== null ? `  ·  ${c.leaguePoints} ${t("lp")}` : "";
+	return {
+		caption: t(placed ? "rkPlaced" : "rkPromoted"),
+		title: tierLabel(c.tier, c.division),
+		detail: `${queueText(c.queueType)}${lp}`
+	};
+}
+function operatorName(me) {
+	const name = me?.gameName;
+	return typeof name === "string" && name.trim() ? name.trim() : void 0;
+}
+function play(url, volume) {
+	if (volume <= 0) return null;
+	try {
+		const a = new Audio(url);
+		a.volume = Math.min(1, volume);
+		const p = a.play();
+		if (p && typeof p.catch === "function") p.catch(() => {});
+		return a;
+	} catch {
+		return null;
+	}
+}
+function RankNotices({ audio, name }) {
+	const ceremony = rankCeremonies.value[0];
+	const toast = rankToasts.value[0];
+	if (ceremony) return u(Ceremony, {
+		ceremony,
+		audio,
+		name
+	}, ceremony.key);
+	return toast ? u(Toast, {
+		toast,
+		audio
+	}, toast.key) : null;
+}
+function Ceremony({ ceremony: c, audio, name }) {
+	const [leaving, setLeaving] = d(false);
+	const [failed, setFailed] = d(false);
+	const [rolling, setRolling] = d(false);
+	const still = prefs.value.motion === "off";
+	const [open, setOpen] = d(still);
+	const volume = sfxVolume(audio);
+	const live = T([]);
+	const song = T(null);
+	const button = T(null);
+	const body = T(null);
+	const [lift, setLift] = d(0);
+	const old = c.kind === "placed" ? null : c.from ?? c.tier;
+	const original = still || failed ? null : originalOf(c);
+	const started = open && (!original || rolling);
+	const keep = (a) => a && live.current.push(a);
+	A(() => {
+		keep(play(RANK_SOUNDS.open, volume));
+		const music = play(asset(CEREMONY_MUSIC), homeMusicVolume(audio));
+		if (music) music.loop = true;
+		song.current = music;
+		button.current?.focus();
+		return () => {
+			for (const a of live.current) if (!a.paused && !a.ended) fadeOut(a, 400);
+			live.current = [];
+			if (song.current && !song.current.paused) fadeOut(song.current, 400);
+			song.current = null;
+		};
+	}, []);
+	A(() => {
+		if (still) return;
+		const measure = () => {
+			const b = body.current;
+			const stage = b?.querySelector(".ef-rankup-stage");
+			if (b && stage) setLift(Math.max(0, Math.round(b.offsetHeight / 2 - stage.offsetTop - stage.offsetHeight * STAGE_CENTER)));
+		};
+		measure();
+		window.addEventListener("resize", measure);
+		return () => window.removeEventListener("resize", measure);
+	}, []);
+	A(() => {
+		if (open) return;
+		const timer = setTimeout(() => setOpen(true), SETUP_MS);
+		return () => clearTimeout(timer);
+	}, []);
+	A(() => {
+		if (!open || !original || rolling) return;
+		const timer = setTimeout(() => setFailed(true), ORIGINAL_WAIT_MS);
+		return () => clearTimeout(timer);
+	}, [
+		open,
+		!!original,
+		rolling
+	]);
+	A(() => {
+		if (!started) return;
+		if (original) {
+			const timer = setTimeout(() => keep(play(originalUrl(original.media, "ogg"), volume)), 165);
+			return () => clearTimeout(timer);
+		}
+		if (!still) keep(play(RANK_SOUNDS.from(old), volume));
+		const timer = setTimeout(() => keep(play(RANK_SOUNDS.to(c.tier), volume)), still ? 300 : soundMs(c.tier));
+		return () => clearTimeout(timer);
+	}, [started]);
+	const close = () => {
+		if (leaving) return;
+		if (body.current && lift) body.current.style.translate = getComputedStyle(body.current).translate;
+		setLeaving(true);
+		play(RANK_SOUNDS.close, volume);
+		if (song.current) fadeOut(song.current, still ? 400 : 900);
+		song.current = null;
+		setTimeout(() => closeCeremony(c.key), still ? 0 : 900);
+	};
+	A(() => {
+		const onKey = (e) => {
+			if (e.key !== "Escape" && e.key !== "Enter" && e.key !== " ") return;
+			e.preventDefault();
+			e.stopPropagation();
+			close();
+		};
+		document.addEventListener("keydown", onKey, true);
+		return () => document.removeEventListener("keydown", onKey, true);
+	}, [leaving]);
+	const lines = ceremonyLines(c);
+	return u("div", {
+		class: "ef-rankup",
+		role: "dialog",
+		"aria-modal": "true",
+		"aria-label": `${lines.caption}: ${lines.title}`,
+		"data-kind": c.kind,
+		"data-tier": c.tier.toLowerCase(),
+		"data-original": original ? rolling ? "on" : "wait" : void 0,
+		"data-setup": open ? void 0 : "",
+		"data-leaving": leaving ? "" : void 0,
+		style: original ? {
+			"--ef-rk-t": `${original.hit + 300}ms`,
+			"--ef-rk-hit": `${original.hit}ms`
+		} : { "--ef-rk-step": `${stepMs(c.tier)}ms` },
+		children: [
+			u("div", {
+				class: "ef-rankup-fx",
+				"aria-hidden": "true"
+			}),
+			still ? null : u("i", {
+				class: "ef-rankup-drift ef-rk-live",
+				"aria-hidden": "true",
+				style: { "--ef-rk-dots": DRIFT }
+			}),
+			u("i", {
+				class: "ef-rankup-side",
+				"data-at": "l",
+				"aria-hidden": "true",
+				children: u("b", { class: "ef-rk-live" })
+			}),
+			u("i", {
+				class: "ef-rankup-side",
+				"data-at": "r",
+				"aria-hidden": "true",
+				children: u("b", { class: "ef-rk-live" })
+			}),
+			u("div", {
+				ref: body,
+				class: "ef-rankup-body",
+				style: lift ? { "--ef-rk-lift": `${lift}px` } : void 0,
+				children: [
+					original ? u(Original, {
+						original,
+						tier: c.tier,
+						go: open,
+						started,
+						onStart: () => setRolling(true),
+						onFail: () => setFailed(true)
+					}, original.file) : u(Forge, {
+						tier: c.tier,
+						old,
+						started
+					}),
+					u("p", {
+						class: "ef-rankup-cap",
+						children: lines.caption
+					}),
+					u("h2", { children: lines.title }),
+					u("p", {
+						class: "ef-rankup-queue",
+						children: lines.detail
+					}),
+					name ? u("p", {
+						class: "ef-rankup-name",
+						children: [u("span", { children: "OPERATOR" }), u("b", { children: name })]
+					}) : null,
+					u("button", {
+						ref: button,
+						type: "button",
+						class: "rlc-button",
+						"data-variant": "primary",
+						onClick: close,
+						children: t("confirm")
+					})
+				]
+			}),
+			still ? null : u("i", {
+				class: "ef-rankup-hush ef-rk-live",
+				"aria-hidden": "true"
+			}),
+			still ? null : u("i", {
+				class: "ef-rankup-impact ef-rk-live",
+				"data-of": "flash",
+				"aria-hidden": "true"
+			}),
+			still ? null : u("i", {
+				class: "ef-rankup-impact ef-rk-live",
+				"data-of": "invert",
+				"aria-hidden": "true"
+			}),
+			u("div", {
+				class: "ef-rankup-bar",
+				"data-at": "top",
+				children: [
+					u("span", {
+						class: "ef-rankup-tag",
+						"data-at": "tl",
+						"aria-hidden": "true",
+						children: ["RANK CLEARANCE  //  ", lines.detail.toUpperCase()]
+					}),
+					u("span", {
+						class: "ef-rankup-tag ef-rankup-sync",
+						"aria-hidden": "true",
+						children: [
+							"SYNC RATE  //  ",
+							u("i", { class: "ef-rk-live" }),
+							"%"
+						]
+					}),
+					c.preview ? u("span", {
+						class: "ef-rankup-tag",
+						"data-at": "tr",
+						children: u("b", { children: t("stReadyPreview") })
+					}) : null,
+					u("i", {
+						class: "ef-rk-live",
+						"aria-hidden": "true"
+					})
+				]
+			}),
+			u("div", {
+				class: "ef-rankup-bar",
+				"data-at": "bottom",
+				"aria-hidden": "true",
+				children: [
+					u("span", {
+						class: "ef-rankup-tag",
+						"data-at": "bl",
+						children: "OPERATOR RECORD  //  UPDATED"
+					}),
+					u("span", {
+						class: "ef-rankup-tag",
+						"data-at": "br",
+						children: "TALOS-II  //  0118  //  ENDFIELD INDUSTRIES"
+					}),
+					u("i", { class: "ef-rk-live" })
+				]
+			}),
+			still ? null : u("i", {
+				class: "ef-rankup-scan",
+				"aria-hidden": "true"
+			}),
+			still ? null : u("i", {
+				class: "ef-rankup-seam",
+				"aria-hidden": "true"
+			}),
+			still ? null : u("p", {
+				class: "ef-rankup-lock",
+				"aria-hidden": "true",
+				children: [
+					u("span", { children: "VERIFYING OPERATOR RECORD" }),
+					u("b", { children: "CLEARANCE GRANTED" }),
+					u("i", {})
+				]
+			})
+		]
+	});
+}
+function Ambient({ tier }) {
+	return u(x, { children: [
+		u("i", { class: "ef-rankup-rays" }),
+		u("i", { class: "ef-rankup-aura" }),
+		u("i", { class: "ef-rankup-ring" }),
+		u("i", {
+			class: "ef-rankup-ring",
+			"data-of": "arc"
+		}),
+		u("i", { class: "ef-rankup-echo" }),
+		PULLS.map((a, n) => u("i", {
+			class: "ef-rankup-pull",
+			"data-odd": n % 2 ? "" : void 0,
+			style: { "--ef-rk-a": `${a}deg` }
+		}, `pull${a}`)),
+		u("i", { class: "ef-rankup-mist" }),
+		SMOKES.slice(0, smokeCount(tier)).map((a, n) => u("i", {
+			class: "ef-rankup-smoke",
+			style: {
+				"--ef-rk-a": `${a}deg`,
+				"--ef-rk-d": .8 + n % 3 * .2,
+				"--ef-rk-w": `${n * .04}s`
+			}
+		}, `smoke${a}`)),
+		WISPS.map((x, n) => u("i", {
+			class: "ef-rankup-wisp",
+			style: {
+				"--ef-rk-x": x,
+				"--ef-rk-w": `${n * 1.6}s`
+			}
+		}, `wisp${n}`)),
+		SWARMS.map((dots, n) => u("i", {
+			class: "ef-rankup-swarm",
+			"data-odd": n % 2 ? "" : void 0,
+			style: { "--ef-rk-dots": dots }
+		}, `swarm${n}`)),
+		DUSTS.map((dots, n) => u("i", {
+			class: "ef-rankup-dust",
+			"data-odd": n % 2 ? "" : void 0,
+			style: { "--ef-rk-dots": dots }
+		}, `dust${n}`)),
+		GLINTS.map((dots, n) => u("i", {
+			class: "ef-rankup-glint",
+			"data-odd": n % 2 ? "" : void 0,
+			style: { "--ef-rk-dots": dots }
+		}, `glint${n}`)),
+		BURSTS.slice(0, burstCount(tier)).map((dots, n) => u("i", {
+			class: "ef-rankup-burst",
+			"data-n": n + 1,
+			style: { "--ef-rk-dots": dots }
+		}, `burst${n}`)),
+		u("i", {
+			class: "ef-rankup-ash",
+			style: { "--ef-rk-dots": ashOf(tier) }
+		}),
+		u("i", { class: "ef-rankup-pillar" }),
+		u("i", { class: "ef-rankup-flare" }),
+		APEX_TIERS$1.includes(tier) ? FLARES.map((a) => u("i", {
+			class: "ef-rankup-flare",
+			"data-x": "",
+			style: { "--ef-rk-a": `${a}deg` }
+		}, `flare${a}`)) : null,
+		u("i", { class: "ef-rankup-lines" }),
+		u("i", { class: "ef-rankup-wave" }),
+		u("i", { class: "ef-rankup-wave" }),
+		CHIPS.map((a) => u("i", {
+			class: "ef-rankup-chip",
+			style: { "--ef-rk-a": `${a}deg` }
+		}, a)),
+		trailsOf(tier).map((f, n) => u("i", {
+			class: "ef-rankup-trail",
+			style: {
+				"--ef-rk-a": `${f.a}deg`,
+				"--ef-rk-d": f.d,
+				"--ef-rk-w": `${f.w}s`
+			}
+		}, `trail${n}`)),
+		flecksOf(tier).map((f, n) => u("i", {
+			class: "ef-rankup-fleck",
+			style: {
+				"--ef-rk-a": `${f.a}deg`,
+				"--ef-rk-d": f.d,
+				"--ef-rk-w": `${f.w}s`
+			}
+		}, `fleck${n}`)),
+		MOTES.map((n) => u("i", {
+			class: "ef-rankup-mote",
+			"data-n": n
+		}, n))
+	] });
+}
+function Vfx({ of, src, at, until, started, loop }) {
+	const video = T(null);
+	const [state, setState] = d("idle");
+	A(() => {
+		if (!started) return;
+		const roll = setTimeout(() => {
+			try {
+				const p = video.current?.play();
+				if (p && typeof p.catch === "function") p.catch(() => setState("gone"));
+				setState("on");
+			} catch {
+				setState("gone");
+			}
+		}, at);
+		const stop = until ? setTimeout(() => setState("gone"), until) : void 0;
+		return () => {
+			clearTimeout(roll);
+			clearTimeout(stop);
+		};
+	}, [started]);
+	if (state === "gone") return null;
+	return u("video", {
+		ref: video,
+		class: "ef-rankup-vfx",
+		"data-of": of,
+		"data-on": state === "on" ? "" : void 0,
+		src,
+		muted: true,
+		playsInline: true,
+		loop,
+		preload: "auto",
+		onError: () => setState("gone"),
+		onEnded: () => setState("gone")
+	});
+}
+function Effects({ tier, hit, started, front }) {
+	if (prefs.value.motion !== "full") return null;
+	if (front) return u(Vfx, {
+		of: "blast",
+		src: VFX.blast,
+		at: Math.max(0, hit - 450),
+		started
+	});
+	return u(x, { children: [
+		u(Vfx, {
+			of: "ring",
+			src: VFX.ring,
+			at: 0,
+			until: hit + 600,
+			started,
+			loop: true
+		}),
+		u(Vfx, {
+			of: "flame",
+			src: VFX.flame,
+			at: hit,
+			started
+		}),
+		WING_TIERS.includes(tier) ? u(Vfx, {
+			of: "wings",
+			src: VFX.wings(tier),
+			at: hit + 700,
+			started,
+			loop: true
+		}) : null
+	] });
+}
+function Original({ original, tier, go, started, onStart, onFail }) {
+	const video = T(null);
+	const layer = T(null);
+	const cue = T(go);
+	const armed = T(null);
+	cue.current = go;
+	A(() => {
+		if (!go) return;
+		armed.current?.();
+		armed.current = null;
+	}, [go]);
+	A(() => {
+		let dead = false;
+		let animation = null;
+		const fail = () => {
+			if (!dead) onFail();
+		};
+		loadOriginal(original.file, original.flags).then((ready) => {
+			const v = video.current;
+			const box = layer.current;
+			if (dead) return;
+			if (!ready || !v || !box) return fail();
+			try {
+				const item = ready.lottie.loadAnimation({
+					container: box,
+					renderer: "svg",
+					loop: false,
+					autoplay: false,
+					animationData: ready.data
+				});
+				animation = item;
+				v.addEventListener("playing", () => {
+					if (dead) return;
+					item.goToAndPlay(0, true);
+					onStart();
+				}, { once: true });
+				const roll = () => {
+					if (dead) return;
+					v.muted = true;
+					const p = v.play();
+					if (p && typeof p.catch === "function") p.catch(fail);
+				};
+				const arm = () => {
+					if (cue.current) roll();
+					else armed.current = roll;
+				};
+				const whenShown = () => v.readyState >= 3 ? arm() : v.addEventListener("canplay", arm, { once: true });
+				if (item.isLoaded) whenShown();
+				else item.addEventListener("DOMLoaded", whenShown);
+			} catch {
+				fail();
+			}
+		}, fail);
+		return () => {
+			dead = true;
+			animation?.destroy();
+		};
+	}, []);
+	return u("div", {
+		class: "ef-rankup-stage",
+		"aria-hidden": "true",
+		children: [
+			u(Ambient, { tier }),
+			u(Effects, {
+				tier,
+				hit: original.hit,
+				started
+			}),
+			u("b", {
+				class: "ef-rankup-word",
+				children: tierLabel(tier, "NA")
+			}),
+			u("i", { class: "ef-rankup-frame" }),
+			u("div", {
+				class: "ef-rankup-orig",
+				"data-over": original.over ? "" : void 0,
+				children: [u("video", {
+					ref: video,
+					src: originalUrl(original.media, "webm"),
+					muted: true,
+					playsInline: true,
+					preload: "auto",
+					onError: onFail
+				}), u("div", {
+					ref: layer,
+					class: "ef-rankup-lottie"
+				})]
+			}),
+			u(Effects, {
+				tier,
+				hit: original.hit,
+				started,
+				front: true
+			})
+		]
+	});
+}
+function Forge({ tier, old, started }) {
+	return u("div", {
+		class: "ef-rankup-stage",
+		"aria-hidden": "true",
+		children: [
+			u(Ambient, { tier }),
+			u(Effects, {
+				tier,
+				hit: impactMs(tier),
+				started
+			}),
+			u("span", {
+				class: "ef-rankup-ghost",
+				"data-of": "old",
+				children: old ? tierLabel(old, "NA") : t("unranked")
+			}),
+			u("span", {
+				class: "ef-rankup-ghost",
+				"data-of": "new",
+				children: tierLabel(tier, "NA")
+			}),
+			u("i", { class: "ef-rankup-rail" }),
+			u("i", { class: "ef-rankup-frame" }),
+			u("i", { class: "ef-rankup-shock" }),
+			u("i", {
+				class: "ef-rankup-shock",
+				"data-at": "gem"
+			}),
+			u("i", { class: "ef-rankup-streaks" }),
+			u("i", { class: "ef-rankup-pulse" }),
+			u("i", { class: "ef-rankup-pulse" }),
+			u("i", { class: "ef-rankup-bloom" }),
+			u("i", { class: "ef-rankup-sparks" }),
+			old ? u("div", {
+				class: "ef-rankup-old",
+				style: { "--ef-rk-img": `url("${crestUrl(old)}")` },
+				children: [u("img", {
+					class: "ef-rankup-deco",
+					src: crestUrl(old),
+					alt: "",
+					draggable: false
+				}), u("div", {
+					class: "ef-rankup-lit",
+					"data-of": "heat",
+					children: u("i", {})
+				})]
+			}) : null,
+			u("div", {
+				class: "ef-rankup-new",
+				style: { "--ef-rk-img": `url("${crestUrl(tier)}")` },
+				children: [u("img", {
+					class: "ef-rankup-deco",
+					src: crestUrl(tier),
+					alt: "",
+					draggable: false
+				}), u("div", {
+					class: "ef-rankup-lit",
+					"data-of": "forge",
+					children: u("i", {})
+				})]
+			}),
+			u("div", {
+				class: "ef-rankup-heart",
+				style: { "--ef-rk-img": `url("${crestUrl(tier)}")` },
+				children: [
+					old ? u("img", {
+						class: "ef-rankup-core",
+						"data-of": "old",
+						src: crestUrl(old),
+						alt: "",
+						draggable: false
+					}) : u("span", {
+						class: "ef-rankup-core ef-rankup-blank",
+						"data-of": "old",
+						children: t("unranked")
+					}),
+					u("div", {
+						class: "ef-rankup-plates",
+						children: PLATES.map((plate) => SIDES.map((side) => u("i", {
+							"data-plate": plate,
+							"data-side": side
+						}, plate + side)))
+					}),
+					u("img", {
+						class: "ef-rankup-core",
+						"data-of": "new",
+						src: crestUrl(tier),
+						alt: "",
+						draggable: false
+					}),
+					u("img", {
+						class: "ef-rankup-core",
+						"data-of": "flash",
+						src: crestUrl(tier),
+						alt: "",
+						draggable: false
+					}),
+					u("i", { class: "ef-rankup-halo" }),
+					u("i", { class: "ef-rankup-flame" })
+				]
+			}),
+			u("i", { class: "ef-rankup-beam" }),
+			u("svg", {
+				class: "ef-rankup-arcs",
+				"data-at": "frame",
+				viewBox: "0 0 320 320",
+				children: [u("path", { d: "M40 150 L66 128 L52 110 L84 84" }), u("path", { d: "M280 150 L254 128 L268 110 L236 84" })]
+			}),
+			u("svg", {
+				class: "ef-rankup-arcs",
+				viewBox: "0 0 320 320",
+				children: [
+					u("path", { d: "M34 196 L60 158 L44 138 L76 98" }),
+					u("path", { d: "M288 204 L264 170 L280 142 L250 106" }),
+					u("path", { d: "M92 292 L118 264 L102 250 L124 232" })
+				]
+			}),
+			EMBERS.map((n) => SIDES.map((side) => u("i", {
+				class: "ef-rankup-ember",
+				"data-n": n,
+				"data-side": side
+			}, n + side))),
+			u(Effects, {
+				tier,
+				hit: impactMs(tier),
+				started,
+				front: true
+			})
+		]
+	});
+}
+function Toast({ toast, audio }) {
+	const [leaving, setLeaving] = d(false);
+	const still = prefs.value.motion === "off";
+	const [broken, setBroken] = d(false);
+	const ms = toast.hold ? TOAST_HOLD_MS : TOAST_MS;
+	const close = (clicked = false) => {
+		if (leaving) return;
+		setLeaving(true);
+		setTimeout(() => closeToast(toast.key, clicked), still ? 0 : 260);
+	};
+	A(() => {
+		if (!toast.muted) play(RANK_SOUNDS.toast, sfxVolume(audio));
+		const id = setTimeout(close, ms);
+		return () => clearTimeout(id);
+	}, []);
+	const plain = !toast.tier;
+	return u("button", {
+		type: "button",
+		class: "ef-ranktoast",
+		"aria-live": "polite",
+		"data-tone": toast.muted && !plain ? "down" : "up",
+		"data-of": plain ? "notice" : void 0,
+		"data-leaving": leaving ? "" : void 0,
+		style: { "--ef-rk-toast": `${ms}ms` },
+		onClick: () => close(true),
+		children: [
+			plain ? toast.icon && !broken ? u("img", {
+				src: toast.icon,
+				alt: "",
+				draggable: false,
+				onError: () => setBroken(true)
+			}) : u("i", {
+				class: "ef-ranktoast-glyph",
+				"aria-hidden": "true"
+			}) : u("img", {
+				src: crestUrl(toast.tier),
+				alt: "",
+				draggable: false
+			}),
+			u("span", {
+				class: "ef-ranktoast-text",
+				children: [
+					u("span", {
+						class: "ef-ranktoast-cap",
+						children: t(plain ? "ceNotice" : "rkUpdate")
+					}),
+					u("strong", { children: toast.title }),
+					toast.details ? u("span", {
+						class: "ef-ranktoast-sub",
+						children: toast.details
+					}) : null
+				]
+			}),
+			u("i", {
+				class: "ef-ranktoast-timer",
+				"aria-hidden": "true"
+			})
+		]
+	});
+}
+var RANK_SOUNDS, STEP_MS, HIT_MS, stepMs, beamMs, impactMs, soundMs, ORIGINAL_TIERS, ORIGINAL_HIT_MS, DIVISION_HIT_MS, DATA_AFTER_MS, STAGE_CENTER, ORIGINAL_DIVISIONS, LAST_DIVIDED, SPLIT_REWARDS, oneOf, ORIGINAL_WAIT_MS, ORIGINAL_SOUND_MS, BEAM_STILL_MS, SETUP_MS, LEAVE_MS, CEREMONY_MUSIC, VFX, WING_TIERS, BLAST_LEAD_MS, WINGS_AFTER_MS, PLATES, SIDES, EMBERS, MOTES, CHIPS, PULLS, FLARES, flecksOf, tenth, gradeOf, burstCount, ashCount, smokeCount, trailCount, trailsOf, SMOKES, WISPS, SWARMS, BURSTS, GLINTS, DUSTS, DRIFT, ashOf, queueText;
+function init_RankNotices() {
+	return (init_RankNotices = __esmMin((() => {
+		init_hooks();
+		init_i18n();
+		init_data$1();
+		init_prefs$1();
+		init_rankNotices();
+		init_sound();
+		init_Rank();
+		init_assets();
+		init_readyCheckMusic();
+		init_original();
+		init_jsxRuntime();
+		RANK_SOUNDS = {
+			open: "/fe/lol-uikit/sfx-vignette-celebration-intro.ogg",
+			close: "/fe/lol-uikit/sfx-vignette-celebration-outro.ogg",
+			toast: "/fe/lol-uikit/sfx-uikit-reward-toast.ogg",
+			from: (tier) => `/fe/lol-static-assets/sounds/ranked/sfx-tier-wings-promotion-from-${tier ? tier.toLowerCase() : "unranked"}.ogg`,
+			to: (tier) => `/fe/lol-static-assets/sounds/ranked/sfx-tier-wings-promotion-to-${tier.toLowerCase()}.ogg`
+		};
+		STEP_MS = {
+			IRON: 300,
+			BRONZE: 340,
+			SILVER: 340,
+			GOLD: 340,
+			PLATINUM: 360,
+			EMERALD: 360,
+			DIAMOND: 380,
+			MASTER: 500,
+			GRANDMASTER: 580,
+			CHALLENGER: 650
+		};
+		HIT_MS = {
+			IRON: 1500,
+			BRONZE: 1700,
+			SILVER: 2300,
+			GOLD: 2650,
+			PLATINUM: 2550,
+			EMERALD: 1600,
+			DIAMOND: 1450,
+			MASTER: 3400,
+			GRANDMASTER: 3250,
+			CHALLENGER: 3400
+		};
+		stepMs = (tier) => STEP_MS[tier] ?? 340;
+		beamMs = (tier) => 2550 + stepMs(tier) * 5;
+		impactMs = (tier) => beamMs(tier) + 230;
+		soundMs = (tier) => Math.max(0, impactMs(tier) - (HIT_MS[tier] ?? 0));
+		ORIGINAL_TIERS = [
+			"IRON",
+			"BRONZE",
+			"SILVER",
+			"GOLD",
+			"PLATINUM",
+			"EMERALD",
+			"DIAMOND",
+			"MASTER",
+			"GRANDMASTER",
+			"CHALLENGER"
+		];
+		ORIGINAL_HIT_MS = {
+			IRON: 3900,
+			BRONZE: 5100,
+			SILVER: 4300,
+			GOLD: 4300,
+			PLATINUM: 4300,
+			EMERALD: 4300,
+			DIAMOND: 4650,
+			MASTER: 5900,
+			GRANDMASTER: 6100,
+			CHALLENGER: 7e3
+		};
+		DIVISION_HIT_MS = 2800;
+		DATA_AFTER_MS = 300;
+		STAGE_CENTER = .53;
+		ORIGINAL_DIVISIONS = [
+			"I",
+			"II",
+			"III",
+			"IV"
+		];
+		LAST_DIVIDED = 6;
+		SPLIT_REWARDS = {
+			"Display Split Reward 1": true,
+			"Display Split Reward 2": true,
+			"Display Split Reward 3": true
+		};
+		oneOf = (prefix, shown) => Object.fromEntries([
+			1,
+			2,
+			3,
+			4
+		].map((n) => [`${prefix}${n}`, n === shown]));
+		ORIGINAL_WAIT_MS = 4e3;
+		ORIGINAL_SOUND_MS = 165;
+		BEAM_STILL_MS = 300;
+		SETUP_MS = 1900;
+		LEAVE_MS = 900;
+		CEREMONY_MUSIC = "audio/rank-ceremony.ogg";
+		VFX = {
+			ring: "/fe/lol-parties/lottie/llupgradeceremony_02bgparticles/videos/llupgradeceremony_particlesbg_loop.webm",
+			blast: "/fe/lol-navigation/levelupexplosion_xlarge.webm",
+			flame: "/fe/lol-shared-components/video/rekindled-unique-bolt.webm",
+			wings: (tier) => `/fe/lol-static-assets/videos/ranked/emblem-wings-magic-${tier.toLowerCase()}.webm`
+		};
+		WING_TIERS = [
+			"BRONZE",
+			"SILVER",
+			"GOLD",
+			"PLATINUM",
+			"EMERALD",
+			"DIAMOND",
+			"MASTER",
+			"GRANDMASTER",
+			"CHALLENGER"
+		];
+		BLAST_LEAD_MS = 450;
+		WINGS_AFTER_MS = 700;
+		PLATES = [
+			"temple",
+			"jaw",
+			"cheek",
+			"ridge",
+			"visor",
+			"gem"
+		];
+		SIDES = ["l", "r"];
+		EMBERS = [
+			"1",
+			"2",
+			"3",
+			"4",
+			"5"
+		];
+		MOTES = [
+			"1",
+			"2",
+			"3",
+			"4",
+			"5",
+			"6",
+			"7",
+			"8"
+		];
+		CHIPS = [
+			8,
+			41,
+			77,
+			118,
+			149,
+			187,
+			222,
+			263,
+			301,
+			338
+		];
+		PULLS = [
+			22,
+			58,
+			97,
+			131,
+			166,
+			204,
+			241,
+			279,
+			318,
+			351
+		];
+		FLARES = [28, -28];
+		flecksOf = (tier) => Array.from({ length: fleckCount(tier) }, (_, n) => ({
+			a: Math.round((n * 137.5 + 20) % 360),
+			d: .7 + n * 53 % 60 / 100,
+			w: n % 5 * .03
+		}));
+		tenth = (n) => Math.round(n * 10) / 10;
+		gradeOf = (tier) => RANK_TIERS.indexOf(tier);
+		burstCount = (tier) => gradeOf(tier) >= 7 ? 4 : gradeOf(tier) >= 3 ? 3 : 2;
+		ashCount = (tier) => gradeOf(tier) >= 7 ? 56 : gradeOf(tier) >= 3 ? 42 : 30;
+		smokeCount = (tier) => gradeOf(tier) >= 7 ? 10 : gradeOf(tier) >= 3 ? 8 : 6;
+		trailCount = (tier) => gradeOf(tier) >= 7 ? 24 : gradeOf(tier) >= 3 ? 18 : 12;
+		trailsOf = (tier) => Array.from({ length: trailCount(tier) }, (_, n) => ({
+			a: Math.round((n * 137.5 + 75) % 360),
+			d: .6 + n * 37 % 70 / 100,
+			w: n % 7 * .03
+		}));
+		SMOKES = [
+			205,
+			335,
+			160,
+			20,
+			250,
+			290,
+			120,
+			60,
+			185,
+			355
+		];
+		WISPS = [
+			-.5,
+			.35,
+			-.15,
+			.6
+		];
+		SWARMS = [dotRing(11, 26, 60, 190), dotRing(12, 26, 70, 210)];
+		BURSTS = [
+			dotRing(21, 34, 30, 110),
+			dotRing(22, 34, 26, 100),
+			dotRing(23, 38, 34, 120),
+			dotRing(24, 38, 30, 115)
+		];
+		GLINTS = [dotRing(31, 14, 50, 135), dotRing(32, 14, 55, 150)];
+		DUSTS = [dotSheet(41, 34, [-200, 200], [0, 220], ["em", "em"], 220), dotSheet(42, 40, [-205, 205], [0, 220], ["em", "em"], 220)];
+		DRIFT = dotSheet(51, 46, [-50, 50], [0, 100], ["cqw", "cqh"], 100);
+		ashOf = (tier) => dotSheet(61, ashCount(tier), [-170, 170], [-110, 40], ["em", "em"]);
+		queueText = (queueType) => t("rkRanked").replace("{queue}", t(queueType === "RANKED_FLEX_SR" ? "rankedFlex" : "rankedSolo"));
+	})))();
+}
+
+function showpieceOf(c) {
+	if (c.kind === "mastery") {
+		const level = Math.max(2, c.level);
+		const from = clamp(level - 1, 1, 10);
+		const hit = MASTERY_HIT_MS[from] ?? 2400;
+		return {
+			of: "mastery",
+			video: `${STATIC}/videos/champion-mastery/cm-celebration-level-${from}.webm`,
+			loop: null,
+			under: null,
+			image: `/fe/lol-shared-components/mastery-${Math.min(level, 10)}.png`,
+			sound: `${STATIC}/sounds/champion-mastery/sfx-championmastery-levelup-${from}.ogg`,
+			music: null,
+			hit,
+			data: Math.max(hit + 300, MASTERY_DATA_MS[from] ?? 0),
+			grade: level >= 10 ? "MASTER" : level >= 5 ? "GOLD" : "SILVER",
+			tone: MASTERY_TONES[Math.min(level, 10)] ?? GOLD,
+			tier: null,
+			scale: 1
+		};
+	}
+	if (c.kind === "challenge") {
+		const rank = c.rank.toLowerCase();
+		return {
+			of: "crystal",
+			video: null,
+			loop: null,
+			under: null,
+			image: `${STATIC}/images/challenges-shared/crystal_${rank}.png`,
+			sound: RANK_SOUNDS.to(c.rank),
+			music: null,
+			hit: STILL_HIT_MS,
+			data: STILL_HIT_MS + 300,
+			grade: c.rank,
+			tone: null,
+			tier: rank,
+			scale: 1
+		};
+	}
+	const level = clamp(c.level, 0, 5);
+	const base = {
+		under: null,
+		music: level >= 2 ? `${HONOR_SOUND}/music-honor-level-${Math.min(level, 4)}-ambience-loop.ogg` : null,
+		grade: level >= 5 ? "MASTER" : level >= 3 ? "GOLD" : "SILVER",
+		tone: HONOR_TONES[level] ?? GOLD,
+		tier: null,
+		scale: level <= 1 ? 1.35 : 1
+	};
+	const emblem = `${HONOR_IMAGE}/${level}_Levelup_Low_Spec_Shadowless.png`;
+	const idle = level >= 1 ? `${HONOR_VIDEO}/${level}_Levelup_Loop.webm` : null;
+	if (c.action === "checkpoint") {
+		if (level >= 2 && level <= 4 && c.checkpoint >= 1) {
+			const name = `${level}-${clamp(c.checkpoint, 1, 3)}_Checkpoint`;
+			return {
+				...base,
+				under: idle,
+				of: "checkpoint",
+				video: `${HONOR_VIDEO}/${name}_Intro.webm`,
+				loop: `${HONOR_VIDEO}/${name}_Loop.webm`,
+				image: `${HONOR_IMAGE}/${name}_Low_Spec.png`,
+				sound: `${HONOR_SOUND}/sfx-honor-level-${level}-checkpoint.ogg`,
+				hit: CHECKPOINT_HIT_MS,
+				data: CHECKPOINT_HIT_MS + 300
+			};
+		}
+		return {
+			...base,
+			of: "honor",
+			video: null,
+			loop: idle,
+			image: emblem,
+			sound: `${HONOR_SOUND}/sfx-honor-level-up-unlock.ogg`,
+			hit: UNLOCK_HIT_MS,
+			data: UNLOCK_HIT_MS + 300
+		};
+	}
+	if (c.action === "unlock" || level < 1) return {
+		...base,
+		of: "honor",
+		video: `${HONOR_VIDEO}/${Math.min(level, 1)}_Unlock.webm`,
+		loop: level >= 1 ? idle : null,
+		image: emblem,
+		sound: `${HONOR_SOUND}/sfx-honor-level-up-unlock.ogg`,
+		hit: UNLOCK_HIT_MS,
+		data: UNLOCK_HIT_MS + 300
+	};
+	const hit = HONOR_HIT_MS[level] ?? 1700;
+	return {
+		...base,
+		of: "honor",
+		video: `${HONOR_VIDEO}/${level}_Levelup_Intro.webm`,
+		loop: idle,
+		image: emblem,
+		sound: `${HONOR_SOUND}/sfx-honor-level-up-${level}.ogg`,
+		hit,
+		data: hit + 300
+	};
+}
+function championOf(payload) {
+	const c = payload;
+	if (typeof c?.name !== "string" || !c.name.trim()) return null;
+	const skin = Array.isArray(c.skins) ? c.skins[0] : void 0;
+	const splash = [skin?.uncenteredSplashPath, skin?.splashPath].find((p) => typeof p === "string" && p !== "") ?? null;
+	return {
+		name: c.name.trim(),
+		title: typeof c.title === "string" ? c.title.trim() : "",
+		splash
+	};
+}
+function wordingOf(c, champion) {
+	if (c.kind === "mastery") {
+		const who = champion ? champion.title ? `${champion.name}  ·  ${champion.title}` : champion.name : c.detail;
+		return {
+			caption: t("ceMastery"),
+			title: t("ceMasteryTitle").replace("{level}", String(c.level)),
+			detail: who,
+			word: champion?.name ?? t("ceMasteryWord"),
+			tag: `MASTERY RECORD  //  ${(champion?.name ?? "CHAMPION").toUpperCase()}`,
+			lock: "MASTERY CONFIRMED",
+			filled: Math.min(c.level, 10),
+			slots: 10
+		};
+	}
+	if (c.kind === "challenge") {
+		const rank = tierLabel(c.rank, "NA");
+		return {
+			caption: t("ceChallenge"),
+			title: rank,
+			detail: c.title || t("ceChallengeDetail"),
+			word: rank,
+			tag: "CHALLENGE INDEX  //  CRYSTAL",
+			lock: "PROGRESS LOGGED",
+			filled: 0,
+			slots: 0
+		};
+	}
+	const checkpoint = c.action === "checkpoint";
+	const unlock = c.action === "unlock";
+	const step = checkpoint && c.level < 5 ? t("ceCheckpointOf").replace("{n}", String(c.checkpoint)) : "";
+	const level = t("ceHonorTitle").replace("{level}", String(c.level));
+	const caption = unlock ? level : t(checkpoint ? "ceHonorCheckpoint" : "ceHonorUp");
+	const title = unlock ? t("ceHonorUnlock") : level;
+	const said = [
+		caption,
+		title,
+		t("ceHonorUp")
+	].map((line) => line.toLowerCase());
+	return {
+		caption,
+		title,
+		detail: [
+			c.detail,
+			step,
+			c.title
+		].find((line) => line && !said.includes(line.toLowerCase())) ?? "",
+		word: t("ceHonorWord"),
+		tag: `CONDUCT RECORD  //  HONOR ${c.level}`,
+		lock: "CONDUCT COMMENDED",
+		filled: checkpoint && c.level < 5 ? c.checkpoint : c.level,
+		slots: checkpoint && c.level < 5 ? 3 : 5
+	};
+}
+function Notices({ audio, name }) {
+	const celebration = celebrations.value[0];
+	if (rankCeremonies.value[0] || !celebration) return u(RankNotices, {
+		audio,
+		name
+	});
+	return u(Celebrate, {
+		celebration,
+		audio,
+		name
+	}, celebration.key);
+}
+function useChampion(id) {
+	const [champion, setChampion] = d(null);
+	A(() => {
+		if (id === null) return;
+		let live = true;
+		fetch(`/lol-game-data/assets/v1/champions/${id}.json`).then((r) => r.ok ? r.json() : null).then((data) => live && setChampion(championOf(data))).catch(() => {});
+		return () => {
+			live = false;
+		};
+	}, [id]);
+	return champion;
+}
+function Celebrate({ celebration: c, audio, name }) {
+	const [leaving, setLeaving] = d(false);
+	const [failed, setFailed] = d(false);
+	const [rolling, setRolling] = d(false);
+	const still = prefs.value.motion === "off";
+	const [open, setOpen] = d(still);
+	const [lift, setLift] = d(0);
+	const volume = sfxVolume(audio);
+	const live = T([]);
+	const song = T(null);
+	const button = T(null);
+	const body = T(null);
+	const piece = showpieceOf(c);
+	const champion = useChampion(c.kind === "mastery" ? c.championId : null);
+	const media = still || failed ? null : piece.video ?? piece.loop;
+	const started = open && (!media || rolling);
+	const hit = media ? piece.hit : STILL_HIT_MS;
+	const data = media ? piece.data : STILL_HIT_MS + 300;
+	const keep = (a) => a && live.current.push(a);
+	A(() => {
+		keep(play(RANK_SOUNDS.open, volume));
+		button.current?.focus();
+		return () => {
+			for (const a of live.current) if (!a.paused && !a.ended) fadeOut(a, 400);
+			live.current = [];
+			if (song.current && !song.current.paused) fadeOut(song.current, 400);
+			song.current = null;
+		};
+	}, []);
+	A(() => {
+		if (still) return;
+		const measure = () => {
+			const b = body.current;
+			const stage = b?.querySelector(".ef-rankup-stage");
+			if (b && stage) setLift(Math.max(0, Math.round(b.offsetHeight / 2 - stage.offsetTop - stage.offsetHeight * STAGE_CENTER)));
+		};
+		measure();
+		window.addEventListener("resize", measure);
+		return () => window.removeEventListener("resize", measure);
+	}, [champion]);
+	A(() => {
+		if (open) return;
+		const timer = setTimeout(() => setOpen(true), SETUP_MS);
+		return () => clearTimeout(timer);
+	}, []);
+	A(() => {
+		if (!open || !media || rolling) return;
+		const timer = setTimeout(() => setFailed(true), ORIGINAL_WAIT_MS);
+		return () => clearTimeout(timer);
+	}, [
+		open,
+		!!media,
+		rolling
+	]);
+	A(() => {
+		if (!started) return;
+		const early = piece.of === "crystal" ? null : piece.sound;
+		if (early) keep(play(early, volume));
+		const timer = setTimeout(() => {
+			if (!early && piece.sound) keep(play(piece.sound, volume));
+			if (!piece.music || song.current) return;
+			const music = play(piece.music, homeMusicVolume(audio) * .8);
+			if (music) music.loop = true;
+			song.current = music;
+		}, still ? 300 : hit);
+		return () => clearTimeout(timer);
+	}, [started]);
+	const close = () => {
+		if (leaving) return;
+		if (body.current && lift) body.current.style.translate = getComputedStyle(body.current).translate;
+		setLeaving(true);
+		play(RANK_SOUNDS.close, volume);
+		if (song.current) fadeOut(song.current, still ? 400 : 900);
+		song.current = null;
+		setTimeout(() => closeCelebration(c.key), still ? 0 : 900);
+	};
+	A(() => {
+		const onKey = (e) => {
+			if (e.key !== "Escape" && e.key !== "Enter" && e.key !== " ") return;
+			e.preventDefault();
+			e.stopPropagation();
+			close();
+		};
+		document.addEventListener("keydown", onKey, true);
+		return () => document.removeEventListener("keydown", onKey, true);
+	}, [leaving]);
+	const lines = wordingOf(c, champion);
+	const tone = piece.tone;
+	const style = {
+		"--ef-rk-t": `${data}ms`,
+		"--ef-rk-hit": `${hit}ms`
+	};
+	if (tone) {
+		style["--ef-rk-tint"] = tone.tint;
+		style["--ef-rk-hue"] = `${tone.hue}deg`;
+		style["--ef-rk-fire"] = `${tone.fire ?? tone.hue}deg`;
+		style["--ef-rk-sat"] = String(tone.sat);
+	}
+	return u("div", {
+		class: "ef-rankup ef-cele",
+		role: "dialog",
+		"aria-modal": "true",
+		"aria-label": `${lines.caption}: ${lines.title}`,
+		"data-kind": c.kind,
+		"data-of": piece.of,
+		"data-tier": piece.tier ?? void 0,
+		"data-original": media ? rolling ? "on" : "wait" : void 0,
+		"data-setup": open ? void 0 : "",
+		"data-leaving": leaving ? "" : void 0,
+		style,
+		children: [
+			u("div", {
+				class: "ef-rankup-fx",
+				"aria-hidden": "true"
+			}),
+			champion?.splash ? u("i", {
+				class: "ef-cele-splash ef-rk-live",
+				"aria-hidden": "true",
+				style: { "--ef-ce-img": `url("${champion.splash}")` }
+			}) : null,
+			still ? null : u("i", {
+				class: "ef-rankup-drift ef-rk-live",
+				"aria-hidden": "true",
+				style: { "--ef-rk-dots": DRIFT }
+			}),
+			u("i", {
+				class: "ef-rankup-side",
+				"data-at": "l",
+				"aria-hidden": "true",
+				children: u("b", { class: "ef-rk-live" })
+			}),
+			u("i", {
+				class: "ef-rankup-side",
+				"data-at": "r",
+				"aria-hidden": "true",
+				children: u("b", { class: "ef-rk-live" })
+			}),
+			u("div", {
+				ref: body,
+				class: "ef-rankup-body",
+				style: lift ? { "--ef-rk-lift": `${lift}px` } : void 0,
+				children: [
+					u(Stage, {
+						piece,
+						media,
+						word: lines.word,
+						level: c.kind === "mastery" ? c.level : 0,
+						go: open,
+						started,
+						onStart: () => setRolling(true),
+						onFail: () => setFailed(true)
+					}, media ?? "still"),
+					u("p", {
+						class: "ef-rankup-cap",
+						children: lines.caption
+					}),
+					u("h2", { children: lines.title }),
+					lines.slots ? u("p", {
+						class: "ef-cele-pips",
+						role: "img",
+						"aria-label": `${lines.filled} / ${lines.slots}`,
+						children: Array.from({ length: lines.slots }, (_, n) => u("i", {
+							"data-on": n < lines.filled ? "" : void 0,
+							style: { "--ef-ce-n": n }
+						}, n))
+					}) : null,
+					lines.detail ? u("p", {
+						class: "ef-rankup-queue ef-cele-detail",
+						children: lines.detail
+					}) : null,
+					name ? u("p", {
+						class: "ef-rankup-name",
+						children: [u("span", { children: "OPERATOR" }), u("b", { children: name })]
+					}) : null,
+					u("button", {
+						ref: button,
+						type: "button",
+						class: "rlc-button",
+						"data-variant": "primary",
+						onClick: close,
+						children: t("confirm")
+					})
+				]
+			}),
+			still ? null : u("i", {
+				class: "ef-rankup-hush ef-rk-live",
+				"aria-hidden": "true"
+			}),
+			still ? null : u("i", {
+				class: "ef-rankup-impact ef-rk-live",
+				"data-of": "flash",
+				"aria-hidden": "true"
+			}),
+			still ? null : u("i", {
+				class: "ef-rankup-impact ef-rk-live",
+				"data-of": "invert",
+				"aria-hidden": "true"
+			}),
+			u("div", {
+				class: "ef-rankup-bar",
+				"data-at": "top",
+				children: [
+					u("span", {
+						class: "ef-rankup-tag",
+						"data-at": "tl",
+						"aria-hidden": "true",
+						children: lines.tag
+					}),
+					u("span", {
+						class: "ef-rankup-tag ef-rankup-sync",
+						"aria-hidden": "true",
+						children: [
+							"SYNC RATE  //  ",
+							u("i", { class: "ef-rk-live" }),
+							"%"
+						]
+					}),
+					c.preview ? u("span", {
+						class: "ef-rankup-tag",
+						"data-at": "tr",
+						children: u("b", { children: t("stReadyPreview") })
+					}) : null,
+					u("i", {
+						class: "ef-rk-live",
+						"aria-hidden": "true"
+					})
+				]
+			}),
+			u("div", {
+				class: "ef-rankup-bar",
+				"data-at": "bottom",
+				"aria-hidden": "true",
+				children: [
+					u("span", {
+						class: "ef-rankup-tag",
+						"data-at": "bl",
+						children: "OPERATOR RECORD  //  UPDATED"
+					}),
+					u("span", {
+						class: "ef-rankup-tag",
+						"data-at": "br",
+						children: "TALOS-II  //  0118  //  ENDFIELD INDUSTRIES"
+					}),
+					u("i", { class: "ef-rk-live" })
+				]
+			}),
+			still ? null : u("i", {
+				class: "ef-rankup-scan",
+				"aria-hidden": "true"
+			}),
+			still ? null : u("i", {
+				class: "ef-rankup-seam",
+				"aria-hidden": "true"
+			}),
+			still ? null : u("p", {
+				class: "ef-rankup-lock",
+				"aria-hidden": "true",
+				children: [
+					u("span", { children: "VERIFYING OPERATOR RECORD" }),
+					u("b", { children: lines.lock }),
+					u("i", {})
+				]
+			})
+		]
+	});
+}
+function Stage({ piece, media, word, level, go, started, onStart, onFail }) {
+	const first = T(null);
+	const next = T(null);
+	const under = T(null);
+	const fit = piece.of === "mastery" ? "crest" : piece.of === "checkpoint" ? "checkpoint" : "emblem";
+	const [looping, setLooping] = d(false);
+	const [imageBroken, setImageBroken] = d(false);
+	const chained = !!media && !!piece.video && !!piece.loop;
+	A(() => {
+		const v = first.current;
+		if (!media || !v || !go) return;
+		let dead = false;
+		const fail = () => {
+			if (!dead) onFail();
+		};
+		const roll = () => {
+			if (dead) return;
+			v.muted = true;
+			try {
+				const p = v.play();
+				if (p && typeof p.catch === "function") p.catch(fail);
+			} catch {
+				fail();
+			}
+		};
+		const playing = () => {
+			if (dead) return;
+			const base = under.current;
+			if (base) try {
+				base.muted = true;
+				const p = base.play();
+				if (p && typeof p.catch === "function") p.catch(() => {});
+			} catch {
+				base.removeAttribute("src");
+			}
+			onStart();
+		};
+		v.addEventListener("playing", playing, { once: true });
+		if (v.readyState >= 3) roll();
+		else v.addEventListener("canplay", roll, { once: true });
+		return () => {
+			dead = true;
+			v.removeEventListener("playing", playing);
+			v.removeEventListener("canplay", roll);
+		};
+	}, [go, media]);
+	const handOver = () => {
+		const v = next.current;
+		if (!chained || !v) return;
+		try {
+			v.muted = true;
+			const p = v.play();
+			if (p && typeof p.catch === "function") p.catch(() => {});
+			setLooping(true);
+		} catch {
+			setLooping(false);
+		}
+	};
+	const plate = piece.of === "mastery" && level >= 10;
+	return u("div", {
+		class: "ef-rankup-stage",
+		"aria-hidden": "true",
+		children: [
+			u(Ambient, { tier: piece.grade }),
+			u(Effects, {
+				tier: "IRON",
+				hit: media ? piece.hit : STILL_HIT_MS,
+				started
+			}),
+			u("b", {
+				class: "ef-rankup-word",
+				children: word
+			}),
+			u("i", { class: "ef-rankup-frame" }),
+			media ? u("div", {
+				class: "ef-cele-media",
+				"data-of": piece.of,
+				"data-looping": looping ? "" : void 0,
+				"data-reveal": piece.video ? void 0 : "",
+				style: { "--ef-ce-scale": String(piece.scale) },
+				children: [
+					piece.under ? u("video", {
+						ref: under,
+						"data-part": "under",
+						"data-fit": "emblem",
+						src: piece.under,
+						muted: true,
+						playsInline: true,
+						preload: "auto",
+						loop: true
+					}) : null,
+					u("video", {
+						ref: first,
+						"data-part": "intro",
+						"data-fit": fit,
+						src: media,
+						muted: true,
+						playsInline: true,
+						preload: "auto",
+						loop: !chained && !piece.video,
+						onError: onFail,
+						onEnded: handOver
+					}),
+					chained ? u("video", {
+						ref: next,
+						"data-part": "loop",
+						"data-fit": fit,
+						src: piece.loop ?? void 0,
+						muted: true,
+						playsInline: true,
+						preload: "auto",
+						loop: true
+					}) : null,
+					plate ? u(x, { children: [level - 1 >= 10 ? u("b", {
+						class: "ef-cele-plate",
+						"data-at": "before",
+						children: level - 1
+					}) : null, u("b", {
+						class: "ef-cele-plate",
+						"data-at": "after",
+						style: { "--ef-ce-plate": `${MASTERY_PLATE_MS[Math.min(level - 1, 10)] ?? 6250}ms` },
+						children: level
+					})] }) : null
+				]
+			}) : imageBroken ? null : u("div", {
+				class: "ef-cele-emblem",
+				"data-of": piece.of,
+				children: u("img", {
+					src: piece.image,
+					alt: "",
+					draggable: false,
+					onError: () => setImageBroken(true)
+				})
+			}),
+			u(Effects, {
+				tier: "IRON",
+				hit: media ? piece.hit : STILL_HIT_MS,
+				started,
+				front: true
+			})
+		]
+	});
+}
+var STATIC, HONOR_VIDEO, HONOR_IMAGE, HONOR_SOUND, STILL_HIT_MS, MASTERY_HIT_MS, MASTERY_DATA_MS, MASTERY_PLATE_MS, HONOR_HIT_MS, UNLOCK_HIT_MS, CHECKPOINT_HIT_MS, GOLD, MASTERY_TONES, HONOR_TONES, clamp;
+function init_Celebrations() {
+	return (init_Celebrations = __esmMin((() => {
+		init_hooks();
+		init_i18n();
+		init_data$1();
+		init_celebrations();
+		init_prefs$1();
+		init_rankNotices();
+		init_sound();
+		init_readyCheckMusic();
+		init_RankNotices();
+		init_jsxRuntime();
+		STATIC = "/fe/lol-static-assets";
+		HONOR_VIDEO = `${STATIC}/videos/honor/celebration`;
+		HONOR_IMAGE = `${STATIC}/images/honor/celebration`;
+		HONOR_SOUND = `${STATIC}/sounds/honor`;
+		STILL_HIT_MS = 2400;
+		MASTERY_HIT_MS = {
+			1: 3200,
+			2: 2800,
+			3: 2400,
+			4: 3700,
+			5: 2800,
+			6: 4600,
+			7: 6e3,
+			8: 8200,
+			9: 7400,
+			10: 4200
+		};
+		MASTERY_DATA_MS = {
+			1: 5400,
+			2: 4800,
+			3: 4e3,
+			4: 6e3,
+			5: 5200,
+			6: 6400,
+			7: 6800,
+			8: 9e3,
+			9: 9800,
+			10: 4700
+		};
+		MASTERY_PLATE_MS = {
+			9: 9400,
+			10: 3200
+		};
+		HONOR_HIT_MS = {
+			1: 700,
+			2: 1900,
+			3: 1200,
+			4: 1200,
+			5: 1600
+		};
+		UNLOCK_HIT_MS = 1700;
+		CHECKPOINT_HIT_MS = 1300;
+		GOLD = {
+			tint: "#d9ae79",
+			hue: 32,
+			sat: .7
+		};
+		MASTERY_TONES = {
+			6: {
+				tint: "#4fd67a",
+				hue: 135,
+				sat: 1
+			},
+			7: {
+				tint: "#45c3f2",
+				hue: 195,
+				sat: 1
+			},
+			8: {
+				tint: "#dc62ec",
+				hue: 295,
+				sat: 1
+			},
+			9: {
+				tint: "#f7c84d",
+				hue: 42,
+				sat: 1,
+				fire: 22
+			},
+			10: {
+				tint: "#f08af7",
+				hue: 300,
+				sat: 1,
+				fire: 40
+			}
+		};
+		HONOR_TONES = {
+			0: {
+				tint: "#c4b767",
+				hue: 48,
+				sat: .45
+			},
+			1: {
+				tint: "#c4b767",
+				hue: 48,
+				sat: .55
+			},
+			2: {
+				tint: "#d2b45c",
+				hue: 44,
+				sat: .7
+			},
+			3: {
+				tint: "#52bce2",
+				hue: 195,
+				sat: 1
+			},
+			4: {
+				tint: "#b467ea",
+				hue: 275,
+				sat: 1
+			},
+			5: {
+				tint: "#f58434",
+				hue: 22,
+				sat: 1,
+				fire: 12
+			}
+		};
+		clamp = (n, low, high) => Math.min(high, Math.max(low, n));
+	})))();
+}
+
 var _00_base_default;
 function init__00_base() {
 	return (init__00_base = __esmMin((() => {
-		_00_base_default = "\n@font-face {\n  font-family: 'Urbanist Variable';\n  font-style: normal;\n  font-weight: 100 900;\n  font-display: swap;\n  src: url('fonts/urbanist-latin-wght-normal.woff2') format('woff2-variations'),\n       url('fonts/urbanist-latin-wght-normal.woff2') format('woff2');\n  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;\n}\n@font-face {\n  font-family: 'Urbanist Variable';\n  font-style: normal;\n  font-weight: 100 900;\n  font-display: swap;\n  src: url('fonts/urbanist-latin-ext-wght-normal.woff2') format('woff2-variations'),\n       url('fonts/urbanist-latin-ext-wght-normal.woff2') format('woff2');\n  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;\n}\n@font-face {\n  font-family: 'Archivo Variable';\n  font-style: normal;\n  font-weight: 100 900;\n  font-stretch: 62% 125%;\n  font-display: swap;\n  src: url('fonts/archivo-latin-wdth-normal.woff2') format('woff2-variations'),\n       url('fonts/archivo-latin-wdth-normal.woff2') format('woff2');\n  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;\n}\n@font-face {\n  font-family: 'Archivo Variable';\n  font-style: normal;\n  font-weight: 100 900;\n  font-stretch: 62% 125%;\n  font-display: swap;\n  src: url('fonts/archivo-latin-ext-wdth-normal.woff2') format('woff2-variations'),\n       url('fonts/archivo-latin-ext-wdth-normal.woff2') format('woff2');\n  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;\n}\n\n$R {\n  --ef-ink:            #0a0a1a;\n  --ef-night:          #0b1426;\n  --ef-panel:          rgba(11, 20, 38, .94);\n  --ef-panel-soft:     rgba(11, 20, 38, .72);\n  --ef-surface-1:      rgba(19, 33, 59, .86);\n  --ef-surface-2:      rgba(27, 43, 72, .92);\n  --ef-surface-hover:  rgba(39, 55, 88, .94);\n\n  --ef-fg:             #efe1d6;\n  --ef-fg-muted:       #b59ca2;\n  --ef-fg-subtle:      #9a92a8;\n\n  --ef-border:         rgba(239, 225, 214, .11);\n  --ef-border-strong:  rgba(239, 225, 214, .27);\n\n  --ef-signal:         #b8296a;\n  --ef-signal-hi:      #c9367a;\n  --ef-signal-soft:    rgba(184, 41, 106, .22);\n  --ef-accent:         #e0709a;\n  --ef-accent-text:    #e88aa9;\n  --ef-slate:          #314e6c;\n  --ef-slate-lt:       #6f9cc4;\n  --ef-gold:           #d8b26a;\n  --ef-peri:           #8f8de0;\n\n  --ef-grid:           rgba(111, 156, 196, .06);\n  --ef-tick:           rgba(239, 225, 214, .27);\n  --ef-mark:           rgba(239, 225, 214, .42);\n  --ef-hatch-dark:     repeating-linear-gradient(-45deg, rgba(10, 10, 26, .18) 0 1px, transparent 1px 5px);\n  --ef-hatch-light:    repeating-linear-gradient(-45deg, rgba(239, 225, 214, .07) 0 1px, transparent 1px 6px);\n  --ef-hatch-signal:   repeating-linear-gradient(-45deg, rgba(224, 112, 154, .30) 0 1px, transparent 1px 6px);\n  --ef-chroma:         linear-gradient(90deg, var(--ef-signal) 0 33.3%, var(--ef-peri) 33.3% 66.6%, var(--ef-gold) 66.6% 100%);\n  --ef-mask-arrow:     url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 24'%3E%3Cpath fill-rule='evenodd' d='M0 0h46v24H0z M27.6 5 39 16.4V8h2v12H29v-2h8.6L26.2 6.4z'/%3E%3C/svg%3E\");\n  --ef-crop-mark:\n    linear-gradient(var(--ef-mark), var(--ef-mark)) left top / 10px 1px no-repeat,\n    linear-gradient(var(--ef-mark), var(--ef-mark)) left top / 1px 10px no-repeat,\n    linear-gradient(var(--ef-mark), var(--ef-mark)) right top / 10px 1px no-repeat,\n    linear-gradient(var(--ef-mark), var(--ef-mark)) right top / 1px 10px no-repeat,\n    linear-gradient(var(--ef-mark), var(--ef-mark)) left bottom / 10px 1px no-repeat,\n    linear-gradient(var(--ef-mark), var(--ef-mark)) left bottom / 1px 10px no-repeat,\n    linear-gradient(var(--ef-mark), var(--ef-mark)) right bottom / 10px 1px no-repeat,\n    linear-gradient(var(--ef-mark), var(--ef-mark)) right bottom / 1px 10px no-repeat;\n  --ef-crop-accent:\n    linear-gradient(var(--ef-accent), var(--ef-accent)) left top / 14px 2px no-repeat,\n    linear-gradient(var(--ef-accent), var(--ef-accent)) left top / 2px 14px no-repeat,\n    linear-gradient(var(--ef-accent), var(--ef-accent)) right bottom / 14px 2px no-repeat,\n    linear-gradient(var(--ef-accent), var(--ef-accent)) right bottom / 2px 14px no-repeat;\n  --ef-ruler:\n    repeating-linear-gradient(90deg, var(--ef-tick) 0 1px, transparent 1px 40px) left bottom / 100% 7px no-repeat,\n    repeating-linear-gradient(90deg, var(--ef-tick) 0 1px, transparent 1px 8px) left bottom / 100% 3px no-repeat;\n\n  --ef-wide:           'Archivo Variable', 'Segoe UI', sans-serif;\n  --ef-sweep:          .28s cubic-bezier(.16, 1, .3, 1);\n\n  --rlc-color-sheen:          transparent;\n  --rlc-color-fade:           rgba(11, 20, 38, .12);\n  --rlc-color-hover:          rgba(39, 55, 88, .7);\n  --rlc-color-menu:           rgba(11, 20, 38, .98);\n  --rlc-color-mask:           rgba(10, 10, 26, .7);\n  --rlc-color-ring:           #e0709a;\n  --rlc-color-track:          rgba(239, 225, 214, .12);\n  --rlc-color-mobile:         #9a92a8;\n  --rlc-color-modeGlow:       rgba(184, 41, 106, .26);\n  --rlc-color-runeGlow:       rgba(184, 41, 106, .3);\n  --rlc-color-dangerText:     #f08a9a;\n  --rlc-color-dangerBorder:   rgba(226, 85, 107, .55);\n  --rlc-color-premiumText:    #e9cf98;\n  --rlc-color-teamBlueLine:   #6f9cc4;\n  --rlc-color-teamRedLine:    #e0709a;\n  --rlc-color-letterbox:      #0a0a1a;\n  --rlc-color-flash:          #efe1d6;\n  --rlc-color-on:             #efe1d6;\n  --rlc-color-surfaceLite:         rgba(11, 20, 38, .95);\n  --rlc-color-glassTopLite:        rgba(11, 20, 38, .96);\n  --rlc-color-glassBottomLite:     rgba(10, 10, 26, .97);\n  --rlc-color-glassCardLite:       rgba(19, 33, 59, .9);\n  --rlc-color-glassCardHoverLite:  rgba(39, 55, 88, .95);\n  --rlc-color-barLite:             rgba(11, 20, 38, .97);\n  --rlc-color-sheetTopLite:        rgba(11, 20, 38, .98);\n  --rlc-color-sheetBottomLite:     rgba(10, 10, 26, .99);\n\n  letter-spacing: .005em;\n  font-feature-settings: \"tnum\" 0;\n}\n\n$R ::selection { background: var(--ef-signal); color: var(--ef-fg); }\n\n$R ::-webkit-scrollbar { width: 6px; height: 6px; }\n$R ::-webkit-scrollbar-thumb { background: var(--ef-slate); border-radius: 0; }\n$R ::-webkit-scrollbar-thumb:hover { background: var(--ef-accent); }\n$R ::-webkit-scrollbar-track { background: transparent; }\n\n$R .rlc-cv-sec, $R .rlc-rc-group-title, $R .rlc-lt-section h3, $R .rlc-sto-sec, $R .rlc-st-group h3,\n$R .rlc-st-card h3, $R .rlc-ev-missions h3, $R .rlc-ev-clash h3, $R .rlc-ev-rows, $R .rlc-clash h3,\n$R .rlc-honor-team h3, $R .rlc-cs-team-title, $R .rlc-cs-bench-label, $R .rlc-cs-rounds-title,\n$R .rlc-cs-flow-label, $R .rlc-cs-stage-sub, $R .rlc-invite-title,\n$R .rlc-rp-section legend, $R .rlc-tabs-text button, $R .rlc-vt-kicker, $R .rlc-cn-kicker, $R .rlc-ctx-toggle,\n$R .rlc-voice-pop-title, $R .rlc-st-bg h3, $R .rlc-arena-head, $R .rlc-lt-rarity {\n  font-family: var(--ef-wide);\n  font-stretch: 118%;\n  font-weight: 700;\n  letter-spacing: .14em;\n}\n\n$R .rlc-button {\n  border-radius: 0;\n  border: 1px solid var(--ef-border-strong);\n  background: var(--ef-panel-soft);\n  box-shadow: none;\n  color: var(--ef-fg);\n  font-weight: 650;\n  transition: border-color var(--ef-sweep), background-color var(--ef-sweep), color var(--ef-sweep), outline-offset var(--ef-sweep), opacity .16s;\n}\n$R .rlc-button:not([data-variant=primary]):hover:not(:disabled) {\n  border-color: var(--ef-accent);\n  background-color: var(--ef-surface-1);\n  color: var(--ef-fg);\n}\n$R .rlc-button:active:not(:disabled) { box-shadow: none; transform: translateY(1px); }\n$R .rlc-button:focus-visible, $R .rlc-rail-item:focus-visible {\n  outline: 1px solid var(--ef-accent);\n  outline-offset: 3px;\n}\n\n$R .rlc-button[data-variant=primary] {\n  position: relative;\n  border: 0;\n  border-radius: 0;\n  background: var(--ef-hatch-dark), var(--ef-signal);\n  box-shadow: none;\n  color: var(--ef-fg);\n  font-family: var(--ef-wide);\n  font-stretch: 112%;\n  font-weight: 800;\n  letter-spacing: .14em;\n  text-transform: uppercase;\n  padding-right: 52px;\n  outline: 1px solid transparent;\n  outline-offset: 2px;\n}\n$R .rlc-button[data-variant=primary]::after {\n  content: \"\";\n  position: absolute;\n  right: 12px;\n  top: 50%;\n  width: 26px;\n  height: 14px;\n  transform: translateY(-50%);\n  background: var(--ef-fg);\n  -webkit-mask: var(--ef-mask-arrow) center / contain no-repeat;\n  transition: transform var(--ef-sweep);\n}\n$R .rlc-button[data-variant=primary]:hover:not(:disabled) {\n  background: var(--ef-hatch-dark), var(--ef-signal-hi);\n  outline-color: var(--ef-accent);\n  outline-offset: 3px;\n}\n$R .rlc-button[data-variant=primary]:hover:not(:disabled)::after { transform: translate(3px, -50%); }\n$R .rlc-button[data-variant=primary]:active:not(:disabled) { box-shadow: none; transform: translateY(1px); outline-offset: 1px; }\n$R .rlc-button[data-variant=primary]:disabled {\n  background: var(--ef-hatch-light), var(--ef-surface-1);\n  color: var(--ef-fg-muted);\n  outline-color: transparent;\n}\n$R .rlc-button[data-variant=primary]:disabled::after { background: var(--ef-fg-muted); }\n\n$R .rlc-button[data-variant=pill] {\n  border-radius: 0;\n  border-color: var(--ef-border-strong);\n  background: rgba(10, 10, 26, .55);\n  color: var(--ef-fg-muted);\n}\n$R .rlc-button[data-variant=pill]:hover:not(:disabled) { color: var(--ef-fg); }\n$R .rlc-button[data-variant=pill] strong { color: var(--ef-fg); }\n\n$R .rlc-button[data-variant=danger] { border-radius: 0; background: rgba(10, 10, 26, .55); }\n\n$R .rlc-input, $R select, $R textarea {\n  border-radius: 0;\n}\n$R .rlc-input {\n  border: 1px solid var(--ef-border);\n  border-bottom-color: var(--ef-border-strong);\n  background: rgba(10, 10, 26, .62);\n  color: var(--ef-fg);\n}\n$R .rlc-input::placeholder { color: var(--ef-fg-subtle); }\n$R .rlc-input:focus { outline: none; border-color: var(--ef-border-strong); border-bottom-color: var(--ef-accent); }\n\n$R .rlc-panel {\n  border-radius: 0;\n  border-color: var(--ef-border);\n  background: var(--ef-crop-mark), linear-gradient(var(--ef-panel-soft), var(--ef-panel-soft));\n}\n$R .rlc-dialog {\n  position: relative;\n  border-radius: 0;\n  border: 1px solid var(--ef-border-strong);\n  border-top: 0;\n  background: var(--ef-crop-mark), linear-gradient(var(--ef-panel), var(--ef-panel));\n  box-shadow: 0 24px 60px rgba(10, 10, 26, .6);\n}\n$R .rlc-dialog::before {\n  content: \"\";\n  position: absolute;\n  left: -1px;\n  right: -1px;\n  top: 0;\n  height: 3px;\n  background: var(--ef-chroma);\n}\n$R .rlc-menu {\n  border-radius: 0;\n  border: 1px solid var(--ef-border-strong);\n  background: var(--rlc-color-menu);\n  box-shadow: 0 14px 32px rgba(10, 10, 26, .6);\n}\n$R .rlc-menu button { border-radius: 0; position: relative; }\n$R .rlc-menu button:hover { background: var(--ef-signal-soft); box-shadow: inset 2px 0 0 var(--ef-accent); }\n";
+		_00_base_default = "\n@font-face {\n  font-family: 'Urbanist Variable';\n  font-style: normal;\n  font-weight: 100 900;\n  font-display: swap;\n  src: url('fonts/urbanist-latin-wght-normal.woff2') format('woff2-variations'),\n       url('fonts/urbanist-latin-wght-normal.woff2') format('woff2');\n  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;\n}\n@font-face {\n  font-family: 'Urbanist Variable';\n  font-style: normal;\n  font-weight: 100 900;\n  font-display: swap;\n  src: url('fonts/urbanist-latin-ext-wght-normal.woff2') format('woff2-variations'),\n       url('fonts/urbanist-latin-ext-wght-normal.woff2') format('woff2');\n  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;\n}\n@font-face {\n  font-family: 'Archivo Variable';\n  font-style: normal;\n  font-weight: 100 900;\n  font-stretch: 62% 125%;\n  font-display: swap;\n  src: url('fonts/archivo-latin-wdth-normal.woff2') format('woff2-variations'),\n       url('fonts/archivo-latin-wdth-normal.woff2') format('woff2');\n  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;\n}\n@font-face {\n  font-family: 'Archivo Variable';\n  font-style: normal;\n  font-weight: 100 900;\n  font-stretch: 62% 125%;\n  font-display: swap;\n  src: url('fonts/archivo-latin-ext-wdth-normal.woff2') format('woff2-variations'),\n       url('fonts/archivo-latin-ext-wdth-normal.woff2') format('woff2');\n  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;\n}\n\n$R {\n  --ef-ink:            #0a0a1a;\n  --ef-night:          #0b1426;\n  --ef-panel:          rgba(11, 20, 38, .94);\n  --ef-panel-soft:     rgba(11, 20, 38, .72);\n  --ef-surface-1:      rgba(19, 33, 59, .86);\n  --ef-surface-2:      rgba(27, 43, 72, .92);\n  --ef-surface-hover:  rgba(39, 55, 88, .94);\n\n  --ef-fg:             #efe1d6;\n  --ef-fg-muted:       #b59ca2;\n  --ef-fg-subtle:      #9a92a8;\n\n  --ef-border:         rgba(239, 225, 214, .11);\n  --ef-border-strong:  rgba(239, 225, 214, .27);\n\n  --ef-signal:         #b8296a;\n  --ef-signal-hi:      #c9367a;\n  --ef-signal-soft:    rgba(184, 41, 106, .22);\n  --ef-accent:         #e0709a;\n  --ef-accent-text:    #e88aa9;\n  --ef-slate:          #314e6c;\n  --ef-slate-lt:       #6f9cc4;\n  --ef-gold:           #d8b26a;\n  --ef-peri:           #8f8de0;\n\n  --ef-grid:           rgba(111, 156, 196, .06);\n  --ef-tick:           rgba(239, 225, 214, .27);\n  --ef-mark:           rgba(239, 225, 214, .42);\n  --ef-hatch-dark:     repeating-linear-gradient(-45deg, rgba(10, 10, 26, .18) 0 1px, transparent 1px 5px);\n  --ef-hatch-light:    repeating-linear-gradient(-45deg, rgba(239, 225, 214, .07) 0 1px, transparent 1px 6px);\n  --ef-hatch-signal:   repeating-linear-gradient(-45deg, rgba(224, 112, 154, .30) 0 1px, transparent 1px 6px);\n  --ef-chroma:         linear-gradient(90deg, var(--ef-signal) 0 33.3%, var(--ef-peri) 33.3% 66.6%, var(--ef-gold) 66.6% 100%);\n  --ef-mask-arrow:     url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 24'%3E%3Cpath fill-rule='evenodd' d='M0 0h46v24H0z M27.6 5 39 16.4V8h2v12H29v-2h8.6L26.2 6.4z'/%3E%3C/svg%3E\");\n  --ef-crop-mark:\n    linear-gradient(var(--ef-mark), var(--ef-mark)) left top / 10px 1px no-repeat,\n    linear-gradient(var(--ef-mark), var(--ef-mark)) left top / 1px 10px no-repeat,\n    linear-gradient(var(--ef-mark), var(--ef-mark)) right top / 10px 1px no-repeat,\n    linear-gradient(var(--ef-mark), var(--ef-mark)) right top / 1px 10px no-repeat,\n    linear-gradient(var(--ef-mark), var(--ef-mark)) left bottom / 10px 1px no-repeat,\n    linear-gradient(var(--ef-mark), var(--ef-mark)) left bottom / 1px 10px no-repeat,\n    linear-gradient(var(--ef-mark), var(--ef-mark)) right bottom / 10px 1px no-repeat,\n    linear-gradient(var(--ef-mark), var(--ef-mark)) right bottom / 1px 10px no-repeat;\n  --ef-crop-accent:\n    linear-gradient(var(--ef-accent), var(--ef-accent)) left top / 14px 2px no-repeat,\n    linear-gradient(var(--ef-accent), var(--ef-accent)) left top / 2px 14px no-repeat,\n    linear-gradient(var(--ef-accent), var(--ef-accent)) right bottom / 14px 2px no-repeat,\n    linear-gradient(var(--ef-accent), var(--ef-accent)) right bottom / 2px 14px no-repeat;\n  --ef-ruler:\n    repeating-linear-gradient(90deg, var(--ef-tick) 0 1px, transparent 1px 40px) left bottom / 100% 7px no-repeat,\n    repeating-linear-gradient(90deg, var(--ef-tick) 0 1px, transparent 1px 8px) left bottom / 100% 3px no-repeat;\n\n  --ef-wide:           'Archivo Variable', 'Segoe UI', sans-serif;\n  --ef-sweep:          .28s cubic-bezier(.16, 1, .3, 1);\n\n  --rlc-color-sheen:          transparent;\n  --rlc-color-fade:           rgba(11, 20, 38, .12);\n  --rlc-color-hover:          rgba(39, 55, 88, .7);\n  --rlc-color-menu:           rgba(11, 20, 38, .98);\n  --rlc-color-mask:           rgba(10, 10, 26, .7);\n  --rlc-color-ring:           #e0709a;\n  --rlc-color-track:          rgba(239, 225, 214, .12);\n  --rlc-color-mobile:         #9a92a8;\n  --rlc-color-modeGlow:       rgba(184, 41, 106, .26);\n  --rlc-color-runeGlow:       rgba(184, 41, 106, .3);\n  --rlc-color-dangerText:     #f08a9a;\n  --rlc-color-dangerBorder:   rgba(226, 85, 107, .55);\n  --rlc-color-premiumText:    #e9cf98;\n  --rlc-color-teamBlueLine:   #6f9cc4;\n  --rlc-color-teamRedLine:    #e0709a;\n  --rlc-color-letterbox:      #0a0a1a;\n  --rlc-color-flash:          #efe1d6;\n  --rlc-color-on:             #efe1d6;\n  --rlc-color-surfaceLite:         rgba(11, 20, 38, .95);\n  --rlc-color-glassTopLite:        rgba(11, 20, 38, .96);\n  --rlc-color-glassBottomLite:     rgba(10, 10, 26, .97);\n  --rlc-color-glassCardLite:       rgba(19, 33, 59, .9);\n  --rlc-color-glassCardHoverLite:  rgba(39, 55, 88, .95);\n  --rlc-color-barLite:             rgba(11, 20, 38, .97);\n  --rlc-color-sheetTopLite:        rgba(11, 20, 38, .98);\n  --rlc-color-sheetBottomLite:     rgba(10, 10, 26, .99);\n\n  letter-spacing: .005em;\n  font-feature-settings: \"tnum\" 0;\n}\n\n$R ::selection { background: var(--ef-signal); color: var(--ef-fg); }\n\n$R ::-webkit-scrollbar { width: 6px; height: 6px; }\n$R ::-webkit-scrollbar-thumb { background: var(--ef-slate); border-radius: 0; }\n$R ::-webkit-scrollbar-thumb:hover { background: var(--ef-accent); }\n$R ::-webkit-scrollbar-track { background: transparent; }\n\n$R .rlc-cv-sec, $R .rlc-rc-group-title, $R .rlc-lt-section h3, $R .rlc-sto-sec, $R .rlc-st-group h3,\n$R .rlc-st-card h3, $R .rlc-ev-missions h3, $R .rlc-ev-clash h3, $R .rlc-ev-rows, $R .rlc-clash h3,\n$R .rlc-honor-team h3, $R .rlc-cs-team-title, $R .rlc-cs-bench-label, $R .rlc-cs-rounds-title,\n$R .rlc-cs-stage-sub, $R .rlc-invite-title,\n$R .rlc-rp-section legend, $R .rlc-tabs-text button, $R .rlc-vt-kicker, $R .rlc-cn-kicker, $R .rlc-ctx-toggle,\n$R .rlc-voice-pop-title, $R .rlc-st-bg h3, $R .rlc-arena-head, $R .rlc-lt-rarity {\n  font-family: var(--ef-wide);\n  font-stretch: 118%;\n  font-weight: 700;\n  letter-spacing: .14em;\n}\n\n$R .rlc-button {\n  border-radius: 0;\n  border: 1px solid var(--ef-border-strong);\n  background: var(--ef-panel-soft);\n  box-shadow: none;\n  color: var(--ef-fg);\n  font-weight: 650;\n  transition: border-color var(--ef-sweep), background-color var(--ef-sweep), color var(--ef-sweep), outline-offset var(--ef-sweep), opacity .16s;\n}\n$R .rlc-button:not([data-variant=primary]):hover:not(:disabled) {\n  border-color: var(--ef-accent);\n  background-color: var(--ef-surface-1);\n  color: var(--ef-fg);\n}\n$R .rlc-button:active:not(:disabled) { box-shadow: none; transform: translateY(1px); }\n$R .rlc-button:focus-visible, $R .rlc-rail-item:focus-visible {\n  outline: 1px solid var(--ef-accent);\n  outline-offset: 3px;\n}\n\n$R .rlc-button[data-variant=primary] {\n  position: relative;\n  border: 0;\n  border-radius: 0;\n  background: var(--ef-hatch-dark), var(--ef-signal);\n  box-shadow: none;\n  color: var(--ef-fg);\n  font-family: var(--ef-wide);\n  font-stretch: 112%;\n  font-weight: 800;\n  letter-spacing: .14em;\n  text-transform: uppercase;\n  padding-right: 52px;\n  outline: 1px solid transparent;\n  outline-offset: 2px;\n}\n$R .rlc-button[data-variant=primary]::after {\n  content: \"\";\n  position: absolute;\n  right: 12px;\n  top: 50%;\n  width: 26px;\n  height: 14px;\n  transform: translateY(-50%);\n  background: var(--ef-fg);\n  -webkit-mask: var(--ef-mask-arrow) center / contain no-repeat;\n  transition: transform var(--ef-sweep);\n}\n$R .rlc-button[data-variant=primary]:hover:not(:disabled) {\n  background: var(--ef-hatch-dark), var(--ef-signal-hi);\n  outline-color: var(--ef-accent);\n  outline-offset: 3px;\n}\n$R .rlc-button[data-variant=primary]:hover:not(:disabled)::after { transform: translate(3px, -50%); }\n$R .rlc-button[data-variant=primary]:active:not(:disabled) { box-shadow: none; transform: translateY(1px); outline-offset: 1px; }\n$R .rlc-button[data-variant=primary]:disabled {\n  background: var(--ef-hatch-light), var(--ef-surface-1);\n  color: var(--ef-fg-muted);\n  outline-color: transparent;\n}\n$R .rlc-button[data-variant=primary]:disabled::after { background: var(--ef-fg-muted); }\n\n$R .rlc-button[data-variant=pill] {\n  border-radius: 0;\n  border-color: var(--ef-border-strong);\n  background: rgba(10, 10, 26, .55);\n  color: var(--ef-fg-muted);\n}\n$R .rlc-button[data-variant=pill]:hover:not(:disabled) { color: var(--ef-fg); }\n$R .rlc-button[data-variant=pill] strong { color: var(--ef-fg); }\n\n$R .rlc-button[data-variant=danger] { border-radius: 0; background: rgba(10, 10, 26, .55); }\n\n$R .rlc-input, $R select, $R textarea {\n  border-radius: 0;\n}\n$R .rlc-input {\n  border: 1px solid var(--ef-border);\n  border-bottom-color: var(--ef-border-strong);\n  background: rgba(10, 10, 26, .62);\n  color: var(--ef-fg);\n}\n$R .rlc-input::placeholder { color: var(--ef-fg-subtle); }\n$R .rlc-input:focus { outline: none; border-color: var(--ef-border-strong); border-bottom-color: var(--ef-accent); }\n\n$R .rlc-panel {\n  border-radius: 0;\n  border-color: var(--ef-border);\n  background: var(--ef-crop-mark), linear-gradient(var(--ef-panel-soft), var(--ef-panel-soft));\n}\n$R .rlc-dialog {\n  position: relative;\n  border-radius: 0;\n  border: 1px solid var(--ef-border-strong);\n  border-top: 0;\n  background: var(--ef-crop-mark), linear-gradient(var(--ef-panel), var(--ef-panel));\n  box-shadow: 0 24px 60px rgba(10, 10, 26, .6);\n}\n$R .rlc-dialog::before {\n  content: \"\";\n  position: absolute;\n  left: -1px;\n  right: -1px;\n  top: 0;\n  height: 3px;\n  background: var(--ef-chroma);\n}\n$R .rlc-menu {\n  border-radius: 0;\n  border: 1px solid var(--ef-border-strong);\n  background: var(--rlc-color-menu);\n  box-shadow: 0 14px 32px rgba(10, 10, 26, .6);\n}\n$R .rlc-menu button { border-radius: 0; position: relative; }\n$R .rlc-menu button:hover { background: var(--ef-signal-soft); box-shadow: inset 2px 0 0 var(--ef-accent); }\n";
 	})))();
 }
 
@@ -7169,7 +10606,7 @@ function init__30_modes() {
 var _40_lobby_default;
 function init__40_lobby() {
 	return (init__40_lobby = __esmMin((() => {
-		_40_lobby_default = "\n$R .rlc-stage {\n  counter-reset: ef-op;\n  align-items: flex-end;\n  justify-content: center;\n  gap: 12px;\n  padding: 0 32px 132px 24px;\n}\n$R .rlc-lobby[data-ef-tools]:not([data-custom=true]) .rlc-stage > .rlc-col[data-empty=true] { display: none; }\n\n$R .rlc-stage > .rlc-col {\n  counter-increment: ef-op;\n  flex: 0 1 176px;\n  height: 300px;\n  min-width: 0;\n  padding: 0 6px 10px !important;\n  justify-content: flex-end;\n  border: 1px solid var(--ef-border-strong);\n  box-shadow: 0 14px 30px rgba(10, 10, 26, .45);\n  animation-name: ef-op-in;\n  animation-duration: .6s;\n  animation-timing-function: cubic-bezier(.16, 1, .3, 1);\n  animation-fill-mode: both;\n}\n@keyframes ef-op-in {\n  from { opacity: 0; transform: translateY(28px) scale(.96); }\n}\n$R .rlc-stage > .rlc-col:not([data-empty=true]) {\n  background: var(--ef-crop-mark), var(--ef-banner, linear-gradient(170deg, #142440, #0a0a1a));\n}\n$R .rlc-stage > .rlc-col > .rlc-col-splash { display: none; }\n$R .rlc-stage > .rlc-col::after {\n  inset: 0;\n  -webkit-mask-image: none;\n  background: linear-gradient(180deg, rgba(10, 10, 26, .2) 0%, transparent 26%, rgba(10, 10, 26, .5) 52%, rgba(10, 10, 26, .94) 78%);\n}\n$R .rlc-stage > .rlc-col[data-empty=true]::after { display: none; }\n$R .rlc-stage > .rlc-col::before {\n  content: counter(ef-op, decimal-leading-zero);\n  position: absolute;\n  z-index: 2;\n  top: 10px;\n  left: 11px;\n  color: transparent;\n  -webkit-text-stroke: 1px rgba(239, 225, 214, .55);\n  font: 800 26px/1 var(--ef-wide);\n  font-stretch: 125%;\n  letter-spacing: -.02em;\n  pointer-events: none;\n}\n$R .rlc-stage > .rlc-col[data-empty=true]::before { -webkit-text-stroke-color: rgba(239, 225, 214, .22); }\n\n$R .rlc-stage > .rlc-col[data-local=true] {\n  border-color: var(--ef-signal);\n  box-shadow: inset 0 -3px 0 var(--ef-signal), 0 14px 30px rgba(10, 10, 26, .45);\n  background:\n    url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 8'%3E%3Cpath fill='%23b8296a' d='M0 0h14L7 8z'/%3E%3C/svg%3E\") 50% 0 / 14px 8px no-repeat,\n    var(--ef-crop-mark), var(--ef-banner, linear-gradient(170deg, #142440, #0a0a1a));\n}\n\n$R .rlc-stage > .rlc-col .rlc-col-info::after {\n  color: var(--ef-fg-muted);\n  font: 600 10px/1.2 'Urbanist Variable', 'Microsoft YaHei', 'Segoe UI', sans-serif;\n  letter-spacing: .08em;\n  white-space: pre;\n  max-width: 100%;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  margin-top: 1px;\n}\n\n$R .rlc-col-info { border-radius: 0; text-shadow: 0 1px 6px rgba(10, 10, 26, .9); }\n$R .rlc-stage > .rlc-col .rlc-col-info, $R .rlc-stage > .rlc-col .rlc-col-main { gap: 5px; padding: 4px 2px; width: 100%; }\n$R .rlc-col-info::before {\n  content: \"OPERATOR  //  \" counter(ef-op, decimal-leading-zero);\n  white-space: pre;\n  color: var(--ef-fg-muted);\n  font: 700 8px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .22em;\n  padding: 0 0 5px;\n  background: var(--ef-chroma) center bottom / 40px 2px no-repeat;\n}\n$R .rlc-col-name { letter-spacing: -.015em; }\n$R .rlc-stage > .rlc-col .rlc-col-name { font-size: 15px; gap: 5px; }\n$R .rlc-col-leader { color: var(--ef-gold); }\n$R .rlc-stage > .rlc-col .rlc-pos { gap: 5px; }\n$R .rlc-stage > .rlc-col .rlc-pos-slot { width: 28px; height: 28px; }\n$R .rlc-stage > .rlc-col .rlc-pos-slot .rlc-role, $R .rlc-stage > .rlc-col .rlc-pos-slot img { width: 17px; height: 17px; }\n$R .rlc-stage > .rlc-col .rlc-rank { font-size: 11px; gap: 4px; }\n$R .rlc-stage > .rlc-col .rlc-rank img { width: 16px; height: 16px; }\n$R .rlc-stage > .rlc-col .rlc-col-menu { top: 6px; right: 6px; width: 24px; height: 24px; font-size: 12px; }\n$R .rlc-stage > .rlc-col .ef-bn-button {\n  position: absolute;\n  top: 6px;\n  right: 6px;\n  z-index: 2;\n  display: grid;\n  place-items: center;\n  width: 24px;\n  height: 24px;\n  padding: 0;\n  border: 1px solid var(--ef-border-strong);\n  background: rgba(10, 10, 26, .8);\n  color: var(--ef-fg-muted);\n  cursor: pointer;\n  opacity: .8;\n  transition: opacity var(--ef-sweep), border-color var(--ef-sweep), color var(--ef-sweep);\n}\n$R .rlc-stage > .rlc-col:hover .ef-bn-button, $R .rlc-stage > .rlc-col .ef-bn-button[aria-expanded=true] { opacity: 1; }\n$R .rlc-stage > .rlc-col .ef-bn-button:hover, $R .rlc-stage > .rlc-col .ef-bn-button[aria-expanded=true] { border-color: var(--ef-accent); color: var(--ef-fg); }\n$R .rlc-stage > .rlc-col .ef-bn-button:focus-visible { outline: 1px solid var(--ef-accent); outline-offset: 2px; }\n$R .ef-bn-button svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.4; }\n$R .ef-bn-panel {\n  position: fixed;\n  z-index: 60;\n  width: 330px;\n  max-height: 430px;\n  overflow-y: auto;\n  padding: 12px;\n  border: 1px solid var(--ef-border-strong);\n  background: var(--ef-crop-mark), linear-gradient(rgba(10, 10, 26, .96), rgba(10, 10, 26, .96));\n  box-shadow: 0 18px 44px rgba(10, 10, 26, .6);\n  animation: ef-wp-in .28s cubic-bezier(.16, 1, .3, 1) both;\n}\n$R .ef-bn-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }\n$R .ef-bn-tile {\n  position: relative;\n  aspect-ratio: 3 / 4;\n  padding: 0;\n  border: 1px solid var(--ef-border);\n  background: #0b1426 50% 30% / cover no-repeat;\n  cursor: pointer;\n  transition: border-color var(--ef-sweep);\n}\n$R .ef-bn-tile:hover { border-color: var(--ef-border-strong); }\n$R .ef-bn-tile[aria-pressed=true] { border-color: var(--ef-accent); box-shadow: 0 0 0 1px var(--ef-accent); }\n$R .ef-bn-tile span {\n  position: absolute;\n  left: 0;\n  bottom: 0;\n  padding: 2px 6px;\n  background: rgba(10, 10, 26, .82);\n  color: var(--ef-fg);\n  font: 700 9px var(--ef-wide);\n  font-stretch: 112%;\n  letter-spacing: .12em;\n}\n\n$R .rlc-stage > .rlc-col[data-empty=true] {\n  justify-content: center;\n  background: var(--ef-crop-mark), linear-gradient(rgba(10, 10, 26, .26), rgba(10, 10, 26, .26));\n  border-color: var(--ef-border);\n  box-shadow: none;\n}\n$R .rlc-col-invite, $R .rlc-col-empty > button {\n  border-radius: 0;\n  border: 1px solid var(--ef-border-strong);\n  background: rgba(10, 10, 26, .72);\n  color: var(--ef-fg-muted);\n  font: 700 10px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .18em;\n  text-transform: uppercase;\n  padding: 9px 12px;\n}\n$R .rlc-col-invite:hover, $R .rlc-col-empty > button:hover { border-color: var(--ef-accent); color: var(--ef-fg); }\n$R .rlc-col-wait { border-radius: 0; background: rgba(10, 10, 26, .85); }\n$R .rlc-col-wait i { border-radius: 0; }\n\n$R .rlc-lobby[data-custom=true] .rlc-stage { padding-top: 10px; padding-bottom: 6px; }\n$R .rlc-lobby[data-custom=true] .rlc-stage[data-band=blue] { align-items: flex-end; border-bottom: 0; }\n$R .rlc-lobby[data-custom=true] .rlc-stage[data-band=red] { align-items: flex-start; padding-top: 6px; padding-bottom: 132px; }\n$R .rlc-lobby[data-custom=true] .rlc-stage > .rlc-col { height: 214px; }\n$R .rlc-stage[data-band=blue] > .rlc-col { border-color: rgba(111, 156, 196, .6); }\n$R .rlc-stage[data-band=red] > .rlc-col { border-color: rgba(226, 85, 107, .55); }\n$R .rlc-stage[data-band=blue] > .rlc-col[data-empty=true] { background: var(--ef-crop-mark), linear-gradient(rgba(49, 78, 108, .26), rgba(49, 78, 108, .26)); }\n$R .rlc-stage[data-band=red] > .rlc-col[data-empty=true] { background: var(--ef-crop-mark), linear-gradient(rgba(184, 41, 106, .16), rgba(184, 41, 106, .16)); }\n\n$R .rlc-pos-slot {\n  border-radius: 0;\n  border-color: var(--ef-border-strong);\n  background: rgba(10, 10, 26, .75);\n}\n$R button.rlc-pos-slot:hover, $R button.rlc-pos-slot[aria-expanded=true] { border-color: var(--ef-accent); }\n$R .rlc-pos-picker {\n  border-radius: 0;\n  border-color: var(--ef-border-strong);\n  background: var(--ef-crop-mark), linear-gradient(rgba(11, 20, 38, .97), rgba(11, 20, 38, .97));\n  backdrop-filter: none;\n}\n$R .rlc-pos-option { border-radius: 0; }\n$R .rlc-pos-option[aria-pressed=true] { border-color: var(--ef-accent); background: var(--ef-signal-soft); }\n$R .rlc-pos-option[data-scarce=true]::after, $R .rlc-pos-slot[data-scarce=true]::after { border-radius: 0; }\n\n$R .rlc-bar {\n  position: relative;\n  border-radius: 0;\n  border: 1px solid var(--ef-border-strong);\n  background: var(--ef-ruler), var(--ef-crop-mark), linear-gradient(rgba(10, 10, 26, .6), rgba(10, 10, 26, .6));\n  backdrop-filter: none;\n  padding: 12px 14px 14px;\n}\n$R .rlc-bar::before {\n  content: \"\";\n  position: absolute;\n  top: -1px;\n  left: -1px;\n  width: 96px;\n  height: 3px;\n  background: var(--ef-chroma);\n}\n$R .rlc-bar-mode { border-radius: 0; }\n$R .rlc-bar-mode .rlc-emblem { color: var(--ef-accent); }\n$R button.rlc-bar-mode:hover { border-color: var(--ef-border-strong); background: var(--ef-surface-1); }\n$R .rlc-bar-queue { letter-spacing: -.01em; }\n$R .rlc-bar-title small, $R .rlc-bar-end small {\n  font-family: var(--ef-wide);\n  font-stretch: 112%;\n  font-weight: 700;\n  font-size: 10px;\n  letter-spacing: .16em;\n  text-transform: uppercase;\n}\n$R .rlc-bar-clock {\n  font-family: var(--ef-wide);\n  font-stretch: 112%;\n  font-weight: 800;\n  font-variant-numeric: tabular-nums;\n  letter-spacing: .04em;\n  color: var(--ef-fg);\n}\n$R .rlc-bar-error { border-radius: 0; }\n\n$R .rlc-qpill {\n  border-radius: 0;\n  border: 1px solid var(--ef-border-strong);\n  background: linear-gradient(var(--ef-signal), var(--ef-signal)) left top / 3px 100% no-repeat, rgba(11, 20, 38, .96);\n  backdrop-filter: none;\n}\n$R .rlc-qpill-open { border-radius: 0; }\n$R .rlc-qpill-open:hover { background: var(--ef-surface-1); }\n$R .rlc-qpill-clock {\n  font-family: var(--ef-wide);\n  font-stretch: 112%;\n  font-weight: 800;\n  font-variant-numeric: tabular-nums;\n}\n$R .rlc-qpill-cancel { border-radius: 0; }\n$R .rlc-qpill-cancel:hover { background: var(--ef-signal); color: var(--ef-fg); }\n\n$R .rlc-invites > * { border-radius: 0; }\n\n$R .rlc-lobby[data-ef-tools] .rlc-bar > .rlc-col-invite { display: none; }\n$R .ef-lobby-tools {\n  position: absolute;\n  z-index: 7;\n  top: 24px;\n  left: 24px;\n  display: flex;\n  gap: 8px;\n}\n$R .ef-tool {\n  height: 42px;\n  display: inline-flex;\n  align-items: center;\n  gap: 10px;\n  padding: 0 16px 0 14px;\n  border: 1px solid var(--ef-border-strong);\n  background: rgba(10, 10, 26, .74);\n  color: var(--ef-fg);\n  font: 700 11px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .18em;\n  text-transform: uppercase;\n  cursor: pointer;\n  transition: border-color var(--ef-sweep), background-color var(--ef-sweep);\n}\n$R .ef-tool:hover:not(:disabled), $R .ef-tool[aria-expanded=true] { border-color: var(--ef-accent); background-color: rgba(19, 33, 59, .9); }\n$R .ef-tool:focus-visible { outline: 1px solid var(--ef-accent); outline-offset: 3px; }\n$R .ef-tool:disabled { opacity: .4; cursor: default; }\n$R .ef-tool[data-kind=invite] { box-shadow: inset 3px 0 0 var(--ef-signal); }\n$R .ef-tool[data-kind=invite] b { color: var(--ef-accent-text); font-size: 15px; letter-spacing: 0; }\n$R .ef-tool-thumb {\n  width: 46px;\n  height: 26px;\n  border: 1px solid var(--ef-border-strong);\n  background: #0b1426 center / cover no-repeat;\n}\n$R .ef-tool-text { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; line-height: 1; }\n$R .ef-tool-text small { color: var(--ef-fg-muted); font-size: 9px; letter-spacing: .16em; }\n\n$R .ef-lobby-music { position: relative; }\n$R .ef-tool[data-kind=music] { padding: 0; gap: 0; cursor: default; box-shadow: inset 3px 0 0 var(--ef-accent); }\n$R .ef-tool[data-open=true] { border-color: var(--ef-accent); background-color: rgba(19, 33, 59, .9); }\n$R .ef-mu-toggle, $R .ef-mu-open {\n  height: 100%;\n  display: inline-flex;\n  align-items: center;\n  border: 0;\n  background: none;\n  color: inherit;\n  font: inherit;\n  letter-spacing: inherit;\n  text-transform: inherit;\n  cursor: pointer;\n}\n$R .ef-mu-toggle { justify-content: center; width: 46px; border-right: 1px solid var(--ef-border-strong); }\n$R .ef-mu-toggle:hover { background: var(--ef-surface-hover, rgba(255, 255, 255, .06)); }\n$R .ef-mu-open { padding: 0 16px 0 12px; }\n$R .ef-mu-toggle:focus-visible, $R .ef-mu-open:focus-visible { outline: 1px solid var(--ef-accent); outline-offset: -4px; }\n$R .ef-mu-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }\n$R .ef-tool[data-kind=music][data-muted=true] { box-shadow: inset 3px 0 0 #e2556b; }\n$R .ef-tool[data-muted=true] .ef-mu-toggle, $R .ef-tool[data-muted=true] .ef-tool-text small { color: #ff8fa0; }\n$R .ef-mu-eq { display: flex; align-items: flex-end; gap: 2px; height: 14px; }\n$R .ef-mu-eq i { width: 3px; height: 100%; background: var(--ef-accent); transform-origin: bottom; animation: ef-mu-eq 1.1s ease-in-out infinite alternate; }\n$R .ef-mu-eq i:nth-child(2) { animation-duration: .9s; animation-delay: -.4s; }\n$R .ef-mu-eq i:nth-child(3) { animation-duration: 1.3s; animation-delay: -.7s; }\n$R .ef-mu-eq i:nth-child(4) { animation-duration: 1s; animation-delay: -.2s; }\n@keyframes ef-mu-eq { from { transform: scaleY(.25); } to { transform: scaleY(1); } }\n$R[data-motion=off] .ef-mu-eq i, $R[data-motion=reduced] .ef-mu-eq i { animation: none; transform: scaleY(.6); }\n$R .ef-mu-panel {\n  position: absolute;\n  top: 52px;\n  left: 0;\n  width: 460px;\n  padding: 14px;\n  border: 1px solid var(--ef-border-strong);\n  background: var(--ef-crop-mark), linear-gradient(rgba(10, 10, 26, .96), rgba(10, 10, 26, .96));\n  box-shadow: 0 18px 44px rgba(10, 10, 26, .6);\n  animation: ef-wp-in .28s cubic-bezier(.16, 1, .3, 1) both;\n}\n$R .ef-mu-panel[hidden] { display: none; }\n$R .ef-mu-track {\n  display: grid;\n  grid-template-columns: 1fr auto;\n  align-items: end;\n  gap: 4px 12px;\n  margin: 0 0 4px;\n  padding: 0 10px 12px;\n  border-bottom: 1px solid var(--ef-border);\n}\n$R .ef-mu-track b { grid-column: 1; color: var(--ef-fg); font-size: 16px; }\n$R .ef-mu-track small { grid-column: 1; color: var(--ef-fg-muted); font-size: 11px; }\n$R .ef-mu-out {\n  grid-column: 2;\n  grid-row: 1 / span 2;\n  padding: 4px 8px;\n  border: 1px solid var(--ef-border-strong);\n  color: var(--ef-accent-text);\n  font: 700 10px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .16em;\n}\n$R .ef-mu-panel .rlc-st-line { padding: 10px; }\n$R .ef-mu-panel .rlc-st-range input { width: 150px; }\n$R .ef-mu-note { margin: 8px 10px 0; color: var(--ef-fg-muted); font-size: 11px; line-height: 1.4; }\n\n$R .ef-wp-panel {\n  position: absolute;\n  top: 52px;\n  left: 0;\n  width: 588px;\n  max-height: 452px;\n  overflow-y: auto;\n  padding: 14px;\n  border: 1px solid var(--ef-border-strong);\n  background: var(--ef-crop-mark), linear-gradient(rgba(10, 10, 26, .96), rgba(10, 10, 26, .96));\n  box-shadow: 0 18px 44px rgba(10, 10, 26, .6);\n  animation: ef-wp-in .28s cubic-bezier(.16, 1, .3, 1) both;\n}\n$R .ef-wp-panel[hidden] { display: none; }\n@keyframes ef-wp-in { from { opacity: 0; transform: translateY(-8px); } }\n$R .ef-wp-head {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  margin: 0 0 12px;\n  color: var(--ef-fg-muted);\n  font: 700 10px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .22em;\n}\n$R .ef-wp-head::before { content: \"\"; width: 8px; height: 8px; background: var(--ef-signal); }\n$R .ef-wp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }\n$R .ef-wp-tile {\n  position: relative;\n  aspect-ratio: 16 / 9;\n  padding: 0;\n  border: 1px solid var(--ef-border);\n  background: #0b1426 center / cover no-repeat;\n  cursor: pointer;\n  transition: border-color var(--ef-sweep);\n}\n$R .ef-wp-tile:hover { border-color: var(--ef-border-strong); }\n$R .ef-wp-tile[aria-pressed=true] { border-color: var(--ef-accent); box-shadow: 0 0 0 1px var(--ef-accent); }\n$R .ef-wp-tile[aria-pressed=true]::after {\n  content: \"\";\n  position: absolute;\n  top: -1px;\n  left: 50%;\n  width: 12px;\n  height: 7px;\n  transform: translateX(-50%);\n  background: var(--ef-accent);\n  clip-path: polygon(0 0, 100% 0, 50% 100%);\n}\n$R .ef-wp-tile span {\n  position: absolute;\n  left: 0;\n  bottom: 0;\n  padding: 2px 6px;\n  background: rgba(10, 10, 26, .82);\n  color: var(--ef-fg);\n  font: 700 9px var(--ef-wide);\n  font-stretch: 112%;\n  letter-spacing: .12em;\n}\n$R .ef-wp-tile[data-default] { background-image: none; background-color: rgba(19, 33, 59, .7); }\n$R .ef-wp-tile[data-default] span { position: static; display: grid; place-items: center; height: 100%; background: none; color: var(--ef-fg-muted); }\n\n$R .rlc-app[data-screen=lobby] .rlc-bar-wrap { left: 24px; right: 32px; }\n$R .rlc-app[data-screen=lobby] .rlc-ctx {\n  top: 78px;\n  bottom: auto;\n  left: 88px;\n  width: clamp(300px, 26cqw, 460px);\n}\n$R .rlc-app[data-screen=lobby] .rlc-ctx[data-open=true] { height: clamp(200px, calc(100cqh - 522px), 640px); max-height: none; }\n$R .rlc-app[data-screen=lobby][data-lobby=custom] .rlc-ctx[data-open=true] { height: clamp(200px, calc(100cqh - 600px), 640px); }\n$R[data-ef-gallery] .rlc-app[data-screen=lobby] .rlc-ctx { visibility: hidden; }\n\n$R .rlc-inv-label, $R .rlc-inv-available, $R .rlc-inv-head { font-family: var(--ef-wide); font-stretch: 112%; }\n$R .rlc-inv-label { color: var(--ef-fg-muted); font-weight: 700; letter-spacing: .18em; }\n$R .rlc-inv-search { border-radius: 0; border-color: var(--ef-border-strong); background: rgba(10, 10, 26, .62); }\n$R .rlc-inv-search:focus-within { border-bottom-color: var(--ef-accent); }\n$R .rlc-inv-search .rlc-input { border: 0; background: transparent; }\n$R .rlc-inv-available { font-weight: 800; letter-spacing: .14em; }\n$R .rlc-inv-head { border-radius: 0; background: var(--ef-surface-1); font-weight: 700; letter-spacing: .14em; }\n$R .rlc-inv-head:hover { box-shadow: inset 2px 0 0 var(--ef-accent); }\n$R .rlc-inv-player { border-radius: 0; }\n$R .rlc-inv-player:hover { background: var(--ef-signal-soft); }\n$R .rlc-inv-check { border-color: var(--ef-border-strong); }\n";
+		_40_lobby_default = "\n$R .rlc-stage {\n  counter-reset: ef-op;\n  align-items: flex-end;\n  justify-content: center;\n  gap: 12px;\n  padding: 0 32px 132px 24px;\n}\n$R .rlc-lobby[data-ef-tools]:not([data-custom=true]) .rlc-stage > .rlc-col[data-empty=true] { display: none; }\n\n$R .rlc-stage > .rlc-col {\n  counter-increment: ef-op;\n  flex: 0 1 176px;\n  height: 300px;\n  min-width: 0;\n  padding: 0 6px 10px !important;\n  justify-content: flex-end;\n  border: 1px solid var(--ef-border-strong);\n  box-shadow: 0 14px 30px rgba(10, 10, 26, .45);\n  animation-name: ef-op-in;\n  animation-duration: .6s;\n  animation-timing-function: cubic-bezier(.16, 1, .3, 1);\n  animation-fill-mode: both;\n}\n@keyframes ef-op-in {\n  from { opacity: 0; transform: translateY(28px) scale(.96); }\n}\n$R .rlc-stage > .rlc-col:not([data-empty=true]) {\n  background: var(--ef-crop-mark), var(--ef-banner, linear-gradient(170deg, #142440, #0a0a1a));\n}\n$R .rlc-stage > .rlc-col > .rlc-col-splash { display: none; }\n$R .rlc-stage > .rlc-col::after {\n  inset: 0;\n  -webkit-mask-image: none;\n  background: linear-gradient(180deg, rgba(10, 10, 26, .2) 0%, transparent 26%, rgba(10, 10, 26, .5) 52%, rgba(10, 10, 26, .94) 78%);\n}\n$R .rlc-stage > .rlc-col[data-empty=true]::after { display: none; }\n$R .rlc-stage > .rlc-col::before {\n  content: counter(ef-op, decimal-leading-zero);\n  position: absolute;\n  z-index: 2;\n  top: 10px;\n  left: 11px;\n  color: transparent;\n  -webkit-text-stroke: 1px rgba(239, 225, 214, .55);\n  font: 800 26px/1 var(--ef-wide);\n  font-stretch: 125%;\n  letter-spacing: -.02em;\n  pointer-events: none;\n}\n$R .rlc-stage > .rlc-col[data-empty=true]::before { -webkit-text-stroke-color: rgba(239, 225, 214, .22); }\n\n$R .rlc-stage > .rlc-col[data-local=true] {\n  border-color: var(--ef-signal);\n  box-shadow: inset 0 -3px 0 var(--ef-signal), 0 14px 30px rgba(10, 10, 26, .45);\n  background:\n    url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 8'%3E%3Cpath fill='%23b8296a' d='M0 0h14L7 8z'/%3E%3C/svg%3E\") 50% 0 / 14px 8px no-repeat,\n    var(--ef-crop-mark), var(--ef-banner, linear-gradient(170deg, #142440, #0a0a1a));\n}\n\n$R .rlc-stage > .rlc-col .rlc-col-info::after {\n  color: var(--ef-fg-muted);\n  font: 600 10px/1.2 'Urbanist Variable', 'Microsoft YaHei', 'Segoe UI', sans-serif;\n  letter-spacing: .08em;\n  white-space: pre;\n  max-width: 100%;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  margin-top: 1px;\n}\n\n$R .rlc-col-info { border-radius: 0; text-shadow: 0 1px 6px rgba(10, 10, 26, .9); }\n$R .rlc-stage > .rlc-col .rlc-col-info, $R .rlc-stage > .rlc-col .rlc-col-main { gap: 5px; padding: 4px 2px; width: 100%; }\n$R .rlc-col-info::before {\n  content: \"OPERATOR  //  \" counter(ef-op, decimal-leading-zero);\n  white-space: pre;\n  color: var(--ef-fg-muted);\n  font: 700 8px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .22em;\n  padding: 0 0 5px;\n  background: var(--ef-chroma) center bottom / 40px 2px no-repeat;\n}\n$R .rlc-col-name { letter-spacing: -.015em; }\n$R .rlc-stage > .rlc-col .rlc-col-name { font-size: 15px; gap: 5px; }\n$R .rlc-col-leader { color: var(--ef-gold); }\n$R .rlc-stage > .rlc-col .rlc-pos { gap: 5px; }\n$R .rlc-stage > .rlc-col .rlc-pos-slot { width: 28px; height: 28px; }\n$R .rlc-stage > .rlc-col .rlc-pos-slot .rlc-role, $R .rlc-stage > .rlc-col .rlc-pos-slot img { width: 17px; height: 17px; }\n$R .rlc-stage > .rlc-col .rlc-rank { font-size: 11px; gap: 4px; }\n$R .rlc-stage > .rlc-col .rlc-rank img { width: 16px; height: 16px; }\n$R .rlc-stage > .rlc-col .rlc-col-menu { top: 6px; right: 6px; width: 24px; height: 24px; font-size: 12px; }\n$R .rlc-stage > .rlc-col .ef-bn-button {\n  position: absolute;\n  top: 6px;\n  right: 6px;\n  z-index: 2;\n  display: grid;\n  place-items: center;\n  width: 24px;\n  height: 24px;\n  padding: 0;\n  border: 1px solid var(--ef-border-strong);\n  background: rgba(10, 10, 26, .8);\n  color: var(--ef-fg-muted);\n  cursor: pointer;\n  opacity: .8;\n  transition: opacity var(--ef-sweep), border-color var(--ef-sweep), color var(--ef-sweep);\n}\n$R .rlc-stage > .rlc-col:hover .ef-bn-button, $R .rlc-stage > .rlc-col .ef-bn-button[aria-expanded=true] { opacity: 1; }\n$R .rlc-stage > .rlc-col .ef-bn-button:hover, $R .rlc-stage > .rlc-col .ef-bn-button[aria-expanded=true] { border-color: var(--ef-accent); color: var(--ef-fg); }\n$R .rlc-stage > .rlc-col .ef-bn-button:focus-visible { outline: 1px solid var(--ef-accent); outline-offset: 2px; }\n$R .ef-bn-button svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.4; }\n$R .ef-bn-panel {\n  position: fixed;\n  z-index: 60;\n  width: 330px;\n  max-height: 430px;\n  overflow-y: auto;\n  padding: 12px;\n  border: 1px solid var(--ef-border-strong);\n  background: var(--ef-crop-mark), linear-gradient(rgba(10, 10, 26, .96), rgba(10, 10, 26, .96));\n  box-shadow: 0 18px 44px rgba(10, 10, 26, .6);\n  animation: ef-wp-in .28s cubic-bezier(.16, 1, .3, 1) both;\n}\n$R .ef-bn-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }\n$R .ef-bn-tile {\n  position: relative;\n  aspect-ratio: 3 / 4;\n  padding: 0;\n  border: 1px solid var(--ef-border);\n  background: #0b1426 50% 30% / cover no-repeat;\n  cursor: pointer;\n  transition: border-color var(--ef-sweep);\n}\n$R .ef-bn-tile:hover { border-color: var(--ef-border-strong); }\n$R .ef-bn-tile[aria-pressed=true] { border-color: var(--ef-accent); box-shadow: 0 0 0 1px var(--ef-accent); }\n$R .ef-bn-tile span {\n  position: absolute;\n  left: 0;\n  bottom: 0;\n  padding: 2px 6px;\n  background: rgba(10, 10, 26, .82);\n  color: var(--ef-fg);\n  font: 700 9px var(--ef-wide);\n  font-stretch: 112%;\n  letter-spacing: .12em;\n}\n\n$R .rlc-stage > .rlc-col[data-empty=true] {\n  justify-content: center;\n  background: var(--ef-crop-mark), linear-gradient(rgba(10, 10, 26, .26), rgba(10, 10, 26, .26));\n  border-color: var(--ef-border);\n  box-shadow: none;\n}\n$R .rlc-col-invite, $R .rlc-col-empty > button {\n  border-radius: 0;\n  border: 1px solid var(--ef-border-strong);\n  background: rgba(10, 10, 26, .72);\n  color: var(--ef-fg-muted);\n  font: 700 10px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .18em;\n  text-transform: uppercase;\n  padding: 9px 12px;\n}\n$R .rlc-col-invite:hover, $R .rlc-col-empty > button:hover { border-color: var(--ef-accent); color: var(--ef-fg); }\n$R .rlc-col-wait { border-radius: 0; background: rgba(10, 10, 26, .85); }\n$R .rlc-col-wait i { border-radius: 0; }\n\n$R .rlc-lobby[data-custom=true] .rlc-stage { padding-top: 10px; padding-bottom: 6px; }\n$R .rlc-lobby[data-custom=true] .rlc-stage[data-band=blue] { align-items: flex-end; border-bottom: 0; }\n$R .rlc-lobby[data-custom=true] .rlc-stage[data-band=red] { align-items: flex-start; padding-top: 6px; padding-bottom: 132px; }\n$R .rlc-lobby[data-custom=true] .rlc-stage > .rlc-col { height: 214px; }\n$R .rlc-stage[data-band=blue] > .rlc-col { border-color: rgba(111, 156, 196, .6); }\n$R .rlc-stage[data-band=red] > .rlc-col { border-color: rgba(226, 85, 107, .55); }\n$R .rlc-stage[data-band=blue] > .rlc-col[data-empty=true] { background: var(--ef-crop-mark), linear-gradient(rgba(49, 78, 108, .26), rgba(49, 78, 108, .26)); }\n$R .rlc-stage[data-band=red] > .rlc-col[data-empty=true] { background: var(--ef-crop-mark), linear-gradient(rgba(184, 41, 106, .16), rgba(184, 41, 106, .16)); }\n\n$R .rlc-pos-slot {\n  border-radius: 0;\n  border-color: var(--ef-border-strong);\n  background: rgba(10, 10, 26, .75);\n}\n$R button.rlc-pos-slot:hover, $R button.rlc-pos-slot[aria-expanded=true] { border-color: var(--ef-accent); }\n$R .rlc-pos-picker {\n  border-radius: 0;\n  border-color: var(--ef-border-strong);\n  background: var(--ef-crop-mark), linear-gradient(rgba(11, 20, 38, .97), rgba(11, 20, 38, .97));\n  backdrop-filter: none;\n}\n$R .rlc-pos-option { border-radius: 0; }\n$R .rlc-pos-option[aria-pressed=true] { border-color: var(--ef-accent); background: var(--ef-signal-soft); }\n$R .rlc-pos-option[data-scarce=true]::after, $R .rlc-pos-slot[data-scarce=true]::after { border-radius: 0; }\n\n$R .rlc-bar {\n  position: relative;\n  border-radius: 0;\n  border: 1px solid var(--ef-border-strong);\n  background: var(--ef-ruler), var(--ef-crop-mark), linear-gradient(rgba(10, 10, 26, .6), rgba(10, 10, 26, .6));\n  backdrop-filter: none;\n  padding: 12px 14px 14px;\n}\n$R .rlc-bar::before {\n  content: \"\";\n  position: absolute;\n  top: -1px;\n  left: -1px;\n  width: 96px;\n  height: 3px;\n  background: var(--ef-chroma);\n}\n$R .rlc-bar-mode { border-radius: 0; }\n$R .rlc-bar-mode .rlc-emblem { color: var(--ef-accent); }\n$R button.rlc-bar-mode:hover { border-color: var(--ef-border-strong); background: var(--ef-surface-1); }\n$R .rlc-bar-queue { letter-spacing: -.01em; }\n$R .rlc-bar-title small, $R .rlc-bar-end small {\n  font-family: var(--ef-wide);\n  font-stretch: 112%;\n  font-weight: 700;\n  font-size: 10px;\n  letter-spacing: .16em;\n  text-transform: uppercase;\n}\n$R .rlc-bar-clock {\n  font-family: var(--ef-wide);\n  font-stretch: 112%;\n  font-weight: 800;\n  font-variant-numeric: tabular-nums;\n  letter-spacing: .04em;\n  color: var(--ef-fg);\n}\n$R .rlc-bar-error { border-radius: 0; }\n\n$R .rlc-qpill {\n  border-radius: 0;\n  border: 1px solid var(--ef-border-strong);\n  background: linear-gradient(var(--ef-signal), var(--ef-signal)) left top / 3px 100% no-repeat, rgba(11, 20, 38, .96);\n  backdrop-filter: none;\n}\n$R .rlc-qpill-open { border-radius: 0; }\n$R .rlc-qpill-open:hover { background: var(--ef-surface-1); }\n$R .rlc-qpill-clock {\n  font-family: var(--ef-wide);\n  font-stretch: 112%;\n  font-weight: 800;\n  font-variant-numeric: tabular-nums;\n}\n$R .rlc-qpill-cancel { border-radius: 0; }\n$R .rlc-qpill-cancel:hover { background: var(--ef-signal); color: var(--ef-fg); }\n\n$R .rlc-invites > * { border-radius: 0; }\n\n$R .rlc-voice { font-family: var(--ef-wide); font-stretch: 112%; font-weight: 700; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }\n$R .rlc-voice[data-live=true] { border-color: var(--ef-accent); box-shadow: inset 3px 0 0 var(--ef-accent); }\n$R .rlc-voice-count { color: var(--ef-fg-muted); }\n$R .rlc-voice-count[data-speaking=true], $R .rlc-voice-sec[data-channel=on] .rlc-voice-sec-state { color: var(--ef-accent-text); }\n$R .rlc-voice-self[data-muted=true], $R .rlc-voice-mic[data-muted=true], $R .rlc-voice-mark[data-state=muted] { color: #ff8fa0; }\n$R .rlc-voice-pop {\n  border-radius: 0;\n  border: 1px solid var(--ef-border-strong);\n  background: var(--ef-crop-mark), linear-gradient(rgb(12, 12, 30), rgb(12, 12, 30));\n  box-shadow: 0 18px 44px rgba(10, 10, 26, .6);\n  text-transform: none;\n  letter-spacing: normal;\n}\n$R .rlc-voice-pop-title { font-size: 10px; letter-spacing: .18em; color: var(--ef-accent-text); }\n$R .rlc-voice-sec, $R .rlc-voice-me { border-top-color: var(--ef-border); }\n$R .rlc-voice-sec-head h3, $R .rlc-voice-sec-state, $R .rlc-voice-key {\n  font-family: var(--ef-wide);\n  font-stretch: 112%;\n  font-weight: 700;\n  text-transform: uppercase;\n}\n$R .rlc-voice-sec-head h3 { font-size: 12px; letter-spacing: .16em; color: var(--ef-fg); }\n$R .rlc-voice-sec-state { font-size: 9px; letter-spacing: .16em; color: var(--ef-fg-subtle); }\n$R .rlc-voice-key { border-color: var(--ef-border-strong); font-size: 9px; letter-spacing: .1em; color: var(--ef-fg-muted); }\n$R .rlc-voice-note, $R .rlc-voice-shared { color: var(--ef-fg-muted); }\n$R .rlc-voice-dot { border-radius: 0; background: var(--ef-fg-subtle); }\n$R .rlc-voice-person[data-speaking=true] .rlc-voice-dot { background: var(--ef-accent); box-shadow: 0 0 8px var(--ef-accent); }\n$R .rlc-voice-mic { border-color: var(--ef-border-strong); }\n$R .rlc-voice-mic:hover:not(:disabled) { border-color: var(--ef-accent); background: var(--ef-surface-1); }\n$R .rlc-voice-level input { accent-color: var(--ef-accent); }\n$R .rlc-voice-level output { font-family: var(--ef-wide); font-stretch: 112%; font-size: 10px; color: var(--ef-fg-muted); }\n$R .rlc-voice-mark { color: var(--ef-fg-subtle); }\n$R .rlc-voice-mark[data-state=speaking] { color: var(--ef-accent); }\n\n$R .rlc-lobby[data-ef-tools] .rlc-bar > .rlc-col-invite { display: none; }\n$R .ef-lobby-tools {\n  position: absolute;\n  z-index: 7;\n  top: 24px;\n  left: 24px;\n  display: flex;\n  gap: 8px;\n}\n$R .ef-tool {\n  height: 42px;\n  display: inline-flex;\n  align-items: center;\n  gap: 10px;\n  padding: 0 16px 0 14px;\n  border: 1px solid var(--ef-border-strong);\n  background: rgba(10, 10, 26, .74);\n  color: var(--ef-fg);\n  font: 700 11px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .18em;\n  text-transform: uppercase;\n  cursor: pointer;\n  transition: border-color var(--ef-sweep), background-color var(--ef-sweep);\n}\n$R .ef-tool:hover:not(:disabled), $R .ef-tool[aria-expanded=true] { border-color: var(--ef-accent); background-color: rgba(19, 33, 59, .9); }\n$R .ef-tool:focus-visible { outline: 1px solid var(--ef-accent); outline-offset: 3px; }\n$R .ef-tool:disabled { opacity: .4; cursor: default; }\n$R .ef-tool[data-kind=invite] { box-shadow: inset 3px 0 0 var(--ef-signal); }\n$R .ef-tool[data-kind=invite] b { color: var(--ef-accent-text); font-size: 15px; letter-spacing: 0; }\n$R .ef-tool-thumb {\n  width: 46px;\n  height: 26px;\n  border: 1px solid var(--ef-border-strong);\n  background: #0b1426 center / cover no-repeat;\n}\n$R .ef-tool-text { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; line-height: 1; }\n$R .ef-tool-text small { color: var(--ef-fg-muted); font-size: 9px; letter-spacing: .16em; }\n\n$R .ef-lobby-music { position: relative; }\n$R .ef-tool[data-kind=music] { padding: 0; gap: 0; cursor: default; box-shadow: inset 3px 0 0 var(--ef-accent); }\n$R .ef-tool[data-open=true] { border-color: var(--ef-accent); background-color: rgba(19, 33, 59, .9); }\n$R .ef-mu-toggle, $R .ef-mu-open {\n  height: 100%;\n  display: inline-flex;\n  align-items: center;\n  border: 0;\n  background: none;\n  color: inherit;\n  font: inherit;\n  letter-spacing: inherit;\n  text-transform: inherit;\n  cursor: pointer;\n}\n$R .ef-mu-toggle { justify-content: center; width: 46px; border-right: 1px solid var(--ef-border-strong); }\n$R .ef-mu-toggle:hover { background: var(--ef-surface-hover, rgba(255, 255, 255, .06)); }\n$R .ef-mu-open { padding: 0 16px 0 12px; }\n$R .ef-mu-toggle:focus-visible, $R .ef-mu-open:focus-visible { outline: 1px solid var(--ef-accent); outline-offset: -4px; }\n$R .ef-mu-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }\n$R .ef-tool[data-kind=music][data-muted=true] { box-shadow: inset 3px 0 0 #e2556b; }\n$R .ef-tool[data-muted=true] .ef-mu-toggle, $R .ef-tool[data-muted=true] .ef-tool-text small { color: #ff8fa0; }\n$R .ef-mu-eq { display: flex; align-items: flex-end; gap: 2px; height: 14px; }\n$R .ef-mu-eq i { width: 3px; height: 100%; background: var(--ef-accent); transform-origin: bottom; animation: ef-mu-eq 1.1s ease-in-out infinite alternate; }\n$R .ef-mu-eq i:nth-child(2) { animation-duration: .9s; animation-delay: -.4s; }\n$R .ef-mu-eq i:nth-child(3) { animation-duration: 1.3s; animation-delay: -.7s; }\n$R .ef-mu-eq i:nth-child(4) { animation-duration: 1s; animation-delay: -.2s; }\n@keyframes ef-mu-eq { from { transform: scaleY(.25); } to { transform: scaleY(1); } }\n$R[data-motion=off] .ef-mu-eq i, $R[data-motion=reduced] .ef-mu-eq i { animation: none; transform: scaleY(.6); }\n$R .ef-mu-panel {\n  position: absolute;\n  top: 52px;\n  left: 0;\n  width: 460px;\n  padding: 14px;\n  border: 1px solid var(--ef-border-strong);\n  background: var(--ef-crop-mark), linear-gradient(rgba(10, 10, 26, .96), rgba(10, 10, 26, .96));\n  box-shadow: 0 18px 44px rgba(10, 10, 26, .6);\n  animation: ef-wp-in .28s cubic-bezier(.16, 1, .3, 1) both;\n}\n$R .ef-mu-panel[hidden] { display: none; }\n$R .ef-mu-track {\n  display: grid;\n  grid-template-columns: 1fr auto;\n  align-items: end;\n  gap: 4px 12px;\n  margin: 0 0 4px;\n  padding: 0 10px 12px;\n  border-bottom: 1px solid var(--ef-border);\n}\n$R .ef-mu-track b { grid-column: 1; color: var(--ef-fg); font-size: 16px; }\n$R .ef-mu-track small { grid-column: 1; color: var(--ef-fg-muted); font-size: 11px; }\n$R .ef-mu-out {\n  grid-column: 2;\n  grid-row: 1 / span 2;\n  padding: 4px 8px;\n  border: 1px solid var(--ef-border-strong);\n  color: var(--ef-accent-text);\n  font: 700 10px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .16em;\n}\n$R .ef-mu-panel .rlc-st-line { padding: 10px; }\n$R .ef-mu-panel .rlc-st-range input { width: 150px; }\n$R .ef-mu-note { margin: 8px 10px 0; color: var(--ef-fg-muted); font-size: 11px; line-height: 1.4; }\n\n$R .ef-wp-panel {\n  position: absolute;\n  top: 52px;\n  left: 0;\n  width: 588px;\n  max-height: 452px;\n  overflow-y: auto;\n  padding: 14px;\n  border: 1px solid var(--ef-border-strong);\n  background: var(--ef-crop-mark), linear-gradient(rgba(10, 10, 26, .96), rgba(10, 10, 26, .96));\n  box-shadow: 0 18px 44px rgba(10, 10, 26, .6);\n  animation: ef-wp-in .28s cubic-bezier(.16, 1, .3, 1) both;\n}\n$R .ef-wp-panel[hidden] { display: none; }\n@keyframes ef-wp-in { from { opacity: 0; transform: translateY(-8px); } }\n$R .ef-wp-head {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  margin: 0 0 12px;\n  color: var(--ef-fg-muted);\n  font: 700 10px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .22em;\n}\n$R .ef-wp-head::before { content: \"\"; width: 8px; height: 8px; background: var(--ef-signal); }\n$R .ef-wp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }\n$R .ef-wp-tile {\n  position: relative;\n  aspect-ratio: 16 / 9;\n  padding: 0;\n  border: 1px solid var(--ef-border);\n  background: #0b1426 center / cover no-repeat;\n  cursor: pointer;\n  transition: border-color var(--ef-sweep);\n}\n$R .ef-wp-tile:hover { border-color: var(--ef-border-strong); }\n$R .ef-wp-tile[aria-pressed=true] { border-color: var(--ef-accent); box-shadow: 0 0 0 1px var(--ef-accent); }\n$R .ef-wp-tile[aria-pressed=true]::after {\n  content: \"\";\n  position: absolute;\n  top: -1px;\n  left: 50%;\n  width: 12px;\n  height: 7px;\n  transform: translateX(-50%);\n  background: var(--ef-accent);\n  clip-path: polygon(0 0, 100% 0, 50% 100%);\n}\n$R .ef-wp-tile span {\n  position: absolute;\n  left: 0;\n  bottom: 0;\n  padding: 2px 6px;\n  background: rgba(10, 10, 26, .82);\n  color: var(--ef-fg);\n  font: 700 9px var(--ef-wide);\n  font-stretch: 112%;\n  letter-spacing: .12em;\n}\n$R .ef-wp-tile[data-default] { background-image: none; background-color: rgba(19, 33, 59, .7); }\n$R .ef-wp-tile[data-default] span { position: static; display: grid; place-items: center; height: 100%; background: none; color: var(--ef-fg-muted); }\n\n$R .rlc-app[data-screen=lobby] .rlc-bar-wrap { left: 24px; right: 32px; }\n$R .rlc-app[data-screen=lobby] .rlc-ctx {\n  top: 78px;\n  bottom: auto;\n  left: 88px;\n  width: clamp(300px, 26cqw, 460px);\n}\n$R .rlc-app[data-screen=lobby] .rlc-ctx[data-open=true] { height: clamp(200px, calc(100cqh - 522px), 640px); max-height: none; }\n$R .rlc-app[data-screen=lobby][data-lobby=custom] .rlc-ctx[data-open=true] { height: clamp(200px, calc(100cqh - 600px), 640px); }\n$R[data-ef-gallery] .rlc-app[data-screen=lobby] .rlc-ctx { visibility: hidden; }\n\n$R .rlc-inv-label, $R .rlc-inv-available, $R .rlc-inv-head { font-family: var(--ef-wide); font-stretch: 112%; }\n$R .rlc-inv-label { color: var(--ef-fg-muted); font-weight: 700; letter-spacing: .18em; }\n$R .rlc-inv-search { border-radius: 0; border-color: var(--ef-border-strong); background: rgba(10, 10, 26, .62); }\n$R .rlc-inv-search:focus-within { border-bottom-color: var(--ef-accent); }\n$R .rlc-inv-search .rlc-input { border: 0; background: transparent; }\n$R .rlc-inv-available { font-weight: 800; letter-spacing: .14em; }\n$R .rlc-inv-head { border-radius: 0; background: var(--ef-surface-1); font-weight: 700; letter-spacing: .14em; }\n$R .rlc-inv-head:hover { box-shadow: inset 2px 0 0 var(--ef-accent); }\n$R .rlc-inv-player { border-radius: 0; }\n$R .rlc-inv-player:hover { background: var(--ef-signal-soft); }\n$R .rlc-inv-check { border-color: var(--ef-border-strong); }\n";
 	})))();
 }
 
@@ -7194,6 +10631,27 @@ function init__50_readycheck() {
 	})))();
 }
 
+var _52_ranknotice_default;
+function init__52_ranknotice() {
+	return (init__52_ranknotice = __esmMin((() => {
+		_52_ranknotice_default = "\n$R .ef-rankup {\n  --ef-rk-tint: var(--ef-accent);\n  --ef-rk-step: .34s;\n  --ef-rk-beam: calc(2.55s + var(--ef-rk-step) * 5);\n  --ef-rk-drop: calc(var(--ef-rk-beam) + .02s);\n  --ef-rk-t: calc(var(--ef-rk-beam) + .23s);\n  --ef-rk-hit: var(--ef-rk-t);\n  --ef-rk-bar: clamp(46px, 10.5cqh, 84px);\n  position: absolute;\n  inset: 0;\n  z-index: 31;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  overflow: hidden;\n  color: var(--ef-fg);\n}\n$R .ef-rankup[data-tier=iron] { --ef-rk-tint: #9a96a3; }\n$R .ef-rankup[data-tier=bronze] { --ef-rk-tint: #c58d62; }\n$R .ef-rankup[data-tier=silver] { --ef-rk-tint: #adbfce; }\n$R .ef-rankup[data-tier=gold] { --ef-rk-tint: #d8b26a; }\n$R .ef-rankup[data-tier=platinum] { --ef-rk-tint: #5cc4b6; }\n$R .ef-rankup[data-tier=emerald] { --ef-rk-tint: #52cf90; }\n$R .ef-rankup[data-tier=diamond] { --ef-rk-tint: #88aaff; }\n$R .ef-rankup[data-tier=master] { --ef-rk-tint: #c480f5; }\n$R .ef-rankup[data-tier=grandmaster] { --ef-rk-tint: #ee6d65; }\n$R .ef-rankup[data-tier=challenger] { --ef-rk-tint: #f2d68c; }\n$R .ef-rankup { --ef-rk-hue: 42deg; --ef-rk-fire: var(--ef-rk-hue); --ef-rk-sat: 1; --ef-rk-wing: -54%; }\n$R .ef-rankup[data-tier=iron] { --ef-rk-hue: 28deg; --ef-rk-sat: .2; }\n$R .ef-rankup[data-tier=bronze] { --ef-rk-hue: 20deg; --ef-rk-sat: .75; --ef-rk-wing: -56%; }\n$R .ef-rankup[data-tier=silver] { --ef-rk-hue: 210deg; --ef-rk-sat: .25; --ef-rk-wing: -55%; }\n$R .ef-rankup[data-tier=platinum] { --ef-rk-hue: 172deg; --ef-rk-wing: -53%; }\n$R .ef-rankup[data-tier=emerald] { --ef-rk-hue: 145deg; --ef-rk-wing: -53%; }\n$R .ef-rankup[data-tier=diamond] { --ef-rk-hue: 222deg; --ef-rk-wing: -48%; }\n$R .ef-rankup[data-tier=master] { --ef-rk-hue: 285deg; --ef-rk-wing: -50%; }\n$R .ef-rankup[data-tier=grandmaster] { --ef-rk-hue: 2deg; --ef-rk-wing: -50%; }\n$R .ef-rankup[data-tier=challenger] { --ef-rk-hue: 200deg; --ef-rk-fire: 40deg; --ef-rk-wing: -51%; }\n\n$R .ef-rankup-fx {\n  position: absolute;\n  inset: 0;\n  pointer-events: none;\n  background:\n    linear-gradient(90deg, transparent, rgba(27, 43, 72, .5) 50%, transparent) center / 620px 100% no-repeat,\n    rgba(8, 9, 22, .965);\n  animation: ef-rk-fade .35s ease both;\n}\n$R .ef-rankup-fx::after {\n  content: \"\";\n  position: absolute;\n  inset: calc(var(--ef-rk-bar) + 14px) 22px;\n  background: var(--ef-crop-mark);\n  animation: ef-rk-fade .4s ease 1.55s both;\n}\n\n$R .ef-rankup-bar {\n  position: absolute;\n  left: 0;\n  right: 0;\n  z-index: 3;\n  height: 50%;\n  background: var(--ef-hatch-light), #04050c;\n  pointer-events: none;\n  animation: ef-rk-letterbox 1.75s both, ef-rk-kick .45s cubic-bezier(.2, .8, .2, 1) var(--ef-rk-hit);\n}\n$R .ef-rankup-bar[data-at=top] { --ef-rk-kick: -12px; top: 0; transform: translateY(calc(-100% + var(--ef-rk-bar))); }\n$R .ef-rankup-bar[data-at=bottom] { --ef-rk-kick: 12px; bottom: 0; transform: translateY(calc(100% - var(--ef-rk-bar))); }\n$R .ef-rankup:not([data-leaving]):is([data-setup], [data-original=wait]) .ef-rankup-bar { animation-play-state: running, paused; }\n$R .ef-rankup-hush {\n  position: absolute;\n  inset: 0;\n  z-index: 2;\n  background: radial-gradient(ellipse at 50% 50%, transparent 12%, rgba(0, 0, 0, .8) 62%);\n  opacity: 0;\n  pointer-events: none;\n  animation: ef-rk-hush .7s ease-in calc(var(--ef-rk-hit) - .7s);\n}\n$R .ef-rankup-impact {\n  position: absolute;\n  inset: 0;\n  z-index: 2;\n  background: #fff;\n  opacity: 0;\n  pointer-events: none;\n}\n$R .ef-rankup-impact[data-of=flash] { animation: ef-rk-impact-a .28s steps(1) var(--ef-rk-hit); }\n$R .ef-rankup-impact[data-of=invert] { mix-blend-mode: difference; animation: ef-rk-impact-b .28s steps(1) var(--ef-rk-hit); }\n$R .ef-rankup-bar::before {\n  content: \"\";\n  position: absolute;\n  left: 40px;\n  right: 40px;\n  height: 5px;\n  background: repeating-linear-gradient(90deg, var(--ef-tick) 0 1px, transparent 1px 12px);\n}\n$R .ef-rankup-bar::after {\n  content: \"\";\n  position: absolute;\n  width: 64px;\n  height: 3px;\n  background: var(--ef-chroma);\n}\n$R .ef-rankup-bar[data-at=top]::before { bottom: 7px; }\n$R .ef-rankup-bar[data-at=bottom]::before { top: 7px; }\n$R .ef-rankup-bar[data-at=top]::after { left: 40px; bottom: -1px; }\n$R .ef-rankup-bar[data-at=bottom]::after { right: 40px; top: -1px; }\n$R .ef-rankup-bar > i {\n  position: absolute;\n  left: 0;\n  right: 0;\n  height: 1px;\n  background: linear-gradient(90deg, transparent, var(--ef-rk-tint) 8% 92%, transparent);\n  box-shadow: 0 0 12px var(--ef-rk-tint);\n  opacity: .5;\n  animation: ef-rk-edge 1s ease-out var(--ef-rk-hit);\n}\n$R .ef-rankup-bar[data-at=top] > i { bottom: 0; }\n$R .ef-rankup-bar[data-at=bottom] > i { top: 0; }\n\n$R .ef-rankup-tag {\n  position: absolute;\n  z-index: 1;\n  color: var(--ef-fg-muted);\n  font: 700 10px / 1 var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .3em;\n  white-space: pre;\n  pointer-events: none;\n  animation: ef-rk-type .45s steps(16) 1.5s both;\n}\n$R .ef-rankup-tag[data-at=tl] { left: 40px; bottom: calc(var(--ef-rk-bar) / 2 - 3px); }\n$R .ef-rankup-tag[data-at=tr] { right: 40px; bottom: calc(var(--ef-rk-bar) / 2 - 7px); animation-delay: 1.6s; }\n$R .ef-rankup-tag[data-at=bl] { left: 40px; top: calc(var(--ef-rk-bar) / 2 - 3px); animation-delay: 1.65s; }\n$R .ef-rankup-tag[data-at=br] { right: 40px; top: calc(var(--ef-rk-bar) / 2 - 3px); animation-delay: 1.75s; }\n$R .ef-rankup-sync { left: 50%; bottom: calc(var(--ef-rk-bar) / 2 - 3px); translate: -50% 0; animation-delay: 1.7s; }\n$R .ef-rankup-sync i {\n  display: inline-block;\n  min-width: 3ch;\n  color: var(--ef-rk-tint);\n  font-style: normal;\n  font-variant-numeric: tabular-nums;\n  text-align: right;\n  counter-reset: ef-rk-pct var(--ef-rk-pct);\n  animation: ef-rk-sync var(--ef-rk-hit) cubic-bezier(.5, 0, .9, .6) both, ef-rk-charged 1.2s ease-out var(--ef-rk-hit);\n}\n$R .ef-rankup-sync i::after { content: counter(ef-rk-pct, decimal-leading-zero); }\n\n$R .ef-rankup-seam {\n  position: absolute;\n  left: 0;\n  right: 0;\n  top: 50%;\n  z-index: 4;\n  height: 2px;\n  margin-top: -1px;\n  background: linear-gradient(90deg, transparent, var(--ef-rk-tint) 12% 88%, transparent);\n  box-shadow: 0 0 16px var(--ef-rk-tint);\n  opacity: 0;\n  pointer-events: none;\n  animation: ef-rk-seam 1.45s linear both;\n}\n$R .ef-rankup-lock {\n  position: absolute;\n  left: 50%;\n  top: 50%;\n  z-index: 4;\n  width: 360px;\n  height: 62px;\n  margin: -31px 0 0 -180px;\n  color: var(--ef-fg-muted);\n  font: 700 10px / 1 var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .34em;\n  text-align: center;\n  white-space: nowrap;\n  opacity: 0;\n  pointer-events: none;\n  animation: ef-rk-lock 1.3s linear both;\n}\n$R .ef-rankup-lock span,\n$R .ef-rankup-lock b {\n  position: absolute;\n  left: 0;\n  right: 0;\n  top: 6px;\n}\n$R .ef-rankup-lock span { animation: ef-rk-lock-a 1.3s linear both; }\n$R .ef-rankup-lock b { color: var(--ef-rk-tint); font-weight: 800; animation: ef-rk-lock-b 1.3s linear both; }\n$R .ef-rankup-lock i {\n  position: absolute;\n  left: 50%;\n  bottom: 8px;\n  width: 164px;\n  height: 4px;\n  margin-left: -82px;\n  background: repeating-linear-gradient(90deg, var(--ef-rk-tint) 0 8px, transparent 8px 12px);\n  animation: ef-rk-lock-c 1.3s linear both;\n}\n$R .ef-rankup-scan {\n  position: absolute;\n  left: 0;\n  right: 0;\n  top: 0;\n  z-index: 1;\n  height: 64px;\n  margin-top: -64px;\n  border-bottom: 1px solid var(--ef-rk-tint);\n  background: linear-gradient(to bottom, transparent, var(--ef-rk-tint));\n  opacity: 0;\n  pointer-events: none;\n  animation: ef-rk-scan .9s cubic-bezier(.45, 0, .55, 1) 1.3s;\n}\n$R .ef-rankup-side {\n  position: absolute;\n  top: calc(var(--ef-rk-bar) + 34px);\n  bottom: calc(var(--ef-rk-bar) + 34px);\n  z-index: 1;\n  width: 9px;\n  background: repeating-linear-gradient(to bottom, var(--ef-tick) 0 1px, transparent 1px 9px);\n  pointer-events: none;\n  animation: ef-rk-side .5s cubic-bezier(.2, .8, .2, 1) 1.45s both;\n}\n$R .ef-rankup-side[data-at=l] { left: 40px; }\n$R .ef-rankup-side[data-at=r] { right: 40px; }\n$R .ef-rankup-side b {\n  position: absolute;\n  top: 0;\n  bottom: 0;\n  left: 4px;\n  width: 2px;\n  background: var(--ef-rk-tint);\n  opacity: .6;\n  transform-origin: 50% 100%;\n  animation: ef-rk-charge var(--ef-rk-hit) linear both, ef-rk-charged 1.2s ease-out var(--ef-rk-hit);\n}\n$R .ef-rankup:not([data-leaving]):is([data-setup], [data-original=wait]) :is(.ef-rankup-body, .ef-rankup-body *, .ef-rk-live) { animation-play-state: paused; }\n$R .ef-rankup[data-original=wait] .ef-rankup-orig { opacity: 0; }\n$R .ef-rankup-tag b {\n  display: inline-block;\n  padding: 4px 9px 4px 12px;\n  color: var(--ef-ink);\n  background: var(--ef-gold);\n  font-weight: 800;\n  text-transform: uppercase;\n}\n\n$R .ef-rankup-body {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 10px;\n  text-align: center;\n  translate: 0 var(--ef-rk-lift, 0px);\n  animation: ef-rk-shake .5s linear var(--ef-rk-hit), ef-rk-lift .6s cubic-bezier(.4, 0, .2, 1) calc(var(--ef-rk-t) + .25s) forwards;\n}\n\n$R .ef-rankup-stage {\n  --ef-rk-h: clamp(190px, 36cqh, 300px);\n  --ef-rk-core: calc(var(--ef-rk-h) * .27);\n  position: relative;\n  width: 320px;\n  height: var(--ef-rk-h);\n  margin-bottom: 18px;\n}\n$R .ef-rankup-body > :not(.ef-rankup-stage) { position: relative; z-index: 1; }\n$R .ef-rankup-orig {\n  position: absolute;\n  left: 50%;\n  top: 50%;\n  width: calc(var(--ef-rk-h) * 4.129);\n  height: calc(var(--ef-rk-h) * 2.3226);\n  transform: translate(-50%, -50%);\n  pointer-events: none;\n  -webkit-mask-image: linear-gradient(to right, transparent 4%, #000 29%, #000 71%, transparent 96%), linear-gradient(to bottom, rgba(0, 0, 0, 0) 14.6%, rgba(0, 0, 0, .03) 16%, rgba(0, 0, 0, .16) 18.2%, rgba(0, 0, 0, .35) 20.4%, rgba(0, 0, 0, .58) 22.5%, rgba(0, 0, 0, .78) 24.7%, rgba(0, 0, 0, .94) 26.8%, rgba(0, 0, 0, 1) 29%, rgba(0, 0, 0, 1) var(--ef-rk-soft), rgba(0, 0, 0, .94) calc(var(--ef-rk-soft) + (85.4% - var(--ef-rk-soft)) * .153), rgba(0, 0, 0, .78) calc(var(--ef-rk-soft) + (85.4% - var(--ef-rk-soft)) * .299), rgba(0, 0, 0, .58) calc(var(--ef-rk-soft) + (85.4% - var(--ef-rk-soft)) * .451), rgba(0, 0, 0, .35) calc(var(--ef-rk-soft) + (85.4% - var(--ef-rk-soft)) * .597), rgba(0, 0, 0, .16) calc(var(--ef-rk-soft) + (85.4% - var(--ef-rk-soft)) * .75), rgba(0, 0, 0, .03) calc(var(--ef-rk-soft) + (85.4% - var(--ef-rk-soft)) * .903), rgba(0, 0, 0, 0) 85.4%);\n  -webkit-mask-composite: source-in;\n}\n$R .ef-rankup-orig:not([data-over]) { animation: ef-rk-soften 1.5s linear both; }\n$R .ef-rankup-orig video {\n  position: absolute;\n  left: 0;\n  top: 50%;\n  width: 100%;\n  max-width: none;\n  height: 70.833%;\n  transform: translateY(-50%);\n}\n$R .ef-rankup-orig[data-over] video { z-index: 1; height: 100%; }\n$R .ef-rankup-lottie {\n  position: absolute;\n  left: 0;\n  top: 50%;\n  width: 100%;\n  height: 71.111%;\n  transform: translateY(-50%);\n  overflow: hidden;\n}\n$R .ef-rankup-orig[data-over] .ef-rankup-lottie { animation: ef-rk-dim 4s linear; }\n$R .ef-rankup-lottie svg {\n  position: absolute;\n  left: 0;\n  top: 50%;\n  width: 100% !important;\n  height: 140.625% !important;\n  transform: translateY(-50%) !important;\n}\n$R .ef-rankup-stage > .ef-rankup-vfx {\n  position: absolute;\n  left: 50%;\n  top: 53%;\n  width: auto;\n  max-width: none;\n  pointer-events: none;\n  opacity: 0;\n  translate: -50% -50%;\n}\n$R .ef-rankup-vfx[data-of=ring] {\n  height: calc(var(--ef-rk-h) * 2.3);\n  filter: hue-rotate(calc(var(--ef-rk-hue) - 225deg)) saturate(var(--ef-rk-sat));\n  animation: ef-rk-vfx-ring calc(var(--ef-rk-hit) + .5s) linear both;\n}\n$R .ef-rankup-vfx[data-of=flame] {\n  height: calc(var(--ef-rk-h) * 2.9);\n  translate: -50% -61%;\n  filter: hue-rotate(var(--ef-rk-fire)) saturate(var(--ef-rk-sat)) brightness(1.2);\n}\n$R .ef-rankup-vfx[data-of=wings] {\n  height: calc(var(--ef-rk-h) * 1.5);\n  translate: -50% var(--ef-rk-wing);\n  transition: opacity 1.2s ease;\n}\n$R .ef-rankup-vfx[data-of=blast] {\n  height: calc(var(--ef-rk-h) * 3);\n  filter: hue-rotate(calc(var(--ef-rk-hue) - 195deg)) saturate(var(--ef-rk-sat));\n}\n$R .ef-rankup-vfx:is([data-of=flame], [data-of=blast])[data-on] { opacity: 1; }\n$R .ef-rankup-vfx[data-of=wings][data-on] { opacity: .9; }\n@keyframes ef-rk-vfx-ring {\n  0% { opacity: 0; scale: 1.5; }\n  35% { opacity: .55; }\n  86% { opacity: .95; scale: .82; }\n  90% { opacity: 1; scale: .7; }\n  100% { opacity: 0; scale: 2.1; }\n}\n$R .ef-rankup-stage > i,\n$R .ef-rankup-ghost,\n$R .ef-rankup-arcs {\n  position: absolute;\n  left: 50%;\n  top: 53%;\n  pointer-events: none;\n}\n\n$R .ef-rankup-stage > .ef-rankup-aura {\n  width: calc(var(--ef-rk-h) * 2.4);\n  height: calc(var(--ef-rk-h) * 2.4);\n  margin: calc(var(--ef-rk-h) * -1.2) 0 0 calc(var(--ef-rk-h) * -1.2);\n  border-radius: 50%;\n  background: radial-gradient(circle, var(--ef-rk-tint) 0, transparent 62%);\n  mix-blend-mode: screen;\n  opacity: 0;\n  animation: ef-rk-aura-in 1.2s ease-out var(--ef-rk-hit) forwards, ef-rk-aura 4.2s ease-in-out calc(var(--ef-rk-hit) + 1.2s) infinite alternate;\n}\n$R .ef-rankup-stage > .ef-rankup-rays {\n  width: calc(var(--ef-rk-h) * 3.4);\n  height: calc(var(--ef-rk-h) * 3.4);\n  margin: calc(var(--ef-rk-h) * -1.7) 0 0 calc(var(--ef-rk-h) * -1.7);\n  border-radius: 50%;\n  background: repeating-conic-gradient(from 0deg, var(--ef-rk-tint) 0 3deg, transparent 3deg 17deg, var(--ef-rk-tint) 17deg 18.5deg, transparent 18.5deg 30deg);\n  -webkit-mask: radial-gradient(circle, #000 8%, transparent 66%);\n  opacity: 0;\n  animation: ef-rk-rays-in 1.6s ease-out var(--ef-rk-hit) forwards, ef-rk-spin 80s linear var(--ef-rk-hit) infinite;\n}\n$R .ef-rankup-stage > .ef-rankup-lines {\n  width: calc(var(--ef-rk-h) * 6);\n  height: calc(var(--ef-rk-h) * 6);\n  margin: calc(var(--ef-rk-h) * -3) 0 0 calc(var(--ef-rk-h) * -3);\n  border-radius: 50%;\n  background: repeating-conic-gradient(from 2deg, #fff 0 .5deg, transparent .5deg 4deg, #fff 4deg 4.25deg, transparent 4.25deg 9deg);\n  -webkit-mask: radial-gradient(circle, transparent 0 15%, #000 30%, #000 69%, transparent 70%);\n  opacity: 0;\n  animation: ef-rk-lines .32s linear var(--ef-rk-hit);\n}\n$R .ef-rankup-stage > .ef-rankup-wave {\n  width: calc(var(--ef-rk-h) * .9);\n  height: calc(var(--ef-rk-h) * .9);\n  margin: calc(var(--ef-rk-h) * -.45) 0 0 calc(var(--ef-rk-h) * -.45);\n  border: 2px solid var(--ef-rk-tint);\n  border-radius: 50%;\n  opacity: 0;\n  animation: ef-rk-wave .8s cubic-bezier(.1, .7, .3, 1) var(--ef-rk-hit);\n}\n$R .ef-rankup-wave + .ef-rankup-wave { border-color: #fff; animation-delay: calc(var(--ef-rk-hit) + .14s); }\n$R .ef-rankup-stage > .ef-rankup-chip {\n  --ef-rk-a: 0deg;\n  width: 28px;\n  height: 2px;\n  margin: -1px 0 0 -14px;\n  background: linear-gradient(90deg, transparent, var(--ef-rk-tint), #fff);\n  opacity: 0;\n  animation: ef-rk-chip .75s cubic-bezier(.1, .7, .3, 1) var(--ef-rk-hit);\n}\n$R .ef-rankup-stage > .ef-rankup-mote {\n  --ef-rk-mx: 0px;\n  --ef-rk-md: 0s;\n  width: 2px;\n  height: 2px;\n  margin: calc(var(--ef-rk-h) * .45) 0 0 var(--ef-rk-mx);\n  border-radius: 50%;\n  background: var(--ef-rk-tint);\n  box-shadow: 0 0 6px var(--ef-rk-tint);\n  opacity: 0;\n  animation: ef-rk-mote 5.6s linear calc(var(--ef-rk-hit) + var(--ef-rk-md)) infinite;\n}\n$R .ef-rankup-mote[data-n=\"1\"] { --ef-rk-mx: -150px; }\n$R .ef-rankup-mote[data-n=\"2\"] { --ef-rk-mx: -96px; --ef-rk-md: 1.3s; }\n$R .ef-rankup-mote[data-n=\"3\"] { --ef-rk-mx: -52px; --ef-rk-md: 2.6s; }\n$R .ef-rankup-mote[data-n=\"4\"] { --ef-rk-mx: 38px; --ef-rk-md: .7s; }\n$R .ef-rankup-mote[data-n=\"5\"] { --ef-rk-mx: 84px; --ef-rk-md: 3.4s; }\n$R .ef-rankup-mote[data-n=\"6\"] { --ef-rk-mx: 132px; --ef-rk-md: 1.9s; }\n$R .ef-rankup-mote[data-n=\"7\"] { --ef-rk-mx: -120px; --ef-rk-md: 4.2s; }\n$R .ef-rankup-mote[data-n=\"8\"] { --ef-rk-mx: 110px; --ef-rk-md: 4.8s; }\n\n$R .ef-rankup-stage > .ef-rankup-ring {\n  width: calc(var(--ef-rk-h) * 1.34);\n  height: calc(var(--ef-rk-h) * 1.34);\n  margin: calc(var(--ef-rk-h) * -.67) 0 0 calc(var(--ef-rk-h) * -.67);\n  border: 1px dashed var(--ef-rk-tint);\n  border-radius: 50%;\n  opacity: 0;\n  animation: ef-rk-ring-in var(--ef-rk-hit) cubic-bezier(.6, 0, .9, .5) both, ef-rk-ring-hit .9s cubic-bezier(.1, .7, .3, 1) var(--ef-rk-hit) forwards, ef-rk-spin 26s linear infinite;\n}\n$R .ef-rankup-stage > .ef-rankup-ring[data-of=arc] {\n  width: calc(var(--ef-rk-h) * 1.62);\n  height: calc(var(--ef-rk-h) * 1.62);\n  margin: calc(var(--ef-rk-h) * -.81) 0 0 calc(var(--ef-rk-h) * -.81);\n  border: 0;\n  background: conic-gradient(var(--ef-rk-tint) 0 44deg, transparent 44deg 120deg, var(--ef-rk-tint) 120deg 164deg, transparent 164deg 240deg, var(--ef-rk-tint) 240deg 284deg, transparent 284deg);\n  -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));\n  animation-duration: var(--ef-rk-hit), .9s, 40s;\n  animation-direction: normal, normal, reverse;\n}\n$R .ef-rankup-stage > .ef-rankup-echo {\n  width: var(--ef-rk-h);\n  height: var(--ef-rk-h);\n  margin: calc(var(--ef-rk-h) * -.5) 0 0 calc(var(--ef-rk-h) * -.5);\n  border: 1px solid var(--ef-rk-tint);\n  border-radius: 50%;\n  opacity: 0;\n  animation: ef-rk-echo 3.8s cubic-bezier(.2, .6, .3, 1) calc(var(--ef-rk-hit) + 1.6s) infinite;\n}\n$R .ef-rankup-stage > .ef-rankup-pull {\n  --ef-rk-a: 0deg;\n  width: calc(var(--ef-rk-h) * .34);\n  height: 1px;\n  margin: 0 0 0 calc(var(--ef-rk-h) * -.17);\n  background: linear-gradient(90deg, var(--ef-rk-tint), transparent);\n  opacity: 0;\n  animation: ef-rk-pull-a var(--ef-rk-hit) linear both;\n}\n$R .ef-rankup-stage > .ef-rankup-pull[data-odd] { animation-name: ef-rk-pull-b; }\n$R .ef-rankup-stage > .ef-rankup-pillar {\n  width: calc(var(--ef-rk-h) * .5);\n  height: calc(var(--ef-rk-h) * 4.4);\n  margin: calc(var(--ef-rk-h) * -2.2) 0 0 calc(var(--ef-rk-h) * -.25);\n  background: linear-gradient(90deg, transparent, var(--ef-rk-tint) 38%, #fff 50%, var(--ef-rk-tint) 62%, transparent);\n  -webkit-mask: linear-gradient(to bottom, transparent, #000 30% 70%, transparent);\n  mix-blend-mode: screen;\n  opacity: 0;\n  animation: ef-rk-pillar .6s cubic-bezier(.1, .7, .3, 1) var(--ef-rk-hit);\n}\n$R .ef-rankup-stage > .ef-rankup-flare {\n  --ef-rk-a: 0deg;\n  width: calc(var(--ef-rk-h) * 7);\n  height: 10px;\n  margin: -5px 0 0 calc(var(--ef-rk-h) * -3.5);\n  background: radial-gradient(ellipse closest-side, #fff, var(--ef-rk-tint) 30%, transparent);\n  mix-blend-mode: screen;\n  opacity: 0;\n  animation: ef-rk-flare .7s cubic-bezier(.1, .7, .3, 1) var(--ef-rk-hit);\n}\n$R .ef-rankup-stage > .ef-rankup-flare[data-x] {\n  width: calc(var(--ef-rk-h) * 4.4);\n  height: 6px;\n  margin: -3px 0 0 calc(var(--ef-rk-h) * -2.2);\n  animation-delay: calc(var(--ef-rk-hit) + .07s);\n}\n$R .ef-rankup-stage > .ef-rankup-fleck {\n  --ef-rk-a: 0deg;\n  --ef-rk-d: 1;\n  --ef-rk-w: 0s;\n  width: 3px;\n  height: 3px;\n  margin: -1.5px 0 0 -1.5px;\n  border-radius: 50%;\n  background: #fff;\n  box-shadow: 0 0 6px 1px var(--ef-rk-tint);\n  opacity: 0;\n  animation: ef-rk-fleck 1.5s cubic-bezier(.1, .7, .3, 1) calc(var(--ef-rk-hit) + var(--ef-rk-w)), ef-rk-fall 1.5s cubic-bezier(.6, 0, 1, .7) calc(var(--ef-rk-hit) + var(--ef-rk-w));\n}\n$R .ef-rankup-word {\n  position: absolute;\n  left: 50%;\n  top: 53%;\n  color: transparent;\n  font: 800 clamp(110px, 27cqh, 210px) / 1 var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .04em;\n  text-transform: uppercase;\n  white-space: nowrap;\n  -webkit-text-stroke: 1px var(--ef-rk-tint);\n  translate: -50% -50%;\n  opacity: 0;\n  pointer-events: none;\n  -webkit-user-select: none;\n  animation: ef-rk-word 1.1s cubic-bezier(.1, .7, .2, 1) var(--ef-rk-hit) forwards;\n}\n\n$R .ef-rankup-stage > :is(.ef-rankup-swarm, .ef-rankup-burst, .ef-rankup-ash, .ef-rankup-glint) {\n  width: 2px;\n  height: 2px;\n  margin: -1px 0 0 -1px;\n  border-radius: 50%;\n  color: var(--ef-rk-tint);\n  font-size: calc(var(--ef-rk-h) / 100);\n  box-shadow: var(--ef-rk-dots);\n  opacity: 0;\n}\n$R .ef-rankup-stage > .ef-rankup-swarm { animation: ef-rk-swarm-a var(--ef-rk-hit) linear both; }\n$R .ef-rankup-stage > .ef-rankup-swarm[data-odd] { color: #fff; animation-name: ef-rk-swarm-b; }\n$R .ef-rankup-stage > .ef-rankup-burst {\n  --ef-rk-s: 2;\n  --ef-rk-w: 0s;\n  animation: ef-rk-burst 1.3s cubic-bezier(.08, .7, .2, 1) calc(var(--ef-rk-hit) + var(--ef-rk-w));\n}\n$R .ef-rankup-stage > .ef-rankup-burst[data-n=\"2\"] { --ef-rk-s: 2.5; --ef-rk-w: .05s; color: #fff; animation-duration: 1.6s; }\n$R .ef-rankup-stage > .ef-rankup-burst[data-n=\"3\"] { --ef-rk-s: 3; --ef-rk-w: .1s; animation-duration: 1.9s; }\n$R .ef-rankup-stage > .ef-rankup-burst[data-n=\"4\"] { --ef-rk-s: 3.5; --ef-rk-w: .16s; color: #fff; animation-duration: 2.2s; }\n$R .ef-rankup-stage > .ef-rankup-ash { animation: ef-rk-ash 3.4s cubic-bezier(.3, 0, .8, .6) calc(var(--ef-rk-hit) + .2s); }\n$R .ef-rankup-stage > .ef-rankup-glint { color: #fff; animation: ef-rk-glint 1.9s ease-in-out calc(var(--ef-rk-hit) + .6s) infinite alternate; }\n$R .ef-rankup-stage > .ef-rankup-glint[data-odd] { color: var(--ef-rk-tint); animation-duration: 2.7s; animation-delay: calc(var(--ef-rk-hit) + 1.4s); }\n$R .ef-rankup-stage > .ef-rankup-dust {\n  --ef-rk-o: .75;\n  width: calc(var(--ef-rk-h) * 4.2);\n  height: calc(var(--ef-rk-h) * 2.2);\n  margin: calc(var(--ef-rk-h) * -1.1) 0 0 calc(var(--ef-rk-h) * -2.1);\n  overflow: hidden;\n  -webkit-mask: linear-gradient(to bottom, transparent, #000 22% 70%, transparent);\n  color: var(--ef-rk-tint);\n  font-size: calc(var(--ef-rk-h) / 100);\n  opacity: 0;\n  animation: ef-rk-dust-in 1.4s ease-out var(--ef-rk-hit) forwards;\n}\n$R .ef-rankup-stage > .ef-rankup-dust[data-odd] { --ef-rk-o: .45; color: #fff; }\n$R .ef-rankup-dust::before,\n$R .ef-rankup-drift::before {\n  content: \"\";\n  position: absolute;\n  left: 50%;\n  top: 0;\n  width: 2px;\n  height: 2px;\n  border-radius: 50%;\n  box-shadow: var(--ef-rk-dots);\n  animation: ef-rk-dust 11s linear infinite;\n}\n$R .ef-rankup-dust[data-odd]::before { width: 1px; height: 1px; animation-duration: 17s; }\n$R .ef-rankup-drift {\n  position: absolute;\n  inset: 0;\n  overflow: hidden;\n  color: var(--ef-rk-tint);\n  opacity: 0;\n  pointer-events: none;\n  animation: ef-rk-drift-in 2s ease-out var(--ef-rk-hit) forwards;\n}\n$R .ef-rankup-drift::before { animation: ef-rk-drift 28s linear infinite; }\n\n$R .ef-rankup-stage > .ef-rankup-mist {\n  width: calc(var(--ef-rk-h) * 2.4);\n  height: calc(var(--ef-rk-h) * 1.5);\n  margin: calc(var(--ef-rk-h) * -.75) 0 0 calc(var(--ef-rk-h) * -1.2);\n  border-radius: 50%;\n  background:\n    radial-gradient(closest-side, rgba(190, 205, 235, .5), transparent),\n    radial-gradient(closest-side at 35% 60%, var(--ef-rk-tint), transparent 70%);\n  opacity: 0;\n  animation: ef-rk-mist var(--ef-rk-hit) cubic-bezier(.5, 0, .9, .5) both;\n}\n$R .ef-rankup-stage > .ef-rankup-smoke {\n  --ef-rk-a: 0deg;\n  --ef-rk-d: 1;\n  --ef-rk-w: 0s;\n  width: calc(var(--ef-rk-h) * .9);\n  height: calc(var(--ef-rk-h) * .9);\n  margin: calc(var(--ef-rk-h) * -.45) 0 0 calc(var(--ef-rk-h) * -.45);\n  border-radius: 50%;\n  background:\n    radial-gradient(closest-side at 38% 44%, rgba(255, 255, 255, .55), transparent 70%),\n    radial-gradient(closest-side at 64% 58%, var(--ef-rk-tint), transparent 75%),\n    radial-gradient(closest-side at 46% 66%, rgba(170, 182, 205, .7), transparent 80%);\n  opacity: 0;\n  animation: ef-rk-smoke 2.8s cubic-bezier(.1, .6, .3, 1) calc(var(--ef-rk-hit) + var(--ef-rk-w));\n}\n$R .ef-rankup-stage > .ef-rankup-wisp {\n  --ef-rk-x: 0;\n  --ef-rk-w: 0s;\n  width: calc(var(--ef-rk-h) * .6);\n  height: calc(var(--ef-rk-h) * .85);\n  margin: calc(var(--ef-rk-h) * -.42) 0 0 calc(var(--ef-rk-h) * -.3);\n  border-radius: 50%;\n  background:\n    radial-gradient(closest-side, rgba(200, 210, 232, .6), transparent),\n    radial-gradient(closest-side at 60% 40%, var(--ef-rk-tint), transparent 70%);\n  opacity: 0;\n  animation: ef-rk-wisp 6.4s ease-in-out calc(var(--ef-rk-hit) + .5s + var(--ef-rk-w)) infinite;\n}\n$R .ef-rankup-stage > .ef-rankup-trail {\n  --ef-rk-a: 0deg;\n  --ef-rk-d: 1;\n  --ef-rk-w: 0s;\n  width: 14px;\n  height: 2px;\n  margin: -1px 0 0 -7px;\n  border-radius: 1px;\n  background: linear-gradient(90deg, transparent, var(--ef-rk-tint), #fff);\n  opacity: 0;\n  animation: ef-rk-trail .75s cubic-bezier(.1, .7, .3, 1) calc(var(--ef-rk-hit) + var(--ef-rk-w)), ef-rk-sag .75s cubic-bezier(.6, 0, 1, .7) calc(var(--ef-rk-hit) + var(--ef-rk-w));\n}\n\n$R .ef-rankup-ghost {\n  color: transparent;\n  font: 800 clamp(120px, 30cqh, 230px) / 1 var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .04em;\n  text-transform: uppercase;\n  white-space: nowrap;\n  -webkit-text-stroke: 1px rgba(239, 225, 214, .1);\n  transform: translate(-50%, -50%);\n  -webkit-user-select: none;\n}\n$R .ef-rankup-ghost[data-of=old] { opacity: 0; animation: ef-rk-ghost-out 1.4s linear both; }\n$R .ef-rankup-ghost[data-of=new] { -webkit-text-stroke-color: var(--ef-rk-tint); opacity: .22; animation: ef-rk-ghost-in .9s cubic-bezier(.2, .8, .2, 1) var(--ef-rk-t) both; }\n\n$R .ef-rankup-rail {\n  width: 1px;\n  height: 200cqh;\n  margin: -100cqh 0 0 0;\n  background: repeating-linear-gradient(to bottom, var(--ef-tick) 0 6px, transparent 6px 14px);\n  opacity: .5;\n}\n$R .ef-rankup-frame {\n  width: calc(var(--ef-rk-h) + 150px);\n  height: calc(var(--ef-rk-h) + 44px);\n  margin: calc(var(--ef-rk-h) * -.5 - 22px) 0 0 calc(var(--ef-rk-h) * -.5 - 75px);\n  background: var(--ef-crop-mark);\n  animation: ef-rk-frame .5s cubic-bezier(.2, .8, .2, 1) var(--ef-rk-t) both;\n}\n$R .ef-rankup-shock {\n  width: 100cqw;\n  height: 1px;\n  margin-left: -50cqw;\n  background: linear-gradient(90deg, transparent, var(--ef-rk-tint) 30% 70%, transparent);\n  opacity: 0;\n  animation: ef-rk-shock .8s cubic-bezier(.1, .7, .3, 1) var(--ef-rk-t);\n}\n$R .ef-rankup-shock[data-at=gem] {\n  top: calc(53% - var(--ef-rk-core) * .55);\n  width: 520px;\n  margin-left: -260px;\n  background: linear-gradient(90deg, transparent, #fff3c4 40% 60%, transparent);\n  animation: ef-rk-shock .6s ease-out calc(1.62s + var(--ef-rk-step) * 5);\n}\n$R .ef-rankup-pulse {\n  width: 190px;\n  height: 190px;\n  margin: -95px 0 0 -95px;\n  border: 1px solid var(--ef-rk-tint);\n  opacity: 0;\n  transform: rotate(45deg);\n  animation: ef-rk-pulse 1.4s cubic-bezier(.1, .7, .3, 1) var(--ef-rk-t);\n}\n$R .ef-rankup-pulse + .ef-rankup-pulse { animation-delay: calc(var(--ef-rk-t) + .18s); }\n$R .ef-rankup-bloom {\n  width: 560px;\n  height: 560px;\n  margin: -280px 0 0 -280px;\n  border-radius: 50%;\n  background: radial-gradient(circle, rgba(255, 244, 214, .95) 0, rgba(255, 190, 90, .5) 22%, transparent 62%);\n  mix-blend-mode: screen;\n  opacity: 0;\n  animation: ef-rk-bloom .9s ease-out var(--ef-rk-t) both;\n}\n$R .ef-rankup-sparks {\n  width: 760px;\n  height: 760px;\n  margin: -380px 0 0 -380px;\n  border-radius: 50%;\n  background: repeating-conic-gradient(from 3deg, rgba(255, 214, 150, .85) 0 .35deg, transparent .35deg 5deg);\n  -webkit-mask: radial-gradient(circle, transparent 0 24%, #000 30%, transparent 62%);\n  opacity: 0;\n  animation: ef-rk-sparks .9s cubic-bezier(.1, .7, .3, 1) var(--ef-rk-t);\n}\n$R .ef-rankup-streaks {\n  width: 420px;\n  height: 120cqh;\n  margin: -60cqh 0 0 -210px;\n  background: repeating-linear-gradient(90deg, transparent 0 27px, rgba(255, 236, 190, .55) 27px 28px, transparent 28px 61px);\n  -webkit-mask: linear-gradient(90deg, transparent, #000 30% 70%, transparent);\n  opacity: 0;\n  animation: ef-rk-streaks .75s ease-out var(--ef-rk-beam);\n}\n\n$R .ef-rankup-old,\n$R .ef-rankup-new,\n$R .ef-rankup-heart,\n$R .ef-rankup-lit,\n$R .ef-rankup-lit i {\n  position: absolute;\n  inset: 0;\n  pointer-events: none;\n}\n$R .ef-rankup-core,\n$R .ef-rankup-deco {\n  position: absolute;\n  inset: 0;\n  margin: auto;\n  width: auto;\n  max-width: none;\n  height: 100%;\n  -webkit-user-select: none;\n}\n$R .ef-rankup-core { -webkit-mask-image: radial-gradient(circle var(--ef-rk-core) at 50% 53%, #000 calc(100% - 1.5px), transparent 100%); }\n$R .ef-rankup-deco { -webkit-mask-image: radial-gradient(circle var(--ef-rk-core) at 50% 53%, transparent calc(100% - 4px), #000 calc(100% - 2.5px)); }\n$R .ef-rankup-lit i { -webkit-mask: var(--ef-rk-img) center / contain no-repeat; }\n$R .ef-rankup-lit[data-of=heat] { filter: drop-shadow(0 0 10px #ff6a1a); }\n$R .ef-rankup-lit[data-of=heat] i {\n  background: linear-gradient(to top, #fff3c4 0, #ffb347 33%, #ff6a1a 50%, rgba(255, 106, 26, 0) 66%) 0 100% / 100% 300% no-repeat;\n  animation: ef-rk-heat .55s ease-in .45s both;\n}\n$R .ef-rankup-lit[data-of=forge] {\n  filter: drop-shadow(0 0 14px var(--ef-rk-tint));\n  opacity: 0;\n  animation: ef-rk-hot 1.3s linear var(--ef-rk-drop) both;\n}\n$R .ef-rankup-lit[data-of=forge] i { background: linear-gradient(#fff, #fff3c4); }\n\n$R .ef-rankup-old {\n  opacity: 0;\n  transform-origin: 50% 53%;\n  animation: ef-rk-old 1.4s linear both;\n}\n\n$R .ef-rankup-heart { transform-origin: 50% 53%; animation: ef-rk-bump .6s ease-out var(--ef-rk-t); }\n$R .ef-rankup-core[data-of=old] { opacity: 0; animation: ef-rk-core-out calc(var(--ef-rk-beam) - .25s) linear both; }\n$R .ef-rankup-core[data-of=new] { animation: ef-rk-fade .25s linear calc(var(--ef-rk-beam) - .3s) both; }\n$R .ef-rankup-core[data-of=flash] {\n  opacity: 0;\n  filter: brightness(0) invert(1);\n  animation: ef-rk-flash .9s ease-out var(--ef-rk-t);\n}\n$R .ef-rankup-blank {\n  top: calc(53% - var(--ef-rk-core));\n  bottom: auto;\n  display: grid;\n  place-items: center;\n  width: calc(var(--ef-rk-core) * 2);\n  height: calc(var(--ef-rk-core) * 2);\n  margin: 0 auto;\n  border: 1px dashed var(--ef-mark);\n  border-radius: 50%;\n  color: var(--ef-fg-muted);\n  background: rgba(11, 20, 38, .92);\n  font: 700 10px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .26em;\n  text-transform: uppercase;\n  -webkit-mask-image: none;\n}\n\n$R .ef-rankup-plates {\n  position: absolute;\n  left: 50%;\n  top: 53%;\n  width: calc(var(--ef-rk-core) * 2);\n  height: calc(var(--ef-rk-core) * 2);\n  margin: calc(var(--ef-rk-core) * -1) 0 0 calc(var(--ef-rk-core) * -1);\n  border-radius: 50%;\n  overflow: hidden;\n}\n$R .ef-rankup-plates i {\n  --ef-rk-sx: -9px;\n  --ef-rk-sy: 0px;\n  --ef-rk-n: 0;\n  position: absolute;\n  inset: 0;\n  background: var(--ef-rk-img) 50% calc(var(--ef-rk-core) - var(--ef-rk-h) * .53) / auto var(--ef-rk-h) no-repeat;\n  animation: ef-rk-plate .8s cubic-bezier(.2, .8, .2, 1) calc(1.5s + var(--ef-rk-step) * var(--ef-rk-n)) both;\n}\n$R .ef-rankup-plates i[data-side=r] { --ef-rk-sx: 9px; }\n$R .ef-rankup-plates i[data-plate=temple] { --ef-rk-n: 0; --ef-rk-sx: 0px; --ef-rk-sy: -9px; }\n$R .ef-rankup-plates i[data-plate=jaw] { --ef-rk-n: 1; --ef-rk-sx: 0px; --ef-rk-sy: 9px; }\n$R .ef-rankup-plates i[data-plate=cheek] { --ef-rk-n: 2; }\n$R .ef-rankup-plates i[data-plate=ridge] { --ef-rk-n: 3; --ef-rk-sx: 0px; --ef-rk-sy: 9px; }\n$R .ef-rankup-plates i[data-plate=visor] { --ef-rk-n: 4; }\n$R .ef-rankup-plates i[data-plate=gem] { --ef-rk-n: 5; --ef-rk-sx: 0px; --ef-rk-sy: -9px; }\n$R .ef-rankup-plates i[data-plate=temple][data-side=l] { clip-path: polygon(0 28%, 0 0, 50% 0, 50% 6%, 36% 12%, 32% 34%); }\n$R .ef-rankup-plates i[data-plate=temple][data-side=r] { clip-path: polygon(100% 28%, 100% 0, 50% 0, 50% 6%, 64% 12%, 68% 34%); }\n$R .ef-rankup-plates i[data-plate=jaw][data-side=l] { clip-path: polygon(0 100%, 0 74%, 30% 66%, 50% 80%, 50% 100%); }\n$R .ef-rankup-plates i[data-plate=jaw][data-side=r] { clip-path: polygon(100% 100%, 100% 74%, 70% 66%, 50% 80%, 50% 100%); }\n$R .ef-rankup-plates i[data-plate=cheek][data-side=l] { clip-path: polygon(0 74%, 0 46%, 30% 50%, 30% 66%); }\n$R .ef-rankup-plates i[data-plate=cheek][data-side=r] { clip-path: polygon(100% 74%, 100% 46%, 70% 50%, 70% 66%); }\n$R .ef-rankup-plates i[data-plate=ridge][data-side=l] { clip-path: polygon(30% 50%, 50% 40%, 50% 80%, 30% 66%); }\n$R .ef-rankup-plates i[data-plate=ridge][data-side=r] { clip-path: polygon(70% 50%, 50% 40%, 50% 80%, 70% 66%); }\n$R .ef-rankup-plates i[data-plate=visor][data-side=l] { clip-path: polygon(0 46%, 0 28%, 32% 34%, 50% 40%, 30% 50%); }\n$R .ef-rankup-plates i[data-plate=visor][data-side=r] { clip-path: polygon(100% 46%, 100% 28%, 68% 34%, 50% 40%, 70% 50%); }\n$R .ef-rankup-plates i[data-plate=gem][data-side=l] { clip-path: polygon(32% 34%, 36% 12%, 50% 6%, 50% 40%); }\n$R .ef-rankup-plates i[data-plate=gem][data-side=r] { clip-path: polygon(68% 34%, 64% 12%, 50% 6%, 50% 40%); }\n\n$R .ef-rankup-halo {\n  position: absolute;\n  left: 50%;\n  top: 53%;\n  width: calc(var(--ef-rk-core) * 2 + 8px);\n  height: calc(var(--ef-rk-core) * 2 + 8px);\n  margin: calc(var(--ef-rk-core) * -1 - 4px) 0 0 calc(var(--ef-rk-core) * -1 - 4px);\n  border: 2px solid currentColor;\n  border-radius: 50%;\n  box-shadow: 0 0 18px currentColor, inset 0 0 14px currentColor;\n  color: var(--ef-rk-tint);\n  opacity: 0;\n  animation: ef-rk-halo calc(var(--ef-rk-t) - .45s) linear 1.05s both;\n}\n$R .ef-rankup-flame {\n  position: absolute;\n  left: 50%;\n  top: calc(53% - var(--ef-rk-core) * 1.25);\n  width: 110px;\n  height: 80px;\n  margin: -40px 0 0 -55px;\n  border-radius: 50%;\n  background: radial-gradient(ellipse at 50% 70%, #fff3c4 0, #ffb347 26%, rgba(255, 90, 20, .7) 48%, transparent 70%);\n  opacity: 0;\n  animation: ef-rk-flame .55s ease-out 1s;\n}\n\n$R .ef-rankup-new {\n  transform-origin: 50% 53%;\n  animation: ef-rk-new 1s linear var(--ef-rk-drop) both;\n}\n\n$R .ef-rankup-stage > .ef-rankup-beam {\n  top: auto;\n  bottom: 47%;\n  width: 6px;\n  height: 80cqh;\n  margin-left: -3px;\n  background: linear-gradient(to bottom, transparent, var(--ef-rk-tint) 35%, #fff);\n  box-shadow: 0 0 18px var(--ef-rk-tint);\n  transform-origin: 50% 0;\n  opacity: 0;\n  animation: ef-rk-beam .52s linear var(--ef-rk-beam) both;\n}\n$R .ef-rankup-arcs {\n  width: 360px;\n  height: 360px;\n  margin: -180px 0 0 -180px;\n  fill: none;\n  stroke: var(--ef-peri);\n  stroke-width: 2;\n  stroke-linejoin: bevel;\n  filter: drop-shadow(0 0 6px var(--ef-peri));\n  opacity: 0;\n  animation: ef-rk-arcs .7s steps(1) calc(var(--ef-rk-t) + .08s);\n}\n$R .ef-rankup-arcs[data-at=frame] { width: 250px; height: 250px; margin: -125px 0 0 -125px; stroke: var(--ef-rk-tint); filter: drop-shadow(0 0 6px var(--ef-rk-tint)); animation-delay: 1.3s; }\n$R .ef-rankup-ember {\n  --ef-rk-dx: -26px;\n  --ef-rk-n: 0;\n  width: 3px;\n  height: 3px;\n  margin: -46px 0 0 calc(var(--ef-rk-core) * -1 - 6px);\n  background: #ffb347;\n  box-shadow: 0 0 8px #ff6a1a;\n  opacity: 0;\n  animation: ef-rk-ember 1.3s ease-out calc(1.6s + var(--ef-rk-step) * var(--ef-rk-n)) both;\n}\n$R .ef-rankup-ember[data-side=r] { --ef-rk-dx: 26px; margin-left: calc(var(--ef-rk-core) + 3px); }\n$R .ef-rankup-ember[data-n=\"2\"] { --ef-rk-n: 1; margin-top: 44px; }\n$R .ef-rankup-ember[data-n=\"3\"] { --ef-rk-n: 2; margin-top: 14px; }\n$R .ef-rankup-ember[data-n=\"4\"] { --ef-rk-n: 4; margin-top: -10px; }\n$R .ef-rankup-ember[data-n=\"5\"] { margin-top: 52px; animation-delay: calc(var(--ef-rk-t) + .1s); }\n\n$R .ef-rankup-cap {\n  display: inline-flex;\n  align-items: center;\n  gap: 10px;\n  margin: 0;\n  color: var(--ef-rk-tint);\n  font: 700 11px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .34em;\n  text-transform: uppercase;\n  animation: ef-rk-rise .45s ease calc(var(--ef-rk-t) + .7s) both;\n}\n$R .ef-rankup-cap::before { content: \"\"; width: 7px; height: 7px; background: var(--ef-rk-tint); }\n$R .ef-rankup h2 {\n  margin: 0;\n  font-family: var(--ef-wide);\n  font-stretch: 118%;\n  font-weight: 800;\n  font-size: 46px;\n  line-height: 1.05;\n  letter-spacing: .06em;\n  text-transform: uppercase;\n  animation: ef-rk-slam .5s cubic-bezier(.2, .8, .2, 1) calc(var(--ef-rk-t) + .75s) both;\n}\n$R .ef-rankup h2::before {\n  content: \"\";\n  position: absolute;\n  left: 0;\n  top: 0;\n  bottom: 17px;\n  width: 30%;\n  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .7), transparent);\n  mix-blend-mode: overlay;\n  opacity: 0;\n  animation: ef-rk-sheen .9s ease-in-out calc(var(--ef-rk-t) + 1.5s);\n}\n$R .ef-rankup h2::after {\n  content: \"\";\n  display: block;\n  width: 96px;\n  height: 3px;\n  margin: 14px auto 0;\n  background: var(--ef-chroma);\n  animation: ef-rk-draw .5s cubic-bezier(.2, .8, .2, 1) calc(var(--ef-rk-t) + 1.15s) both;\n}\n$R .ef-rankup-queue {\n  margin: 4px 0 0;\n  color: var(--ef-fg-muted);\n  font: 700 11px var(--ef-wide);\n  font-stretch: 112%;\n  letter-spacing: .24em;\n  text-transform: uppercase;\n  white-space: pre;\n  animation: ef-rk-rise .45s ease calc(var(--ef-rk-t) + .9s) both;\n}\n\n$R .ef-rankup-name {\n  display: flex;\n  align-items: stretch;\n  margin: 10px 0 0;\n  border: 1px solid var(--ef-rk-tint);\n  background: rgba(11, 20, 38, .72);\n  animation: ef-rk-rise .45s ease calc(var(--ef-rk-t) + 1.05s) both, ef-rk-now 1.1s ease-out calc(var(--ef-rk-t) + 1.5s) backwards;\n}\n$R .ef-rankup-name span {\n  display: flex;\n  align-items: center;\n  padding: 0 10px 0 12px;\n  color: var(--ef-ink);\n  background: var(--ef-rk-tint);\n  font: 800 9px var(--ef-wide);\n  font-stretch: 112%;\n  letter-spacing: .24em;\n}\n$R .ef-rankup-name b {\n  padding: 7px 18px 7px 16px;\n  color: var(--ef-fg);\n  font: 700 15px var(--ef-wide);\n  font-stretch: 112%;\n  letter-spacing: .14em;\n  white-space: nowrap;\n}\n\n$R .ef-rankup .rlc-button[data-variant=primary] {\n  margin-top: 16px;\n  animation: ef-rk-rise .45s ease calc(var(--ef-rk-t) + 1.3s) both;\n}\n\n$R .ef-rankup[data-leaving] { animation: ef-rk-out .3s ease .6s both; pointer-events: none; }\n$R .ef-rankup[data-leaving] :is(.ef-rankup-body, .ef-rankup-side, .ef-rankup-tag),\n$R .ef-rankup[data-leaving] .ef-rankup-fx::after { animation: ef-rk-out .22s ease both; }\n$R .ef-rankup[data-leaving] .ef-rankup-bar { animation: ef-rk-shut .5s cubic-bezier(.76, 0, .18, 1) .12s both; }\n$R .ef-rankup[data-leaving] .ef-rankup-seam { animation: ef-rk-seam-out .4s ease-in .5s forwards; }\n$R:is([data-motion=off], [data-motion=reduced]) .ef-rankup :is(.ef-rankup-impact, .ef-rankup-lines, .ef-rankup-hush, .ef-rankup-pull, .ef-rankup-pillar, .ef-rankup-flare, .ef-rankup-fleck, .ef-rankup-swarm, .ef-rankup-burst, .ef-rankup-ash, .ef-rankup-mist, .ef-rankup-smoke, .ef-rankup-trail, .ef-rankup-vfx) { display: none; }\n$R[data-motion=off] .ef-rankup :is(.ef-rankup-sync, .ef-rankup-ring, .ef-rankup-echo, .ef-rankup-word, .ef-rankup-glint, .ef-rankup-dust, .ef-rankup-drift, .ef-rankup-wisp) { display: none; }\n$R[data-motion=off] .ef-rankup :is(.ef-rankup-bar, .ef-rankup-tag, .ef-rankup-side, .ef-rankup-side b, .ef-rankup-body, .ef-rankup-mote),\n$R[data-motion=off] .ef-rankup-fx::after { animation: none; }\n\n$R .ef-ranktoast {\n  position: absolute;\n  left: 0;\n  right: 0;\n  top: 46px;\n  z-index: 19;\n  display: flex;\n  align-items: center;\n  gap: 14px;\n  width: fit-content;\n  min-width: 320px;\n  max-width: min(520px, calc(100% - 48px));\n  margin: 0 auto;\n  padding: 10px 20px 12px 14px;\n  border: 1px solid var(--ef-border-strong);\n  border-radius: 0;\n  color: var(--ef-fg);\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n  overflow: hidden;\n  background:\n    linear-gradient(var(--ef-accent), var(--ef-accent)) left top / 3px 100% no-repeat,\n    var(--ef-hatch-light),\n    rgba(11, 20, 38, .97);\n  box-shadow: 0 14px 34px rgba(0, 0, 0, .5);\n  animation: ef-rk-toast-in .4s cubic-bezier(.2, .8, .2, 1) both;\n}\n$R .ef-ranktoast[data-tone=down] {\n  background:\n    linear-gradient(var(--rlc-color-danger), var(--rlc-color-danger)) left top / 3px 100% no-repeat,\n    var(--ef-hatch-light),\n    rgba(11, 20, 38, .97);\n}\n$R .ef-ranktoast[data-leaving] { animation: ef-rk-toast-out .26s ease both; pointer-events: none; }\n$R .ef-ranktoast img { height: 54px; width: auto; flex: none; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .5)); }\n$R .ef-ranktoast[data-tone=down] img { filter: grayscale(.45) drop-shadow(0 4px 8px rgba(0, 0, 0, .5)); }\n$R .ef-ranktoast-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }\n$R .ef-ranktoast-cap {\n  color: var(--ef-accent-text);\n  font: 700 9px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .34em;\n  text-transform: uppercase;\n}\n$R .ef-ranktoast[data-tone=down] .ef-ranktoast-cap { color: var(--rlc-color-dangerText); }\n$R .ef-ranktoast strong {\n  font-family: var(--ef-wide);\n  font-stretch: 112%;\n  font-weight: 800;\n  font-size: 15px;\n  letter-spacing: .08em;\n  text-transform: uppercase;\n}\n$R .ef-ranktoast-sub { color: var(--ef-fg-muted); font-size: 12px; }\n$R .ef-ranktoast-timer {\n  position: absolute;\n  left: 0;\n  right: 0;\n  bottom: 0;\n  height: 2px;\n  background: var(--ef-accent);\n  transform: scaleX(0);\n  transform-origin: left;\n  animation: ef-rk-toast-timer var(--ef-rk-toast, 7000ms) linear both;\n}\n$R .ef-ranktoast[data-tone=down] .ef-ranktoast-timer { background: var(--rlc-color-danger); }\n\n@property --ef-rk-soft { syntax: '<percentage>'; inherits: false; initial-value: 71%; }\n@property --ef-rk-pct { syntax: '<integer>'; inherits: false; initial-value: 0; }\n@keyframes ef-rk-fade { from { opacity: 0; } }\n@keyframes ef-rk-out { to { opacity: 0; } }\n@keyframes ef-rk-letterbox {\n  0% { opacity: 0; transform: none; }\n  14% { opacity: 1; transform: none; }\n  60% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.76, 0, .18, 1); }\n}\n@keyframes ef-rk-shut { to { transform: none; } }\n@keyframes ef-rk-edge { from { opacity: 1; transform: scaleY(6); } }\n@keyframes ef-rk-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }\n@keyframes ef-rk-seam {\n  0%, 12% { opacity: 0; transform: scale(0, 1); animation-timing-function: cubic-bezier(.1, .8, .2, 1); }\n  13% { opacity: 1; transform: scale(0, 1); animation-timing-function: cubic-bezier(.1, .8, .2, 1); }\n  50%, 64% { opacity: 1; transform: scale(1, 1); }\n  70% { opacity: 1; transform: scale(1, 7); }\n  78% { opacity: .9; transform: scale(1, 1); }\n  100% { opacity: 0; transform: scale(1, 1); }\n}\n@keyframes ef-rk-seam-out { from { opacity: 1; transform: scale(1, 1); } to { opacity: 0; transform: scale(0, 1); } }\n@keyframes ef-rk-lock {\n  0%, 16% { opacity: 0; }\n  20%, 86% { opacity: 1; }\n  100% { opacity: 0; }\n}\n@keyframes ef-rk-lock-a {\n  0%, 20% { opacity: 1; clip-path: inset(0 100% 0 0); animation-timing-function: steps(20); }\n  52%, 72% { opacity: 1; clip-path: inset(0 0 0 0); animation-timing-function: steps(1); }\n  73%, 100% { opacity: 0; clip-path: inset(0 0 0 0); }\n}\n@keyframes ef-rk-lock-b {\n  0%, 72% { opacity: 0; animation-timing-function: steps(1); }\n  73% { opacity: 1; animation-timing-function: steps(1); }\n  77% { opacity: .15; animation-timing-function: steps(1); }\n  81%, 100% { opacity: 1; }\n}\n@keyframes ef-rk-lock-c {\n  0%, 22% { clip-path: inset(0 100% 0 0); animation-timing-function: steps(14); }\n  71%, 100% { clip-path: inset(0 0 0 0); }\n}\n@keyframes ef-rk-scan {\n  0% { opacity: 0; transform: translateY(var(--ef-rk-bar)); }\n  12% { opacity: .3; }\n  80% { opacity: .3; }\n  100% { opacity: 0; transform: translateY(calc(100cqh - var(--ef-rk-bar))); }\n}\n@keyframes ef-rk-side { from { opacity: 0; transform: scaleY(0); } }\n@keyframes ef-rk-charge { from { transform: scaleY(0); } }\n@keyframes ef-rk-charged { from { opacity: 1; filter: brightness(2.6); box-shadow: 0 0 16px var(--ef-rk-tint); } }\n@keyframes ef-rk-shake {\n  0% { transform: translate(0, 8px) scale(1.08); }\n  16% { transform: translate(-5px, -4px) scale(1.06); }\n  32% { transform: translate(5px, 3px) scale(1.035); }\n  50% { transform: translate(-3px, -2px) scale(1.015); }\n  70% { transform: translate(2px, 1px); }\n  86% { transform: translate(-1px, 0); }\n}\n@keyframes ef-rk-aura-in { from { opacity: .5; } to { opacity: .14; } }\n@keyframes ef-rk-aura { from { opacity: .14; } to { opacity: .26; } }\n@keyframes ef-rk-mote {\n  0% { opacity: 0; transform: none; }\n  12% { opacity: .9; }\n  80% { opacity: .45; }\n  100% { opacity: 0; transform: translateY(calc(var(--ef-rk-h) * -1.25)); }\n}\n@keyframes ef-rk-sheen {\n  0% { opacity: 1; transform: translateX(-110%); }\n  100% { opacity: 1; transform: translateX(440%); }\n}\n@keyframes ef-rk-draw { from { transform: scaleX(0); } }\n@keyframes ef-rk-soften {\n  0%, 35% { --ef-rk-soft: 62%; }\n  100% { --ef-rk-soft: 71%; }\n}\n@keyframes ef-rk-dim {\n  0%, 25% { filter: brightness(1); }\n  39%, 75% { filter: brightness(.4); }\n  100% { filter: brightness(1); }\n}\n@keyframes ef-rk-now { from { filter: brightness(2.2); box-shadow: 0 0 22px var(--ef-rk-tint); } }\n@keyframes ef-rk-rise { from { opacity: 0; transform: translateY(12px); } }\n@keyframes ef-rk-slam {\n  0% { opacity: 0; transform: scale(1.7); filter: brightness(3); clip-path: inset(-40% -4% -40% 0); }\n  25% { opacity: 1; }\n  60% { transform: scale(.985); filter: brightness(1.4); }\n  100% { opacity: 1; transform: none; filter: brightness(1); clip-path: inset(0 -4% 0 0); }\n}\n@keyframes ef-rk-kick { from { translate: 0 var(--ef-rk-kick); } }\n@keyframes ef-rk-hush { to { opacity: 1; } }\n@keyframes ef-rk-lift { to { translate: 0 0; } }\n@keyframes ef-rk-impact-a { 0% { opacity: 1; } 20% { opacity: 0; } }\n@keyframes ef-rk-impact-b {\n  0% { opacity: 0; }\n  20% { opacity: 1; }\n  46% { opacity: 0; }\n  64% { opacity: 1; }\n  86% { opacity: 0; }\n}\n@keyframes ef-rk-rays-in { from { opacity: .5; } to { opacity: .12; } }\n@keyframes ef-rk-spin { to { rotate: 360deg; } }\n@keyframes ef-rk-lines {\n  0% { opacity: 0; transform: scale(.8); }\n  18% { opacity: .95; transform: scale(.9); }\n  85% { opacity: .8; transform: scale(1.12); }\n  100% { opacity: 0; transform: scale(1.14); }\n}\n@keyframes ef-rk-wave {\n  0% { opacity: 1; transform: scale(.35); }\n  100% { opacity: 0; transform: scale(3); }\n}\n@keyframes ef-rk-chip {\n  0% { opacity: 1; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .3)); }\n  100% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 1.5)) scaleX(.4); }\n}\n@keyframes ef-rk-ring-in {\n  0% { opacity: 0; scale: 1.9; }\n  70% { opacity: .35; }\n  100% { opacity: .8; scale: 1; }\n}\n@keyframes ef-rk-ring-hit {\n  0% { opacity: 1; scale: 1; }\n  45% { opacity: .7; scale: 1.5; }\n  100% { opacity: .22; scale: 1.16; }\n}\n@keyframes ef-rk-echo {\n  0% { opacity: .5; transform: scale(.7); }\n  60%, 100% { opacity: 0; transform: scale(2.1); }\n}\n@keyframes ef-rk-pull-a {\n  0% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  9% { opacity: .9; }\n  29.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }\n  30% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  37.2% { opacity: .9; }\n  53.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }\n  54% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  59.4% { opacity: .9; }\n  71.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }\n  72% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  76.2% { opacity: .9; }\n  85.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }\n  86% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  88.7% { opacity: .9; }\n  94.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }\n  95% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  96.5% { opacity: .9; }\n  99.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }\n  100% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); }\n}\n@keyframes ef-rk-pull-b {\n  0% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); }\n  16% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  24.1% { opacity: .9; }\n  42.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }\n  43% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  49.3% { opacity: .9; }\n  63.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }\n  64% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  68.8% { opacity: .9; }\n  79.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }\n  80% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  83.3% { opacity: .9; }\n  90.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }\n  91% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  93.1% { opacity: .9; }\n  97.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }\n  98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 2.3)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  98.6% { opacity: .9; }\n  99.98% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); animation-timing-function: steps(1); }\n  100% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .55)); }\n}\n@keyframes ef-rk-pillar {\n  0% { opacity: 1; transform: scaleX(1.8); }\n  30% { opacity: .9; transform: scaleX(.5); }\n  100% { opacity: 0; transform: scaleX(.03); }\n}\n@keyframes ef-rk-flare {\n  0% { opacity: 1; transform: rotate(var(--ef-rk-a)) scale(.15, 2.4); }\n  25% { opacity: 1; transform: rotate(var(--ef-rk-a)) scale(1, 1); }\n  100% { opacity: 0; transform: rotate(var(--ef-rk-a)) scale(1.1, .2); }\n}\n@keyframes ef-rk-fleck {\n  0% { opacity: 1; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .25)); }\n  70% { opacity: 1; }\n  100% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 1.25 * var(--ef-rk-d))) scale(.4); }\n}\n@keyframes ef-rk-fall { to { translate: 0 calc(var(--ef-rk-h) * .7); } }\n@keyframes ef-rk-word {\n  0% { opacity: .7; letter-spacing: .5em; filter: brightness(2); }\n  100% { opacity: .16; letter-spacing: .04em; filter: brightness(1); }\n}\n@keyframes ef-rk-sync { from { --ef-rk-pct: 0; } to { --ef-rk-pct: 100; } }\n@keyframes ef-rk-swarm-a {\n  0% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  9% { opacity: .9; }\n  29.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }\n  30% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  37.2% { opacity: .9; }\n  53.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }\n  54% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  59.4% { opacity: .9; }\n  71.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }\n  72% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  76.2% { opacity: .9; }\n  85.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }\n  86% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  88.7% { opacity: .9; }\n  94.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }\n  95% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  96.5% { opacity: .9; }\n  99.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }\n  100% { opacity: 0; transform: scale(.1) rotate(80deg); }\n}\n@keyframes ef-rk-swarm-b {\n  0% { opacity: 0; transform: scale(1.35); }\n  12% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  20.4% { opacity: .9; }\n  39.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }\n  40% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  46.6% { opacity: .9; }\n  61.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }\n  62% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  66.8% { opacity: .9; }\n  77.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }\n  78% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  81.6% { opacity: .9; }\n  89.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }\n  90% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  92.1% { opacity: .9; }\n  96.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }\n  97% { opacity: 0; transform: scale(1.35); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }\n  97.9% { opacity: .9; }\n  99.98% { opacity: 0; transform: scale(.1) rotate(80deg); animation-timing-function: steps(1); }\n  100% { opacity: 0; transform: scale(.1) rotate(80deg); }\n}\n@keyframes ef-rk-burst {\n  0% { opacity: 1; transform: scale(.12); }\n  60% { opacity: .9; }\n  100% { opacity: 0; transform: scale(var(--ef-rk-s)) rotate(14deg); }\n}\n@keyframes ef-rk-ash {\n  0% { opacity: 0; transform: translateY(calc(var(--ef-rk-h) * -.25)); }\n  12% { opacity: .95; }\n  70% { opacity: .6; }\n  100% { opacity: 0; transform: translateY(calc(var(--ef-rk-h) * .85)); }\n}\n@keyframes ef-rk-glint { from { opacity: 0; } to { opacity: .9; } }\n@keyframes ef-rk-dust { to { transform: translateY(-220em); } }\n@keyframes ef-rk-dust-in { to { opacity: var(--ef-rk-o); } }\n@keyframes ef-rk-drift { to { transform: translateY(-100cqh); } }\n@keyframes ef-rk-drift-in {\n  30% { opacity: .9; }\n  100% { opacity: .4; }\n}\n@keyframes ef-rk-mist {\n  0% { opacity: 0; transform: scale(1.5); }\n  85% { opacity: .3; }\n  100% { opacity: 0; transform: scale(.55); }\n}\n@keyframes ef-rk-smoke {\n  0% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .1)) scale(.3); }\n  12% { opacity: .42; }\n  100% { opacity: 0; transform: rotate(calc(var(--ef-rk-a) + 40deg)) translateX(calc(var(--ef-rk-h) * .95 * var(--ef-rk-d))) scale(1.7); }\n}\n@keyframes ef-rk-wisp {\n  0% { opacity: 0; transform: translate(calc(var(--ef-rk-h) * var(--ef-rk-x)), calc(var(--ef-rk-h) * .4)) scale(.5); }\n  30% { opacity: .26; }\n  100% { opacity: 0; transform: translate(calc(var(--ef-rk-h) * var(--ef-rk-x) * 1.5), calc(var(--ef-rk-h) * -.8)) scale(1.5) rotate(60deg); }\n}\n@keyframes ef-rk-trail {\n  0% { opacity: 1; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * .3)) scaleX(1.8); }\n  100% { opacity: 0; transform: rotate(var(--ef-rk-a)) translateX(calc(var(--ef-rk-h) * 1.7 * var(--ef-rk-d))) scaleX(.3); }\n}\n@keyframes ef-rk-sag { to { translate: 0 calc(var(--ef-rk-h) * .25); } }\n@keyframes ef-rk-ghost-out {\n  0% { opacity: 0; transform: translate(-50%, -50%); }\n  14% { opacity: 1; transform: translate(-50%, -50%); }\n  70% { opacity: 1; transform: translate(-50%, -50%); }\n  100% { opacity: 0; transform: translate(-60%, -50%); }\n}\n@keyframes ef-rk-ghost-in { from { opacity: 0; transform: translate(-40%, -50%); } }\n@keyframes ef-rk-frame { from { opacity: .35; transform: scale(1.14); } }\n@keyframes ef-rk-shock {\n  0% { opacity: 1; transform: scaleX(0); }\n  100% { opacity: 0; transform: scaleX(1); }\n}\n@keyframes ef-rk-pulse {\n  0% { opacity: .9; transform: rotate(45deg) scale(.5); }\n  100% { opacity: 0; transform: rotate(45deg) scale(3.6); }\n}\n@keyframes ef-rk-bloom {\n  0% { opacity: 0; transform: scale(.3); }\n  10% { opacity: 1; transform: scale(.8); }\n  100% { opacity: 0; transform: scale(1.35); }\n}\n@keyframes ef-rk-sparks {\n  0% { opacity: .9; transform: scale(.35); }\n  100% { opacity: 0; transform: scale(1.15); }\n}\n@keyframes ef-rk-old {\n  0% { opacity: 0; transform: scale(.96); }\n  14% { opacity: 1; transform: none; }\n  32% { opacity: 1; transform: none; }\n  71% { opacity: 1; transform: scale(.93); filter: brightness(1.4); animation-timing-function: cubic-bezier(.5, 0, .9, .4); }\n  96% { opacity: .9; transform: scale(.6); filter: brightness(2.6); }\n  100% { opacity: 0; transform: scale(.56); filter: brightness(3); }\n}\n@keyframes ef-rk-heat { from { background-position: 0 0; } }\n@keyframes ef-rk-core-out {\n  0% { opacity: 0; }\n  3.5%, 95% { opacity: 1; }\n  100% { opacity: 0; }\n}\n@keyframes ef-rk-plate {\n  0% { opacity: 0; transform: translate(var(--ef-rk-sx), var(--ef-rk-sy)); filter: brightness(3.6) saturate(.2); }\n  35% { opacity: 1; transform: none; filter: brightness(3) saturate(.3); }\n  100% { opacity: 1; transform: none; filter: brightness(1) saturate(1); }\n}\n@keyframes ef-rk-halo {\n  0% { opacity: 0; transform: scale(1.25); color: #fff3c4; }\n  5% { opacity: 1; transform: scale(1.04); color: #ffb347; }\n  12% { opacity: 1; transform: none; color: #ff7a1f; }\n  30% { opacity: 1; color: var(--ef-rk-tint); }\n  90% { opacity: .8; transform: none; color: var(--ef-rk-tint); }\n  100% { opacity: 0; transform: scale(1.5); color: var(--ef-rk-tint); }\n}\n@keyframes ef-rk-flame {\n  0% { opacity: 0; transform: scale(.4); }\n  25% { opacity: 1; transform: scale(1.1); }\n  100% { opacity: 0; transform: translateY(-34px) scale(.5); }\n}\n@keyframes ef-rk-bump { 25% { transform: scale(1.1); } }\n@keyframes ef-rk-flash { from { opacity: .95; } }\n@keyframes ef-rk-new {\n  0% { opacity: 0; transform: translateY(-170%) scaleX(.2) scaleY(1.18); animation-timing-function: cubic-bezier(.6, 0, 1, .5); }\n  2% { opacity: 1; }\n  21% { opacity: 1; transform: translateY(0) scaleX(.2) scaleY(1.18); animation-timing-function: ease-out; }\n  27% { opacity: 1; transform: translateY(2%) scaleX(.3) scaleY(.94); animation-timing-function: cubic-bezier(.3, 0, .2, 1); }\n  52% { opacity: 1; transform: scaleX(1.04) scaleY(1); animation-timing-function: ease-out; }\n  100% { opacity: 1; transform: none; }\n}\n@keyframes ef-rk-hot {\n  0%, 35% { opacity: 1; }\n  70% { opacity: .45; }\n  100% { opacity: 0; }\n}\n@keyframes ef-rk-beam {\n  0% { opacity: 1; transform: scaleY(0); }\n  35% { opacity: 1; transform: scaleY(1); }\n  55% { opacity: 1; transform: scaleX(2.4); }\n  100% { opacity: 0; transform: scaleX(.2); }\n}\n@keyframes ef-rk-arcs {\n  0% { opacity: 1; }\n  15% { opacity: .2; }\n  30% { opacity: 1; }\n  50% { opacity: .3; }\n  65% { opacity: .9; }\n  100% { opacity: 0; }\n}\n@keyframes ef-rk-streaks {\n  0% { opacity: 0; }\n  30% { opacity: 1; }\n  100% { opacity: 0; }\n}\n@keyframes ef-rk-ember {\n  0% { opacity: 0; transform: none; }\n  12% { opacity: 1; }\n  100% { opacity: 0; transform: translate(var(--ef-rk-dx), -70px); }\n}\n@keyframes ef-rk-toast-in { from { opacity: 0; transform: translateY(-14px); } }\n@keyframes ef-rk-toast-out { to { opacity: 0; transform: translateY(-10px); } }\n@keyframes ef-rk-toast-timer { from { transform: scaleX(1); } }\n";
+	})))();
+}
+
+var _53_celebrations_default;
+function init__53_celebrations() {
+	return (init__53_celebrations = __esmMin((() => {
+		_53_celebrations_default = "$R .ef-cele-splash {\n  position: absolute;\n  inset: 0;\n  pointer-events: none;\n  background: var(--ef-ce-img) center 24% / cover no-repeat;\n  opacity: 0;\n  filter: saturate(.7) brightness(.78);\n  -webkit-mask-image: radial-gradient(ellipse 60% 66% at 50% 47%, #000 0%, rgba(0, 0, 0, .55) 48%, rgba(0, 0, 0, .16) 78%, transparent 100%);\n  animation: ef-ce-splash 2.2s cubic-bezier(.2, .7, .2, 1) var(--ef-rk-hit) forwards;\n}\n$R .ef-cele[data-leaving] .ef-cele-splash { transition: opacity .25s ease; opacity: 0 !important; }\n@keyframes ef-ce-splash {\n  0% { opacity: 0; scale: 1.14; }\n  12% { opacity: .5; }\n  100% { opacity: .2; scale: 1; }\n}\n\n$R .ef-cele-media {\n  position: absolute;\n  left: 50%;\n  top: 53%;\n  width: 0;\n  height: 0;\n  pointer-events: none;\n}\n$R .ef-rankup[data-original=wait] .ef-cele-media { opacity: 0; }\n$R .ef-cele-media[data-of=checkpoint] { top: 45%; }\n$R .ef-cele[data-of=checkpoint] .ef-rankup-stage { margin-bottom: 34px; }\n$R .ef-cele-media[data-reveal] { animation: ef-ce-pop .7s cubic-bezier(.2, .8, .2, 1) var(--ef-rk-hit) both; }\n$R .ef-cele-media video {\n  position: absolute;\n  left: 0;\n  top: 0;\n  width: auto;\n  max-width: none;\n}\n$R .ef-cele-media video[data-fit=crest] {\n  height: calc(var(--ef-rk-h) * 2.62);\n  translate: -50% -47%;\n  -webkit-mask-image: radial-gradient(ellipse 33% 46% at 50% 47%, #000 52%, rgba(0, 0, 0, .7) 70%, rgba(0, 0, 0, .25) 87%, transparent 100%);\n}\n$R .ef-cele-media video[data-fit=emblem] {\n  height: calc(var(--ef-rk-h) * 1.6 * var(--ef-ce-scale, 1));\n  translate: -50% -50%;\n  -webkit-mask-image: radial-gradient(closest-side, #000 74%, rgba(0, 0, 0, .5) 88%, transparent 100%);\n}\n$R .ef-cele-media video[data-fit=checkpoint] {\n  height: calc(var(--ef-rk-h) * 2.482);\n  translate: -50% calc(-50% + var(--ef-rk-h) * .122);\n  -webkit-mask-image: radial-gradient(closest-side, #000 76%, rgba(0, 0, 0, .5) 89%, transparent 100%);\n}\n$R .ef-cele-media video[data-part=loop] { opacity: 0; }\n$R .ef-cele-media[data-looping] video[data-part=loop] { opacity: 1; }\n$R .ef-cele-media[data-looping] video[data-part=intro] { opacity: 0; }\n$R .ef-cele-media video[data-part=under] { animation: ef-rk-fade .5s ease both; }\n\n$R .ef-cele-plate {\n  position: absolute;\n  left: 0;\n  top: 0;\n  width: 4em;\n  color: #fff;\n  font: 800 calc(var(--ef-rk-h) * .15) / 1 var(--ef-wide);\n  font-stretch: 112%;\n  text-align: center;\n  text-shadow: 0 2px 18px rgba(247, 126, 255, .95);\n  translate: -50% calc(var(--ef-rk-h) * -.325 - 50%);\n}\n$R .ef-cele-plate[data-at=before] { animation: ef-rk-out .5s ease 2.9s forwards; }\n$R .ef-cele-plate[data-at=after] { opacity: 0; animation: ef-ce-plate .5s ease var(--ef-ce-plate, 6.25s) forwards; }\n@keyframes ef-ce-plate { to { opacity: 1; } }\n\n$R .ef-cele-emblem {\n  position: absolute;\n  left: 50%;\n  top: 53%;\n  height: calc(var(--ef-rk-h) * .98);\n  translate: -50% -50%;\n  pointer-events: none;\n  animation: ef-ce-pop .75s cubic-bezier(.2, .8, .2, 1) var(--ef-rk-hit) both;\n}\n$R .ef-cele-emblem[data-of=crystal] { height: calc(var(--ef-rk-h) * 1.12); }\n$R .ef-cele-emblem[data-of=checkpoint] { height: calc(var(--ef-rk-h) * 1.3); }\n$R .ef-cele-emblem::before {\n  content: \"\";\n  position: absolute;\n  inset: -22%;\n  background: radial-gradient(closest-side, var(--ef-rk-tint), transparent 72%);\n  opacity: .34;\n  animation: ef-ce-glow 3.2s ease-in-out calc(var(--ef-rk-hit) + .7s) infinite;\n}\n$R .ef-cele-emblem img {\n  position: relative;\n  display: block;\n  width: auto;\n  max-width: none;\n  height: 100%;\n  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .55));\n}\n@keyframes ef-ce-pop {\n  0% { opacity: 0; scale: 2.1; filter: brightness(4) blur(6px); }\n  38% { opacity: 1; scale: .94; filter: brightness(1.9) blur(0); }\n  62% { scale: 1.03; filter: brightness(1.25); }\n  100% { opacity: 1; scale: 1; filter: none; }\n}\n@keyframes ef-ce-glow {\n  0%, 100% { opacity: .26; scale: .96; }\n  50% { opacity: .44; scale: 1.05; }\n}\n\n$R .ef-cele-pips {\n  display: flex;\n  gap: 7px;\n  margin: 2px 0 0;\n  animation: ef-rk-rise .45s ease calc(var(--ef-rk-t) + .82s) both;\n}\n$R .ef-cele-pips i {\n  width: 20px;\n  height: 6px;\n  border: 1px solid var(--ef-border-strong);\n  background: rgba(8, 12, 26, .7);\n  transform: skewX(-26deg);\n}\n$R .ef-cele-pips i[data-on] {\n  border-color: var(--ef-rk-tint);\n  background: var(--ef-rk-tint);\n  box-shadow: 0 0 10px var(--ef-rk-tint);\n  animation: ef-ce-pip .4s cubic-bezier(.2, .8, .2, 1) calc(var(--ef-rk-t) + .95s + var(--ef-ce-n) * 70ms) backwards;\n}\n@keyframes ef-ce-pip {\n  0% { background: transparent; box-shadow: none; border-color: var(--ef-border-strong); transform: skewX(-26deg) scaleY(.2); }\n  60% { background: #fff; box-shadow: 0 0 16px #fff; transform: skewX(-26deg) scaleY(1.8); }\n}\n$R .ef-cele-detail {\n  max-width: min(560px, 62cqw);\n  white-space: normal;\n  line-height: 1.45;\n}\n\n$R .ef-ranktoast[data-of=notice] img { width: 54px; height: 54px; object-fit: contain; }\n$R .ef-ranktoast-glyph {\n  flex: none;\n  width: 40px;\n  height: 40px;\n  margin: 7px;\n  border: 1px solid var(--ef-accent);\n  background:\n    linear-gradient(var(--ef-accent), var(--ef-accent)) center / 12px 12px no-repeat,\n    var(--ef-hatch-light);\n  transform: rotate(45deg);\n}\n\n$R[data-motion=off] .ef-cele :is(.ef-cele-splash, .ef-cele-emblem, .ef-cele-emblem::before, .ef-cele-pips, .ef-cele-pips i) { animation: none; }\n$R[data-motion=off] .ef-cele .ef-cele-splash { opacity: .2; }\n";
+	})))();
+}
+
+var _54_case_opening_default;
+function init__54_case_opening() {
+	return (init__54_case_opening = __esmMin((() => {
+		_54_case_opening_default = "$R .ef-case {\n  --ef-cs-gold: #f3c969;\n  --ef-cs-hot: #ffdf8a;\n  --ef-cs-deep: #05070f;\n  --ef-cs-cell: clamp(104px, 17cqh, 176px);\n  z-index: 60;\n  flex-direction: column;\n  gap: 18px;\n  overflow: hidden;\n  cursor: pointer;\n  background: rgba(5, 7, 16, .955);\n  animation: ef-cs-in .3s ease both;\n}\n$R .ef-case[data-phase=reveal] { cursor: default; }\n@keyframes ef-cs-in { from { opacity: 0; } to { opacity: 1; } }\n\n$R .ef-cs-box {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  width: min(calc(var(--ef-cs-cell) * 7.2), 92cqw);\n  cursor: default;\n}\n$R .ef-cs-head { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: clamp(44px, 7cqh, 72px); }\n$R .ef-cs-source { display: flex; align-items: center; }\n$R .ef-cs-crate { width: auto; height: clamp(44px, 7cqh, 72px); object-fit: contain; }\n$R .ef-cs-shard {\n  width: clamp(38px, 6cqh, 60px);\n  height: clamp(38px, 6cqh, 60px);\n  margin-left: -10px;\n  overflow: hidden;\n  border: 1px solid var(--ef-border-strong);\n  background: var(--ef-cs-deep);\n  transition: opacity .5s ease, filter .5s ease;\n}\n$R .ef-cs-shard:first-child { margin-left: 0; }\n$R .ef-cs-shard img { width: 100%; height: 100%; object-fit: cover; }\n$R .ef-case:not([data-phase=open]) .ef-cs-shard { opacity: .45; filter: grayscale(1); }\n$R .ef-cs-name { display: flex; flex-direction: column; gap: 3px; white-space: nowrap; }\n$R .ef-cs-name small { font: 600 9px var(--ef-wide); letter-spacing: .3em; text-transform: uppercase; color: var(--ef-fg-subtle); }\n$R .ef-cs-name b { font: 700 clamp(15px, 2.4cqh, 22px) var(--ef-wide); letter-spacing: .14em; text-transform: uppercase; color: var(--ef-fg); }\n\n$R .ef-cs-window { position: relative; }\n$R .ef-cs-track {\n  position: relative;\n  height: calc(var(--ef-cs-cell) * 1.08 + 20px);\n  overflow: hidden;\n  border-top: 1px solid var(--ef-border);\n  border-bottom: 1px solid var(--ef-border);\n  background: var(--ef-cs-deep);\n  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);\n}\n$R .ef-cs-track[data-fast] { filter: blur(1.6px); }\n$R .ef-cs-belt {\n  position: absolute;\n  left: 50%;\n  top: 10px;\n  display: flex;\n  margin-left: calc(var(--ef-cs-cell) / -2);\n  transform: translate3d(calc(var(--ef-cs-cell) * var(--ef-cs-p) * -1), 0, 0);\n  will-change: transform;\n}\n$R .ef-case[data-phase=reveal] .ef-cs-belt { transition: transform .55s cubic-bezier(.2, .8, .2, 1); }\n$R .ef-cs-cell {\n  --ef-cs-tone: #5f7fb6;\n  position: relative;\n  display: flex;\n  flex: 0 0 var(--ef-cs-cell);\n  align-items: center;\n  justify-content: center;\n  width: var(--ef-cs-cell);\n  height: calc(var(--ef-cs-cell) * 1.08);\n  transition: opacity .4s ease;\n}\n$R .ef-cs-cell::before {\n  content: \"\";\n  position: absolute;\n  inset: 0 3px;\n  background: linear-gradient(180deg, #1a2340, #0a0e1b 64%);\n  box-shadow: inset 0 -4px 0 var(--ef-cs-tone), inset 0 0 0 1px rgba(255, 255, 255, .05);\n}\n$R .ef-cs-cell::after {\n  content: \"\";\n  position: absolute;\n  left: 3px;\n  right: 3px;\n  bottom: 0;\n  height: 48%;\n  background: linear-gradient(180deg, transparent, var(--ef-cs-tone));\n  opacity: .4;\n}\n$R .ef-cs-cell img, $R .ef-cs-cell b { position: relative; z-index: 1; }\n$R .ef-cs-cell img { width: 74%; height: auto; aspect-ratio: 1; object-fit: contain; }\n$R .ef-cs-cell b { font: 800 calc(var(--ef-cs-cell) * .4) var(--ef-wide); line-height: 1; color: var(--ef-fg-subtle); }\n$R .ef-cs-cell[data-hot] b { font-size: calc(var(--ef-cs-cell) * .5); color: var(--ef-cs-hot); text-shadow: 0 0 18px rgba(243, 201, 105, .85); }\n$R .ef-cs-cell[data-hot]::before { background: linear-gradient(180deg, #4a3812, #171106 64%); box-shadow: inset 0 -4px 0 var(--ef-cs-tone), inset 0 0 0 1px rgba(243, 201, 105, .18); }\n$R .ef-cs-cell[data-hot]::after { opacity: .6; }\n$R .ef-cs-cell[data-won]::before { box-shadow: inset 0 -4px 0 var(--ef-cs-tone), inset 0 0 0 2px var(--ef-cs-tone); }\n$R .ef-cs-track[data-stopped] .ef-cs-cell:not([data-won]) { opacity: .3; }\n$R .ef-cs-needle {\n  position: absolute;\n  left: 50%;\n  top: 0;\n  bottom: 0;\n  width: 2px;\n  margin-left: -1px;\n  background: var(--ef-cs-gold);\n  box-shadow: 0 0 10px rgba(243, 201, 105, .7);\n}\n$R .ef-cs-needle::before, $R .ef-cs-needle::after {\n  content: \"\";\n  position: absolute;\n  left: -6px;\n  border: 7px solid transparent;\n}\n$R .ef-cs-needle::before { top: 0; border-top-color: var(--ef-cs-gold); }\n$R .ef-cs-needle::after { bottom: 0; border-bottom-color: var(--ef-cs-gold); }\n\n$R .ef-cs-reveal {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 12px;\n  max-width: 88cqw;\n  cursor: default;\n}\n$R .ef-cs-title {\n  margin: 0;\n  font: 700 clamp(13px, 2cqh, 18px) var(--ef-wide);\n  letter-spacing: .32em;\n  text-transform: uppercase;\n  color: var(--ef-fg-muted);\n  animation: ef-cs-deal .35s ease both;\n}\n$R .ef-cs-tray {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 10px;\n  max-height: 40cqh;\n  padding: 6px;\n  overflow-y: auto;\n}\n$R .ef-cs-prize {\n  --ef-cs-tone: #5f7fb6;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 6px;\n  width: clamp(124px, 19cqh, 190px);\n  padding: 8px 8px 10px;\n  border: 1px solid var(--ef-border);\n  border-bottom: 4px solid var(--ef-cs-tone);\n  background: linear-gradient(180deg, #1a2340, #0a0e1b 70%);\n  font: 600 11px var(--ef-wide);\n  line-height: 1.25;\n  text-align: center;\n  color: var(--ef-fg);\n  box-shadow: 0 14px 30px -18px var(--ef-cs-tone);\n  animation: ef-cs-deal .45s cubic-bezier(.2, .8, .2, 1) calc(.12s + var(--ef-cs-n) * .09s) both;\n}\n$R .ef-cs-prize img, $R .ef-cs-noart { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; background: #0b1020; }\n$R .ef-cs-tray[data-count=\"1\"] .ef-cs-prize { width: clamp(176px, 27cqh, 270px); font-size: 14px; }\n$R .ef-cs-tray[data-count=many] .ef-cs-prize { width: clamp(96px, 13.5cqh, 140px); font-size: 10px; }\n$R .ef-cs-prize[data-rank=\"0\"], $R .ef-cs-cell[data-rank=\"0\"] { --ef-cs-tone: #3fd0c9; }\n$R .ef-cs-prize[data-rank=\"1\"], $R .ef-cs-cell[data-rank=\"1\"] { --ef-cs-tone: #ff6b6b; }\n$R .ef-cs-prize[data-rank=\"2\"], $R .ef-cs-cell[data-rank=\"2\"] { --ef-cs-tone: #c77dff; }\n$R .ef-cs-prize[data-rank=\"3\"], $R .ef-cs-prize[data-rank=\"4\"], $R .ef-cs-prize[data-rank=\"5\"], $R .ef-cs-cell[data-rank=\"3\"], $R .ef-cs-cell[data-rank=\"4\"], $R .ef-cs-cell[data-rank=\"5\"] { --ef-cs-tone: var(--ef-cs-gold); }\n@keyframes ef-cs-deal {\n  from { opacity: 0; translate: 0 18px; }\n  to { opacity: 1; translate: 0 0; }\n}\n$R .ef-cs-empty { margin: 0; color: var(--ef-fg-muted); }\n$R .ef-cs-hint {\n  font: 600 8px var(--ef-wide);\n  letter-spacing: .3em;\n  text-transform: uppercase;\n  color: var(--ef-fg-subtle);\n  opacity: .75;\n  animation: ef-cs-deal .4s ease .8s both;\n}\n";
+	})))();
+}
+
 var _60_views_default;
 function init__60_views() {
 	return (init__60_views = __esmMin((() => {
@@ -7204,7 +10662,7 @@ function init__60_views() {
 var _62_ops_default;
 function init__62_ops() {
 	return (init__62_ops = __esmMin((() => {
-		_62_ops_default = "\n$R .ef-ops { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; padding: 30px 40px 22px 48px; background: linear-gradient(90deg, rgba(10, 10, 26, .9), rgba(10, 10, 26, .72) 60%, rgba(10, 10, 26, .55)); }\n$R .ef-ops-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }\n$R .ef-ops-head h2 { margin: 6px 0 2px; color: var(--ef-fg); font: 800 28px/1 var(--ef-wide); font-stretch: 118%; letter-spacing: .12em; }\n$R .ef-ops-sub { margin: 0; color: var(--ef-fg-muted); font-size: 12px; }\n$R .ef-ops-tabs { display: flex; border: 1px solid var(--ef-border-strong); background: rgba(10, 10, 26, .7); }\n$R .ef-ops-tabs button {\n  display: flex;\n  align-items: baseline;\n  gap: 6px;\n  padding: 9px 14px;\n  border: 0;\n  background: none;\n  color: var(--ef-fg-muted);\n  font: 700 10px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .18em;\n  cursor: pointer;\n  transition: color var(--ef-sweep), background-color var(--ef-sweep);\n}\n$R .ef-ops-tabs button + button { border-left: 1px solid var(--ef-border-strong); }\n$R .ef-ops-tabs button small { color: var(--ef-fg-subtle); font-size: 8px; letter-spacing: .08em; }\n$R .ef-ops-tabs button:hover { color: var(--ef-fg); }\n$R .ef-ops-tabs button[aria-selected=true] { color: var(--ef-fg); background: var(--ef-hatch-signal), var(--ef-signal-soft); box-shadow: inset 0 -2px 0 var(--ef-signal); }\n$R .ef-ops-tabs button[aria-selected=true] small { color: var(--ef-accent-text); }\n$R .ef-ops-tabs button:focus-visible { outline: 1px solid var(--ef-accent); outline-offset: -3px; }\n$R .ef-ops-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 6px; }\n$R .ef-ops-body > .ef-dos-scan { margin-top: 12px; }\n$R .ef-ops-note { margin: 0; color: var(--ef-fg-subtle); font-size: 10px; line-height: 1.4; }\n$R .ef-ops-summary .ef-deck-stats { grid-template-columns: repeat(6, auto); }\n\n$R .ef-ops-session, $R .ef-ops-squad, $R .ef-ops-replays { display: flex; flex-direction: column; gap: 10px; }\n$R .ef-ops-cols { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 10px; align-items: start; }\n\n$R .ef-ops-rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }\n$R .ef-ops-rows li {\n  display: grid;\n  grid-template-columns: 44px 24px minmax(0, 1fr) 64px 58px 50px 64px;\n  align-items: center;\n  gap: 10px;\n  padding: 6px 0 6px 8px;\n  border-top: 1px solid var(--ef-border);\n  box-shadow: inset 2px 0 0 transparent;\n}\n$R .ef-ops-rows li:first-child { border-top: 0; }\n$R .ef-ops-rows li[data-result=victory] { box-shadow: inset 2px 0 0 var(--ef-pg-blue, #6f9cc4); }\n$R .ef-ops-rows li[data-result=defeat] { box-shadow: inset 2px 0 0 var(--ef-pg-red, #e0709a); }\n$R .ef-ops-rows time { color: var(--ef-fg-subtle); font-size: 11px; font-variant-numeric: tabular-nums; white-space: pre; }\n$R .ef-ops-rows img { width: 24px; height: 24px; border: 1px solid var(--ef-border-strong); }\n$R .ef-ops-name { display: flex; flex-direction: column; gap: 1px; min-width: 0; }\n$R .ef-ops-name b { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }\n$R .ef-ops-name small { overflow: hidden; color: var(--ef-fg-muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }\n$R .ef-ops-res { font: 700 9px var(--ef-wide); font-stretch: 112%; letter-spacing: .12em; }\n$R li[data-result=victory] .ef-ops-res { color: var(--ef-pg-blue, #6f9cc4); }\n$R li[data-result=defeat] .ef-ops-res { color: var(--ef-pg-red, #e0709a); }\n$R li[data-result=remake] .ef-ops-res { color: var(--ef-fg-subtle); }\n$R .ef-ops-num { font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }\n$R .ef-ops-lp { font: 700 10px var(--ef-wide); font-stretch: 108%; letter-spacing: .06em; text-align: right; white-space: nowrap; }\n$R .ef-ops-lp[data-sign=up], $R .ef-ops-summary dd[data-sign=up] { color: var(--ef-pg-blue, #6f9cc4); }\n$R .ef-ops-lp[data-sign=down], $R .ef-ops-summary dd[data-sign=down] { color: var(--ef-pg-red, #e0709a); }\n\n$R .ef-ops-days { display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 0; list-style: none; }\n$R .ef-ops-days li { display: grid; grid-template-columns: 86px minmax(0, 1fr) 50px 56px 52px; align-items: center; gap: 8px; }\n$R .ef-ops-days li[data-empty] { opacity: .5; }\n$R .ef-ops-day { color: var(--ef-fg-muted); font: 700 9px var(--ef-wide); font-stretch: 112%; letter-spacing: .12em; white-space: nowrap; }\n$R .ef-ops-bar { display: flex; height: 8px; background: rgba(239, 225, 214, .08); }\n$R .ef-ops-bar i[data-win=true] { background: var(--ef-pg-blue, #6f9cc4); }\n$R .ef-ops-bar i[data-win=false] { background: var(--ef-hatch-signal), rgba(224, 112, 154, .55); }\n\n$R .ef-ops-mates { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }\n$R .ef-ops-mates > li { display: grid; grid-template-columns: 36px minmax(0, 1fr) 140px 110px 120px 90px auto; flex-direction: row; align-items: center; gap: 14px; padding: 9px 14px; }\n$R .ef-ops-avatar > b { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--ef-border-strong); background: rgba(19, 33, 59, .8); color: var(--ef-fg-muted); font: 800 14px var(--ef-wide); }\n$R .ef-ops-squad > .ef-deck-head { margin-top: 4px; }\n$R .ef-ops-avatar { position: relative; width: 36px; height: 36px; }\n$R .ef-ops-avatar img { width: 36px; height: 36px; border: 1px solid var(--ef-border-strong); }\n$R .ef-ops-avatar i { position: absolute; right: -3px; bottom: -3px; width: 9px; height: 9px; border: 2px solid var(--ef-ink); background: var(--ef-fg-subtle); }\n$R .ef-ops-avatar i[data-status=chat] { background: #5fc98a; }\n$R .ef-ops-avatar i[data-status=dnd] { background: var(--ef-slate-lt); }\n$R .ef-ops-avatar i[data-status=away] { background: var(--ef-gold); }\n$R .ef-ops-mates .ef-ops-name b { font-size: 14px; }\n$R .ef-ops-mate-stats { display: flex; flex-direction: column; gap: 2px; }\n$R .ef-ops-mate-stats b { font: 700 11px var(--ef-wide); font-stretch: 112%; letter-spacing: .1em; }\n$R .ef-ops-mate-stats small { color: var(--ef-fg-muted); font-size: 10px; white-space: nowrap; }\n$R .ef-ops-rate { display: flex; flex-direction: column; gap: 4px; }\n$R .ef-ops-rate b { font-size: 16px; font-variant-numeric: tabular-nums; }\n$R .ef-ops-rate[data-good=true] b { color: var(--ef-pg-blue, #6f9cc4); }\n$R .ef-ops-rate[data-good=false] b { color: var(--ef-pg-red, #e0709a); }\n$R .ef-ops-champs { display: flex; gap: 4px; }\n$R .ef-ops-champs img { width: 24px; height: 24px; border: 1px solid var(--ef-border-strong); }\n\n$R .ef-ops-folder { display: flex; align-items: baseline; gap: 10px; margin: 0; }\n$R .ef-ops-folder small { color: var(--ef-fg-subtle); font: 700 9px var(--ef-wide); font-stretch: 112%; letter-spacing: .16em; white-space: nowrap; }\n$R .ef-ops-folder span { overflow: hidden; color: var(--ef-fg-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }\n$R .ef-ops-range { display: flex; align-items: baseline; gap: 10px; margin: 0; }\n$R .ef-ops-range small { color: var(--ef-fg-subtle); font: 700 9px var(--ef-wide); font-stretch: 112%; letter-spacing: .16em; white-space: nowrap; }\n$R .ef-ops-range span { overflow: hidden; color: var(--ef-fg-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }\n\n$R .ef-ops-sources {\n  display: grid;\n  gap: 7px;\n  margin: 0;\n  padding: 10px 14px;\n  border: 1px solid var(--ef-border);\n  background: linear-gradient(var(--ef-slate-lt), var(--ef-slate-lt)) left top / 2px 100% no-repeat, rgba(11, 20, 38, .72);\n}\n$R .ef-ops-sources[data-loading=true] { background: linear-gradient(var(--ef-signal), var(--ef-signal)) left top / 2px 100% no-repeat, rgba(11, 20, 38, .72); }\n$R .ef-ops-src { display: grid; grid-template-columns: 56px 140px minmax(0, 1fr); align-items: center; gap: 12px; }\n$R .ef-ops-src > b { color: var(--ef-fg-subtle); font: 700 9px var(--ef-wide); font-stretch: 112%; letter-spacing: .16em; }\n$R .ef-ops-src > small { overflow: hidden; color: var(--ef-fg-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }\n$R .ef-ops-src .ef-deck-bar > i { transition: width .3s ease; }\n$R .ef-ops-src[data-state=loading] .ef-deck-bar > i { background: var(--ef-signal); }\n$R .ef-ops-src[data-state=loading] .ef-deck-bar::after {\n  content: \"\";\n  position: absolute;\n  inset: 0 auto 0 0;\n  width: 30%;\n  background: linear-gradient(90deg, transparent, rgba(239, 225, 214, .45), transparent);\n  animation: ef-ops-sweep 1.2s linear infinite;\n}\n$R .ef-ops-src[data-state=loading] > small { color: var(--ef-fg); }\n$R .ef-ops-src[data-state=warn] .ef-deck-bar > i { background: var(--ef-gold); }\n$R .ef-ops-src[data-state=warn] > small { color: var(--ef-gold); }\n$R .ef-ops-src[data-state=off] > small { color: var(--ef-fg-subtle); }\n$R .ef-ops-src-note { margin: 2px 0 0; color: var(--ef-fg-subtle); font: 700 9px var(--ef-wide); font-stretch: 112%; letter-spacing: .16em; }\n$R .ef-ops-sources[data-loading=true] .ef-ops-src-note { color: var(--ef-accent); animation: ef-ops-pulse 1.6s ease-in-out infinite; }\n@keyframes ef-ops-sweep { from { transform: translateX(-100%); } to { transform: translateX(340%); } }\n@keyframes ef-ops-pulse { 50% { opacity: .45; } }\n$R[data-motion=off] .ef-ops-src .ef-deck-bar::after, $R[data-motion=off] .ef-ops-src-note, $R[data-motion=reduced] .ef-ops-src .ef-deck-bar::after { animation: none; }\n@media (prefers-reduced-motion: reduce) { $R .ef-ops-src .ef-deck-bar::after, $R .ef-ops-src-note { animation: none; } }\n$R .ef-ops-replay-rows { padding: 4px 14px; border: 1px solid var(--ef-border-strong); background: rgba(10, 10, 26, .8); }\n$R .ef-ops-replay-rows li { grid-template-columns: 96px 24px minmax(0, 1fr) 64px 58px 44px 150px; }\n$R .ef-ops-replay-rows .rlc-replay { justify-self: end; border-radius: 0; font-size: 11px; }\n\n$R .ef-ops-radio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: start; }\n$R .ef-radio-title { display: flex; align-items: center; gap: 14px; }\n$R .ef-radio-title .ef-mu-eq { height: 26px; gap: 3px; }\n$R .ef-radio-title .ef-mu-eq i { width: 5px; }\n$R .ef-radio-now:not([data-live]) .ef-mu-eq i { animation: none; transform: scaleY(.3); opacity: .5; }\n$R .ef-radio-title > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }\n$R .ef-radio-title b { font: 800 20px/1.1 var(--ef-wide); font-stretch: 108%; }\n$R .ef-radio-title small { color: var(--ef-fg-muted); font-size: 11px; }\n$R .ef-radio-progress { display: flex; align-items: center; gap: 10px; }\n$R .ef-radio-progress .ef-deck-bar { flex: 1; height: 4px; }\n$R .ef-radio-progress small { color: var(--ef-fg-muted); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }\n$R .ef-radio-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }\n$R .ef-radio-controls .ef-deck-link { font: 700 9px var(--ef-wide); font-stretch: 112%; padding: 6px 10px; }\n$R .ef-radio-controls .ef-deck-link[data-on] { border-color: #e2556b; color: #ff8fa0; }\n$R .ef-radio-modes { display: flex; margin-left: auto; border: 1px solid var(--ef-border-strong); }\n$R .ef-radio-modes button { padding: 6px 9px; border: 0; background: none; color: var(--ef-fg-muted); font: 700 8px var(--ef-wide); font-stretch: 112%; letter-spacing: .14em; cursor: pointer; }\n$R .ef-radio-modes button + button { border-left: 1px solid var(--ef-border-strong); }\n$R .ef-radio-modes button[aria-pressed=true] { color: var(--ef-fg); background: var(--ef-signal-soft); box-shadow: inset 0 -2px 0 var(--ef-signal); }\n$R .ef-radio-levels { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--ef-border); padding-top: 6px; }\n$R .ef-radio-levels .rlc-st-line { padding: 6px 0; }\n$R .ef-radio-levels .rlc-st-line-text b { font-size: 12px; }\n$R .ef-radio-levels .rlc-st-line-text span { font-size: 10px; }\n$R .ef-radio-levels .rlc-st-range input { width: 120px; }\n$R .ef-radio-list ol { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }\n$R .ef-radio-list li button {\n  display: grid;\n  grid-template-columns: 22px minmax(0, 1fr) auto;\n  align-items: center;\n  gap: 10px;\n  width: 100%;\n  padding: 6px 8px;\n  border: 0;\n  border-top: 1px solid var(--ef-border);\n  background: none;\n  color: var(--ef-fg);\n  text-align: left;\n  font: inherit;\n  cursor: pointer;\n  transition: background-color var(--ef-sweep);\n}\n$R .ef-radio-list li:first-child button { border-top: 0; }\n$R .ef-radio-list li button:hover { background: rgba(239, 225, 214, .05); }\n$R .ef-radio-list li button[aria-current=true] { background: var(--ef-hatch-signal), var(--ef-signal-soft); box-shadow: inset 2px 0 0 var(--ef-signal); }\n$R .ef-radio-list small { color: var(--ef-fg-subtle); font: 700 9px var(--ef-wide); font-stretch: 112%; }\n$R .ef-radio-list li button[aria-current=true] small { color: var(--ef-accent-text); }\n$R .ef-radio-list span { display: flex; flex-direction: column; gap: 1px; min-width: 0; }\n$R .ef-radio-list b { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }\n$R .ef-radio-list em { overflow: hidden; color: var(--ef-fg-muted); font-size: 10px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }\n$R .ef-radio-list time { color: var(--ef-fg-muted); font-size: 11px; font-variant-numeric: tabular-nums; }\n\n$R .ef-mu-skip { grid-column: 1 / -1; display: flex; gap: 6px; margin-top: 6px; }\n";
+		_62_ops_default = "\n$R .ef-ops { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; padding: 30px 40px 22px 48px; background: linear-gradient(90deg, rgba(10, 10, 26, .9), rgba(10, 10, 26, .72) 60%, rgba(10, 10, 26, .55)); }\n$R .ef-ops-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }\n$R .ef-ops-head h2 { margin: 6px 0 2px; color: var(--ef-fg); font: 800 28px/1 var(--ef-wide); font-stretch: 118%; letter-spacing: .12em; }\n$R .ef-ops-sub { margin: 0; color: var(--ef-fg-muted); font-size: 12px; }\n$R .ef-ops-tabs { display: flex; border: 1px solid var(--ef-border-strong); background: rgba(10, 10, 26, .7); }\n$R .ef-ops-tabs button {\n  display: flex;\n  align-items: baseline;\n  gap: 6px;\n  padding: 9px 14px;\n  border: 0;\n  background: none;\n  color: var(--ef-fg-muted);\n  font: 700 10px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .18em;\n  cursor: pointer;\n  transition: color var(--ef-sweep), background-color var(--ef-sweep);\n}\n$R .ef-ops-tabs button + button { border-left: 1px solid var(--ef-border-strong); }\n$R .ef-ops-tabs button small { color: var(--ef-fg-subtle); font-size: 8px; letter-spacing: .08em; }\n$R .ef-ops-tabs button:hover { color: var(--ef-fg); }\n$R .ef-ops-tabs button[aria-selected=true] { color: var(--ef-fg); background: var(--ef-hatch-signal), var(--ef-signal-soft); box-shadow: inset 0 -2px 0 var(--ef-signal); }\n$R .ef-ops-tabs button[aria-selected=true] small { color: var(--ef-accent-text); }\n$R .ef-ops-tabs button:focus-visible { outline: 1px solid var(--ef-accent); outline-offset: -3px; }\n$R .ef-ops-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 6px; }\n$R .ef-ops-body > .ef-dos-scan { margin-top: 12px; }\n$R .ef-ops-note { margin: 0; color: var(--ef-fg-subtle); font-size: 10px; line-height: 1.4; }\n$R .ef-ops-summary .ef-deck-stats { grid-template-columns: repeat(6, auto); }\n\n$R .ef-ops-session, $R .ef-ops-squad, $R .ef-ops-replays { display: flex; flex-direction: column; gap: 10px; }\n$R .ef-ops-cols { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 10px; align-items: start; }\n\n$R .ef-ops-rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }\n$R .ef-ops-rows li {\n  display: grid;\n  grid-template-columns: 44px 24px minmax(0, 1fr) 64px 58px 50px 64px;\n  align-items: center;\n  gap: 10px;\n  padding: 6px 0 6px 8px;\n  border-top: 1px solid var(--ef-border);\n  box-shadow: inset 2px 0 0 transparent;\n}\n$R .ef-ops-rows li:first-child { border-top: 0; }\n$R .ef-ops-rows li[data-result=victory] { box-shadow: inset 2px 0 0 var(--ef-pg-blue, #6f9cc4); }\n$R .ef-ops-rows li[data-result=defeat] { box-shadow: inset 2px 0 0 var(--ef-pg-red, #e0709a); }\n$R .ef-ops-rows time { color: var(--ef-fg-subtle); font-size: 11px; font-variant-numeric: tabular-nums; white-space: pre; }\n$R .ef-ops-rows img { width: 24px; height: 24px; border: 1px solid var(--ef-border-strong); }\n$R .ef-ops-name { display: flex; flex-direction: column; gap: 1px; min-width: 0; }\n$R .ef-ops-name b { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }\n$R .ef-ops-name small { overflow: hidden; color: var(--ef-fg-muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }\n$R .ef-ops-res { font: 700 9px var(--ef-wide); font-stretch: 112%; letter-spacing: .12em; }\n$R li[data-result=victory] .ef-ops-res { color: var(--ef-pg-blue, #6f9cc4); }\n$R li[data-result=defeat] .ef-ops-res { color: var(--ef-pg-red, #e0709a); }\n$R li[data-result=remake] .ef-ops-res { color: var(--ef-fg-subtle); }\n$R .ef-ops-num { font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }\n$R .ef-ops-lp { font: 700 10px var(--ef-wide); font-stretch: 108%; letter-spacing: .06em; text-align: right; white-space: nowrap; }\n$R .ef-ops-lp[data-sign=up], $R .ef-ops-summary dd[data-sign=up] { color: var(--ef-pg-blue, #6f9cc4); }\n$R .ef-ops-lp[data-sign=down], $R .ef-ops-summary dd[data-sign=down] { color: var(--ef-pg-red, #e0709a); }\n\n$R .ef-ops-days { display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 0; list-style: none; }\n$R .ef-ops-days li { display: grid; grid-template-columns: 86px minmax(0, 1fr) 50px 56px 52px; align-items: center; gap: 8px; }\n$R .ef-ops-days li[data-empty] { opacity: .5; }\n$R .ef-ops-day { color: var(--ef-fg-muted); font: 700 9px var(--ef-wide); font-stretch: 112%; letter-spacing: .12em; white-space: nowrap; }\n$R .ef-ops-bar { display: flex; height: 8px; background: rgba(239, 225, 214, .08); }\n$R .ef-ops-bar i[data-win=true] { background: var(--ef-pg-blue, #6f9cc4); }\n$R .ef-ops-bar i[data-win=false] { background: var(--ef-hatch-signal), rgba(224, 112, 154, .55); }\n\n$R .ef-ops-mates { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }\n$R .ef-ops-mates > li { display: grid; grid-template-columns: 36px minmax(0, 1fr) 140px 110px 120px 90px auto; flex-direction: row; align-items: center; gap: 14px; padding: 9px 14px; }\n$R .ef-ops-avatar > b { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--ef-border-strong); background: rgba(19, 33, 59, .8); color: var(--ef-fg-muted); font: 800 14px var(--ef-wide); }\n$R .ef-ops-squad > .ef-deck-head { margin-top: 4px; }\n$R .ef-ops-avatar { position: relative; width: 36px; height: 36px; }\n$R .ef-ops-avatar img { width: 36px; height: 36px; border: 1px solid var(--ef-border-strong); }\n$R .ef-ops-avatar i { position: absolute; right: -3px; bottom: -3px; width: 9px; height: 9px; border: 2px solid var(--ef-ink); background: var(--ef-fg-subtle); }\n$R .ef-ops-avatar i[data-status=chat] { background: #5fc98a; }\n$R .ef-ops-avatar i[data-status=dnd] { background: var(--ef-slate-lt); }\n$R .ef-ops-avatar i[data-status=away] { background: var(--ef-gold); }\n$R .ef-ops-mates .ef-ops-name b { font-size: 14px; }\n$R .ef-ops-mate-stats { display: flex; flex-direction: column; gap: 2px; }\n$R .ef-ops-mate-stats b { font: 700 11px var(--ef-wide); font-stretch: 112%; letter-spacing: .1em; }\n$R .ef-ops-mate-stats small { color: var(--ef-fg-muted); font-size: 10px; white-space: nowrap; }\n$R .ef-ops-rate { display: flex; flex-direction: column; gap: 4px; }\n$R .ef-ops-rate b { font-size: 16px; font-variant-numeric: tabular-nums; }\n$R .ef-ops-rate[data-good=true] b { color: var(--ef-pg-blue, #6f9cc4); }\n$R .ef-ops-rate[data-good=false] b { color: var(--ef-pg-red, #e0709a); }\n$R .ef-ops-champs { display: flex; gap: 4px; }\n$R .ef-ops-champs img { width: 24px; height: 24px; border: 1px solid var(--ef-border-strong); }\n\n$R .ef-ops-folder { display: flex; align-items: baseline; gap: 10px; margin: 0; }\n$R .ef-ops-folder small { color: var(--ef-fg-subtle); font: 700 9px var(--ef-wide); font-stretch: 112%; letter-spacing: .16em; white-space: nowrap; }\n$R .ef-ops-folder span { overflow: hidden; color: var(--ef-fg-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }\n$R .ef-ops-range { display: flex; align-items: baseline; gap: 10px; margin: 0; }\n$R .ef-ops-range small { color: var(--ef-fg-subtle); font: 700 9px var(--ef-wide); font-stretch: 112%; letter-spacing: .16em; white-space: nowrap; }\n$R .ef-ops-range span { overflow: hidden; color: var(--ef-fg-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }\n\n$R .ef-ops-sources {\n  display: grid;\n  gap: 7px;\n  margin: 0;\n  padding: 10px 14px;\n  border: 1px solid var(--ef-border);\n  background: linear-gradient(var(--ef-slate-lt), var(--ef-slate-lt)) left top / 2px 100% no-repeat, rgba(11, 20, 38, .72);\n}\n$R .ef-ops-sources[data-loading=true] { background: linear-gradient(var(--ef-signal), var(--ef-signal)) left top / 2px 100% no-repeat, rgba(11, 20, 38, .72); }\n$R .ef-ops-src { display: grid; grid-template-columns: 56px 140px minmax(0, 1fr); align-items: center; gap: 12px; }\n$R .ef-ops-src > b { color: var(--ef-fg-subtle); font: 700 9px var(--ef-wide); font-stretch: 112%; letter-spacing: .16em; }\n$R .ef-ops-src > small { overflow: hidden; color: var(--ef-fg-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }\n$R .ef-ops-src .ef-deck-bar > i { transition: width .3s ease; }\n$R .ef-ops-src[data-state=loading] .ef-deck-bar > i { background: var(--ef-signal); }\n$R .ef-ops-src[data-state=loading] .ef-deck-bar::after {\n  content: \"\";\n  position: absolute;\n  inset: 0 auto 0 0;\n  width: 30%;\n  background: linear-gradient(90deg, transparent, rgba(239, 225, 214, .45), transparent);\n  animation: ef-ops-sweep 1.2s linear infinite;\n}\n$R .ef-ops-src[data-state=loading] > small { color: var(--ef-fg); }\n$R .ef-ops-src[data-state=warn] .ef-deck-bar > i { background: var(--ef-gold); }\n$R .ef-ops-src[data-state=warn] > small { color: var(--ef-gold); }\n$R .ef-ops-src[data-state=off] > small { color: var(--ef-fg-subtle); }\n$R .ef-ops-src-note { margin: 2px 0 0; color: var(--ef-fg-subtle); font: 700 9px var(--ef-wide); font-stretch: 112%; letter-spacing: .16em; }\n$R .ef-ops-sources[data-loading=true] .ef-ops-src-note { color: var(--ef-accent); animation: ef-ops-pulse 1.6s ease-in-out infinite; }\n@keyframes ef-ops-sweep { from { transform: translateX(-100%); } to { transform: translateX(340%); } }\n@keyframes ef-ops-pulse { 50% { opacity: .45; } }\n$R[data-motion=off] .ef-ops-src .ef-deck-bar::after, $R[data-motion=off] .ef-ops-src-note, $R[data-motion=reduced] .ef-ops-src .ef-deck-bar::after { animation: none; }\n@media (prefers-reduced-motion: reduce) { $R .ef-ops-src .ef-deck-bar::after, $R .ef-ops-src-note { animation: none; } }\n$R .ef-ops-replay-rows { padding: 4px 14px; border: 1px solid var(--ef-border-strong); background: rgba(10, 10, 26, .8); }\n$R .ef-ops-replay-rows li { grid-template-columns: 96px 24px minmax(0, 1fr) 64px 58px 44px 150px; }\n$R .ef-ops-replay-rows .rlc-replay { justify-self: end; border-radius: 0; font-size: 11px; }\n\n$R .ef-ops-radio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: start; }\n$R .ef-radio-title { display: flex; align-items: center; gap: 14px; }\n$R .ef-radio-title .ef-mu-eq { height: 26px; gap: 3px; }\n$R .ef-radio-title .ef-mu-eq i { width: 5px; }\n$R .ef-radio-now:not([data-live]) .ef-mu-eq i { animation: none; transform: scaleY(.3); opacity: .5; }\n$R .ef-radio-title > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }\n$R .ef-radio-title b { font: 800 20px/1.1 var(--ef-wide); font-stretch: 108%; }\n$R .ef-radio-title small { color: var(--ef-fg-muted); font-size: 11px; }\n$R .ef-radio-progress { display: flex; align-items: center; gap: 10px; }\n$R .ef-radio-progress .ef-deck-bar { flex: 1; height: 4px; }\n$R .ef-radio-progress small { color: var(--ef-fg-muted); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }\n$R .ef-radio-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }\n$R .ef-radio-controls .ef-deck-link { font: 700 9px var(--ef-wide); font-stretch: 112%; padding: 6px 10px; }\n$R .ef-radio-controls .ef-deck-link[data-on] { border-color: #e2556b; color: #ff8fa0; }\n$R .ef-radio-modes { display: flex; margin-left: auto; border: 1px solid var(--ef-border-strong); }\n$R .ef-radio-modes button { padding: 6px 9px; border: 0; background: none; color: var(--ef-fg-muted); font: 700 8px var(--ef-wide); font-stretch: 112%; letter-spacing: .14em; cursor: pointer; }\n$R .ef-radio-modes button + button { border-left: 1px solid var(--ef-border-strong); }\n$R .ef-radio-modes button[aria-pressed=true] { color: var(--ef-fg); background: var(--ef-signal-soft); box-shadow: inset 0 -2px 0 var(--ef-signal); }\n$R .ef-radio-levels { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--ef-border); padding-top: 6px; }\n$R .ef-radio-levels .rlc-st-line { padding: 6px 0; }\n$R .ef-radio-levels .rlc-st-line-text b { font-size: 12px; }\n$R .ef-radio-levels .rlc-st-line-text span { font-size: 10px; }\n$R .ef-radio-levels .rlc-st-range input { width: 120px; }\n$R .ef-radio-list ol { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }\n$R .ef-radio-list li button {\n  display: grid;\n  grid-template-columns: 22px minmax(0, 1fr) auto;\n  align-items: center;\n  gap: 10px;\n  width: 100%;\n  padding: 6px 8px;\n  border: 0;\n  border-top: 1px solid var(--ef-border);\n  background: none;\n  color: var(--ef-fg);\n  text-align: left;\n  font: inherit;\n  cursor: pointer;\n  transition: background-color var(--ef-sweep);\n}\n$R .ef-radio-list li:first-child button { border-top: 0; }\n$R .ef-radio-list li button:hover { background: rgba(239, 225, 214, .05); }\n$R .ef-radio-list li button[aria-current=true] { background: var(--ef-hatch-signal), var(--ef-signal-soft); box-shadow: inset 2px 0 0 var(--ef-signal); }\n$R .ef-radio-list small { color: var(--ef-fg-subtle); font: 700 9px var(--ef-wide); font-stretch: 112%; }\n$R .ef-radio-list li button[aria-current=true] small { color: var(--ef-accent-text); }\n$R .ef-radio-list span { display: flex; flex-direction: column; gap: 1px; min-width: 0; }\n$R .ef-radio-list b { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }\n$R .ef-radio-list em { overflow: hidden; color: var(--ef-fg-muted); font-size: 10px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }\n$R .ef-radio-list time { color: var(--ef-fg-muted); font-size: 11px; font-variant-numeric: tabular-nums; }\n$R .ef-radio-add:disabled { opacity: .55; cursor: default; }\n$R .ef-radio-list li { display: flex; align-items: stretch; border-top: 1px solid var(--ef-border); }\n$R .ef-radio-list li:first-child { border-top: 0; }\n$R .ef-radio-list li .ef-radio-row { flex: 1; width: auto; min-width: 0; border-top: 0; }\n$R .ef-radio-list li[data-off] .ef-radio-row { opacity: .42; }\n$R .ef-radio-mark {\n  appearance: none;\n  flex: none;\n  align-self: center;\n  width: 14px;\n  height: 14px;\n  margin: 0 2px 0 8px;\n  border: 1px solid var(--ef-border-strong);\n  background: none;\n  cursor: pointer;\n  transition: border-color var(--ef-sweep), background-color var(--ef-sweep);\n}\n$R .ef-radio-mark:hover { border-color: var(--ef-accent); }\n$R .ef-radio-mark:checked { border-color: var(--ef-signal); background: var(--ef-signal) linear-gradient(45deg, transparent 44%, rgba(10, 10, 26, .9) 44% 56%, transparent 56%) center / 8px 8px no-repeat; }\n$R .ef-radio-mark:disabled { opacity: .55; cursor: default; }\n$R .ef-radio-mark:focus-visible { outline: 1px solid var(--ef-accent); outline-offset: 2px; }\n$R .ef-radio-list li .ef-radio-drop { display: block; flex: none; width: 30px; padding: 0; border-top: 0; color: var(--ef-fg-subtle); font-size: 15px; line-height: 1; text-align: center; }\n$R .ef-radio-list li .ef-radio-drop:hover { color: #ff8fa0; }\n$R .ef-radio-report { white-space: pre-line; overflow-wrap: anywhere; }\n$R .ef-radio-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }\n$R .ef-radio-spotify .ef-deck-link:disabled { opacity: .5; cursor: default; }\n$R .ef-sp-steps { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; counter-reset: ef-sp; border: 1px solid var(--ef-border); }\n$R .ef-sp-steps li { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; padding: 0 10px 0 34px; position: relative; color: var(--ef-fg); font-size: 11px; line-height: 1.45; counter-increment: ef-sp; }\n$R .ef-sp-steps li + li { border-top: 1px solid var(--ef-border); }\n$R .ef-sp-steps li[data-state=current] { padding-bottom: 10px; background: var(--ef-signal-soft); box-shadow: inset 2px 0 0 var(--ef-signal); }\n$R .ef-sp-steps li::before { content: counter(ef-sp, decimal-leading-zero); position: absolute; left: 10px; top: 9px; color: var(--ef-fg-subtle); font: 700 9px var(--ef-wide); font-stretch: 112%; }\n$R .ef-sp-steps li[data-state=current]::before { color: var(--ef-accent-text); }\n$R .ef-sp-steps li[data-state=done]::before { content: \"OK\"; color: var(--ef-accent-text); }\n$R .ef-sp-step { align-self: stretch; margin-left: -34px; padding: 8px 10px 8px 34px; border: 0; background: none; color: var(--ef-fg-muted); font: 700 9px var(--ef-wide); font-stretch: 112%; letter-spacing: .16em; text-align: left; cursor: pointer; }\n$R .ef-sp-steps li[data-state=current] .ef-sp-step { color: var(--ef-fg); padding-bottom: 0; }\n$R .ef-sp-steps small { color: var(--ef-gold); font-size: 10px; }\n$R .ef-sp-steps .rlc-input { width: 100%; min-width: 0; font-size: 11px; }\n$R .ef-sp-steps .ef-deck-link[data-main] { border-color: var(--ef-signal); color: var(--ef-fg); }\n$R .ef-sp-line { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; }\n$R .ef-sp-line code { flex: 1; min-width: 0; padding: 4px 7px; border: 1px solid var(--ef-border-strong); background: rgba(10, 10, 26, .6); color: var(--ef-fg); font-size: 11px; overflow-wrap: anywhere; user-select: all; }\n$R .ef-sp-line .rlc-input { flex: 1; }\n$R .ef-sp-now { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; }\n$R .ef-sp-now img { flex: none; width: 46px; height: 46px; object-fit: cover; border: 1px solid var(--ef-border-strong); }\n$R .ef-sp-song { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }\n$R .ef-sp-song b { overflow: hidden; color: var(--ef-fg); font: 800 15px/1.15 var(--ef-wide); font-stretch: 108%; text-overflow: ellipsis; white-space: nowrap; }\n$R .ef-sp-song small { color: var(--ef-fg-muted); font-size: 11px; line-height: 1.35; }\n$R .ef-sp-song .ef-sp-on { color: var(--ef-accent-text); font: 700 8px var(--ef-wide); font-stretch: 112%; letter-spacing: .16em; }\n$R .ef-sp-keys { display: flex; flex-basis: 100%; gap: 6px; }\n$R .ef-sp-keys .ef-deck-link { font: 700 9px var(--ef-wide); font-stretch: 112%; padding: 6px 10px; }\n$R .ef-sp-keys .ef-deck-link:disabled { opacity: .5; cursor: default; }\n$R .ef-sp-keys .ef-deck-link[data-main] { border-color: var(--ef-signal); color: var(--ef-fg); }\n$R .ef-sp-warn { flex-basis: 100%; color: var(--ef-gold); font-size: 10px; line-height: 1.4; }\n$R .ef-sp-devices { padding: 6px 0 0; border-top: 1px solid var(--ef-border); }\n$R .ef-radio-spotify .rlc-st-line { padding: 4px 0; }\n$R .ef-sp-browse { display: flex; flex-direction: column; gap: 7px; min-width: 0; padding-top: 8px; border-top: 1px solid var(--ef-border); }\n$R .ef-sp-sub { margin: 0; color: var(--ef-fg-muted); font: 700 9px var(--ef-wide); font-stretch: 112%; letter-spacing: .16em; }\n$R .ef-sp-browse .rlc-input { width: 100%; min-width: 0; font-size: 11px; }\n$R .ef-sp-picks { display: flex; flex-direction: column; max-height: 236px; margin: 0; padding: 0; overflow-y: auto; list-style: none; border: 1px solid var(--ef-border); }\n$R .ef-sp-picks li + li { border-top: 1px solid var(--ef-border); }\n$R .ef-sp-picks button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 5px 8px; border: 0; background: none; color: var(--ef-fg); text-align: left; cursor: pointer; }\n$R .ef-sp-picks button:hover { background: var(--ef-signal-soft); box-shadow: inset 2px 0 0 var(--ef-signal); }\n$R .ef-sp-picks img, $R .ef-sp-picks i { flex: none; width: 30px; height: 30px; object-fit: cover; border: 1px solid var(--ef-border-strong); }\n$R .ef-sp-picks span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }\n$R .ef-sp-picks b { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }\n$R .ef-sp-picks small { overflow: hidden; color: var(--ef-fg-subtle); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }\n$R .ef-mu-spotify { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--ef-border); }\n$R .ef-mu-spotify .ef-sp-now { padding: 0 10px; }\n$R .ef-mu-spotify .ef-sp-browse { margin: 10px 10px 0; }\n$R .ef-mu-connect { display: flex; align-items: center; gap: 12px; padding: 0 10px; }\n$R .ef-mu-connect small { flex: 1; color: var(--ef-fg-muted); font-size: 11px; line-height: 1.4; }\n$R .ef-mu-connect .ef-deck-link { flex: none; border-color: var(--ef-signal); color: var(--ef-fg); font: 700 9px var(--ef-wide); font-stretch: 112%; padding: 6px 10px; }\n$R .ef-mu-spotify .ef-sp-picks { max-height: 200px; }\n$R .ef-mu-panel[data-spotify]:not([hidden]) { display: grid; grid-template-columns: 432px 300px; gap: 0 14px; align-items: start; left: -210px; width: auto; }\n$R .ef-mu-panel[data-spotify] .ef-mu-spotify { align-self: stretch; margin-top: 0; padding: 0 0 0 14px; border-top: 0; border-left: 1px solid var(--ef-border); }\n$R .ef-mu-panel[data-spotify] .ef-mu-spotify .ef-sp-now { padding: 0; }\n$R .ef-mu-panel[data-spotify] .ef-mu-spotify .ef-sp-browse { margin: 10px 0 0; }\n$R .ef-sp-out { margin-left: auto; }\n$R .ef-sp-error { color: #ff8fa0; }\n\n$R .ef-mu-skip { grid-column: 1 / -1; display: flex; gap: 6px; margin-top: 6px; }\n";
 	})))();
 }
 
@@ -7246,7 +10704,7 @@ function init__69_profile_ranked() {
 var _70_champselect_default;
 function init__70_champselect() {
 	return (init__70_champselect = __esmMin((() => {
-		_70_champselect_default = "\n$R .rlc-champselect { --cs-ease: cubic-bezier(.16, 1, .3, 1); }\n\n$R .rlc-cs-cell { border-radius: 0; border-color: var(--ef-border); }\n$R .rlc-cs-cell::before {\n  content: \"\";\n  position: absolute;\n  inset: 3px;\n  z-index: 1;\n  pointer-events: none;\n  background: var(--ef-crop-mark);\n  opacity: .8;\n}\n$R .rlc-cs-cell::after {\n  border-width: 1px;\n  border-radius: 0;\n  box-shadow: none;\n  background: linear-gradient(var(--cs-accent), var(--cs-accent)) left top / 16px 3px no-repeat,\n              linear-gradient(var(--cs-accent), var(--cs-accent)) right bottom / 16px 3px no-repeat;\n}\n$R .rlc-cs-cell > .rlc-cs-pos { border-radius: 0; background: rgba(10, 10, 26, .82); border-color: var(--ef-border-strong); }\n$R .rlc-cs-you {\n  border-radius: 0;\n  background: var(--ef-signal);\n  color: var(--ef-fg);\n  font-family: var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .16em;\n}\n$R .rlc-cs-cell > .rlc-cs-intent { border-radius: 0; }\n$R .rlc-cs-spell, $R .rlc-cs-cell > .rlc-cs-sub img { border-radius: 0; }\n$R .rlc-cs-team-title {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  font-size: 10px;\n  letter-spacing: .22em;\n}\n$R .rlc-cs-team-title::before {\n  content: \"\";\n  width: 8px;\n  height: 8px;\n  background: var(--cs-blue);\n}\n$R .rlc-cs-side[data-side=theirs] .rlc-cs-team-title { justify-content: flex-end; padding-right: 84px; }\n$R .rlc-cs-side[data-side=theirs] .rlc-cs-team-title::before { order: 2; background: var(--cs-red); }\n\n$R .rlc-cs-clock {\n  font-family: var(--ef-wide);\n  font-stretch: 118%;\n  font-weight: 700;\n  font-size: 10px;\n  letter-spacing: .24em;\n}\n$R .rlc-cs-timer { color: var(--ef-fg); }\n$R .rlc-cs-title { font-weight: 800; letter-spacing: -.015em; }\n$R .rlc-cs-timebar { border-radius: 0; height: 3px; background: var(--ef-border-strong); }\n$R .rlc-champselect[data-turn=true] .rlc-cs-timebar { height: 4px; }\n$R .rlc-champselect[data-turn=true] .rlc-cs-timebar i { background: var(--ef-signal); }\n\n$R .rlc-cs-ban { border-radius: 0; }\n$R .rlc-cs-ban img { border-radius: 0; }\n$R .rlc-cs-side .rlc-cs-bans img, $R .rlc-cs-ban-empty { border-radius: 0; }\n$R .rlc-cs-ban[data-state=hidden]::before { border-radius: 0; }\n\n$R .rlc-cs-stage-sub {\n  font-size: 10px;\n  letter-spacing: .24em;\n}\n$R .rlc-cs-champ-name { letter-spacing: .1em; }\n$R .rlc-cs-stage-line { background: var(--ef-chroma); opacity: .9; height: 3px; }\n$R .rlc-champselect[data-stage=full] .rlc-cs-stage-line { background: var(--ef-chroma); }\n\n$R .rlc-cs-drawer {\n  border-radius: 0;\n  border-color: var(--ef-border-strong);\n  background: var(--ef-crop-mark), linear-gradient(rgba(10, 10, 26, .9), rgba(10, 10, 26, .9));\n}\n$R .rlc-cs-drawer-head h2 {\n  font: 700 11px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .22em;\n  text-transform: uppercase;\n  color: var(--ef-fg-muted);\n  display: flex;\n  align-items: center;\n  gap: 8px;\n}\n$R .rlc-cs-drawer-head h2::before { content: \"\"; width: 8px; height: 8px; background: var(--ef-signal); }\n$R .rlc-cs-drawer-close { border-radius: 0; }\n$R .rlc-cs-drawer-tools .rlc-cs-search { height: 34px; }\n$R .rlc-cs-sort .rlc-queue-chip { height: 34px; font-size: 12px; }\n$R .rlc-cs-sort-dir { color: var(--ef-accent-text); font-weight: 800; }\n$R .rlc-cs-sort .rlc-queue-chip[aria-pressed=true] .rlc-cs-sort-dir { color: var(--ef-fg); }\n\n$R .rlc-cs-wave {\n  --ef-pulse: 224, 112, 154;\n  --ef-pulse-hi: 239, 160, 190;\n  position: absolute;\n  inset: 0;\n  z-index: 0;\n  overflow: hidden;\n  pointer-events: none;\n}\n$R .rlc-cs-wave[data-urgent] { --ef-pulse: 226, 85, 107; --ef-pulse-hi: 255, 150, 165; }\n$R .rlc-cs-wave-edge, $R .rlc-cs-wave-ring { position: absolute; inset: 0; }\n$R .rlc-cs-wave-edge {\n  box-shadow: inset 0 0 120px 10px rgba(var(--ef-pulse), .3), inset 0 0 34px 2px rgba(var(--ef-pulse), .4);\n  animation: ef-cs-pulse-edge 1s ease-out both;\n}\n$R .rlc-cs-wave-ring {\n  box-shadow:\n    inset 0 0 0 1.5px rgba(var(--ef-pulse-hi), .85),\n    inset 0 0 30px 8px rgba(var(--ef-pulse), .42),\n    0 0 34px 10px rgba(var(--ef-pulse), .38);\n  animation: ef-cs-pulse-in 1s cubic-bezier(.22, .6, .3, 1) both;\n}\n$R .rlc-cs-wave-ring[data-trail] {\n  box-shadow: inset 0 0 0 1px rgba(var(--ef-pulse-hi), .45), inset 0 0 46px 14px rgba(var(--ef-pulse), .22), 0 0 46px 14px rgba(var(--ef-pulse), .2);\n  animation-delay: .16s;\n}\n@keyframes ef-cs-pulse-edge { 0% { opacity: .35; } 12% { opacity: 1; } 70%, 100% { opacity: 0; } }\n@keyframes ef-cs-pulse-in {\n  0% { opacity: 0; transform: scale(1.02); }\n  12% { opacity: 1; }\n  70% { opacity: .55; }\n  100% { opacity: 0; transform: scale(.84); }\n}\n$R[data-motion=reduced] .rlc-cs-wave-ring[data-trail] { display: none; }\n$R[data-motion=off] .rlc-cs-wave-ring { display: none; }\n$R[data-motion=off] .rlc-cs-wave-edge { animation: none; opacity: .55; }\n$R .rlc-cs-champ { border-radius: 0; border-width: 1px; border-color: var(--ef-border); }\n$R .rlc-cs-champ:hover { border-color: var(--ef-border-strong); }\n$R .rlc-cs-champ[aria-pressed=true] { border-color: var(--ef-accent); box-shadow: 0 0 0 1px var(--ef-accent); }\n$R .rlc-cs-tile[data-wanted=true] .rlc-cs-champ { border-color: var(--ef-gold); }\n$R .rlc-cs-tile-name { font-size: 11px; }\n$R .rlc-cs-bench .rlc-cs-champ { border-radius: 0; }\n\n$R .rlc-cs-bar {\n  position: relative;\n  border-radius: 0;\n  border-color: var(--ef-border-strong);\n  background: var(--ef-ruler), var(--ef-crop-mark), linear-gradient(rgba(11, 20, 38, .95), rgba(11, 20, 38, .95));\n}\n$R .rlc-cs-bar::before {\n  content: \"\";\n  position: absolute;\n  top: -1px;\n  left: -1px;\n  width: 96px;\n  height: 3px;\n  background: var(--ef-chroma);\n}\n$R .rlc-cs-spell-slot, $R .rlc-cs-spell-slot img { border-radius: 0; }\n$R .rlc-cs-page-name { font-size: 12px; color: var(--ef-fg-muted); }\n\n$R .rlc-cs-view { top: 2px; filter: drop-shadow(0 6px 14px rgba(10, 10, 26, .5)); }\n$R .rlc-cs-view button {\n  display: inline-flex;\n  align-items: center;\n  gap: 7px;\n  padding: 5px 12px;\n  border-radius: 0;\n  border: 1px solid var(--ef-border-strong);\n  background: rgba(10, 10, 26, .72);\n  color: var(--ef-fg-muted);\n  font: 800 9.5px var(--ef-wide);\n  font-stretch: 112%;\n  letter-spacing: .18em;\n  text-transform: uppercase;\n  transition: color var(--ef-sweep), background-color var(--ef-sweep), border-color var(--ef-sweep);\n}\n$R .rlc-cs-view button::before { content: \"\"; width: 6px; height: 6px; background: var(--ef-border-strong); }\n$R .rlc-cs-view button:hover { color: var(--ef-fg); border-color: var(--ef-accent); }\n$R .rlc-cs-view button[aria-pressed=true] { background: var(--ef-hatch-dark), var(--ef-signal); border-color: var(--ef-signal); color: var(--ef-fg); }\n$R .rlc-cs-view button[aria-pressed=true]::before { background: var(--ef-fg); }\n\n$R .rlc-spec-card {\n  border-radius: 0;\n  border-color: var(--ef-border-strong);\n  background: linear-gradient(var(--ef-signal), var(--ef-signal)) left top / 3px 100% no-repeat, rgba(11, 20, 38, .96);\n  backdrop-filter: none;\n}\n$R .rlc-spec-mark { display: block; flex: none; width: 84px; height: 84px; background: url('img/endfield-logo.png') center / contain no-repeat; opacity: .92; }\n$R .rlc-spec-kicker { color: var(--ef-accent); font-family: var(--ef-wide); font-stretch: 112%; }\n$R .rlc-spec-card h2 {\n  font-family: var(--ef-wide);\n  font-stretch: 112%;\n  font-weight: 800;\n  letter-spacing: .04em;\n  text-transform: uppercase;\n  color: var(--ef-fg);\n}\n$R .rlc-spec-text { color: var(--ef-fg-muted); }\n$R .rlc-spec-clock small { color: var(--ef-fg-subtle); font-family: var(--ef-wide); }\n$R .rlc-spec-clock time { font-family: var(--ef-wide); font-stretch: 112%; font-weight: 800; color: var(--ef-fg); }\n$R .rlc-spec-progress { background: rgba(239, 225, 214, .12); }\n$R .rlc-spec-progress > i { background: var(--ef-chroma); }\n$R .rlc-spec-sides { font-family: var(--ef-wide); font-stretch: 112%; }\n$R .rlc-spec-sides [data-side='blue'] { color: var(--ef-slate-lt); }\n$R .rlc-spec-sides [data-side='red'] { color: var(--ef-accent); }\n$R .rlc-spec-seat { border-radius: 0; border-color: var(--ef-border); background: rgba(10, 10, 26, .6); }\n$R .rlc-spec-seat[data-side='blue'] { box-shadow: inset 3px 0 0 var(--ef-slate-lt); }\n$R .rlc-spec-seat[data-side='red'] { box-shadow: inset -3px 0 0 var(--ef-signal); }\n$R .rlc-spec-seat[data-friend='true'] { border-color: var(--ef-accent); background: var(--ef-signal-soft); }\n$R .rlc-spec-champ, $R .rlc-spec-spells img, $R .rlc-spec-spells i { border-radius: 0; background: var(--ef-ink); }\n$R .rlc-spec-who b { color: var(--ef-fg); }\n$R .rlc-spec-friend { color: var(--ef-accent); font-family: var(--ef-wide); }\n$R .rlc-spec-lane { color: var(--ef-fg-subtle); }\n$R .rlc-spec-lane small { font-family: var(--ef-wide); font-stretch: 112%; }\n$R .rlc-spec-note { color: var(--ef-gold); }\n$R .rlc-spec-leave { border-radius: 0; border-color: var(--ef-border-strong); font-family: var(--ef-wide); font-stretch: 112%; }\n$R .rlc-spec-leave:hover { background: var(--ef-signal); color: var(--ef-fg); }\n";
+		_70_champselect_default = "\n$R .rlc-champselect { --cs-ease: cubic-bezier(.16, 1, .3, 1); }\n\n$R .rlc-cs-cell { border-radius: 0; border-color: var(--ef-border); }\n$R .rlc-cs-cell::before {\n  content: \"\";\n  position: absolute;\n  inset: 3px;\n  z-index: 1;\n  pointer-events: none;\n  background: var(--ef-crop-mark);\n  opacity: .8;\n}\n$R .rlc-cs-cell::after {\n  border-width: 1px;\n  border-radius: 0;\n  box-shadow: none;\n  background: linear-gradient(var(--cs-accent), var(--cs-accent)) left top / 16px 3px no-repeat,\n              linear-gradient(var(--cs-accent), var(--cs-accent)) right bottom / 16px 3px no-repeat;\n}\n$R .rlc-cs-cell > .rlc-cs-pos { border-radius: 0; background: rgba(10, 10, 26, .82); border-color: var(--ef-border-strong); }\n$R .rlc-cs-you {\n  border-radius: 0;\n  background: var(--ef-signal);\n  color: var(--ef-fg);\n  font-family: var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .16em;\n}\n$R .rlc-cs-cell > .rlc-cs-intent { border-radius: 0; }\n$R .rlc-cs-spell, $R .rlc-cs-cell > .rlc-cs-sub img { border-radius: 0; }\n$R .rlc-cs-team-title {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  font-size: 10px;\n  letter-spacing: .22em;\n}\n$R .rlc-cs-team-title::before {\n  content: \"\";\n  width: 8px;\n  height: 8px;\n  background: var(--cs-blue);\n}\n$R .rlc-cs-side[data-side=theirs] .rlc-cs-team-title { justify-content: flex-end; padding-right: 84px; }\n$R .rlc-cs-side[data-side=theirs] .rlc-cs-team-title::before { order: 2; background: var(--cs-red); }\n\n$R .rlc-cs-clock {\n  font-family: var(--ef-wide);\n  font-stretch: 118%;\n  font-weight: 700;\n  font-size: 10px;\n  letter-spacing: .24em;\n}\n$R .rlc-cs-timer { color: var(--ef-fg); }\n$R .rlc-cs-title { font-weight: 800; letter-spacing: -.015em; }\n$R .rlc-cs-timebar { border-radius: 0; height: 3px; background: var(--ef-border-strong); }\n$R .rlc-champselect[data-turn=true] .rlc-cs-timebar { height: 4px; }\n$R .rlc-champselect[data-turn=true] .rlc-cs-timebar i { background: var(--ef-signal); }\n\n$R .rlc-cs-ban { border-radius: 0; }\n$R .rlc-cs-ban img { border-radius: 0; }\n$R .rlc-cs-side .rlc-cs-bans img, $R .rlc-cs-ban-empty { border-radius: 0; }\n$R .rlc-cs-ban[data-state=hidden]::before { border-radius: 0; }\n\n$R .rlc-cs-stage-sub {\n  font-size: 10px;\n  letter-spacing: .24em;\n}\n$R .rlc-cs-champ-name { letter-spacing: .1em; }\n$R .rlc-cs-stage-line { background: var(--ef-chroma); opacity: .9; height: 3px; }\n$R .rlc-champselect[data-stage=full] .rlc-cs-stage-line { background: var(--ef-chroma); }\n\n$R .rlc-cs-drawer {\n  border-radius: 0;\n  border-color: var(--ef-border-strong);\n  background: var(--ef-crop-mark), linear-gradient(rgba(10, 10, 26, .9), rgba(10, 10, 26, .9));\n}\n$R .rlc-cs-drawer-head h2 {\n  font: 700 11px var(--ef-wide);\n  font-stretch: 118%;\n  letter-spacing: .22em;\n  text-transform: uppercase;\n  color: var(--ef-fg-muted);\n  display: flex;\n  align-items: center;\n  gap: 8px;\n}\n$R .rlc-cs-drawer-head h2::before { content: \"\"; width: 8px; height: 8px; background: var(--ef-signal); }\n$R .rlc-cs-drawer-close { border-radius: 0; }\n$R .rlc-cs-drawer-tools .rlc-cs-search { height: 34px; }\n$R .rlc-cs-sort .rlc-queue-chip { height: 34px; font-size: 12px; }\n$R .rlc-cs-sort-dir { color: var(--ef-accent-text); font-weight: 800; }\n$R .rlc-cs-sort .rlc-queue-chip[aria-pressed=true] .rlc-cs-sort-dir { color: var(--ef-fg); }\n\n$R .rlc-cs-wave {\n  --ef-pulse: 224, 112, 154;\n  --ef-pulse-hi: 239, 160, 190;\n  position: absolute;\n  inset: 0;\n  z-index: 0;\n  overflow: hidden;\n  pointer-events: none;\n}\n$R .rlc-cs-wave[data-urgent] { --ef-pulse: 226, 85, 107; --ef-pulse-hi: 255, 150, 165; }\n$R .rlc-cs-wave-edge, $R .rlc-cs-wave-ring { position: absolute; inset: 0; }\n$R .rlc-cs-wave-edge {\n  box-shadow: inset 0 0 120px 10px rgba(var(--ef-pulse), .3), inset 0 0 34px 2px rgba(var(--ef-pulse), .4);\n  animation: ef-cs-pulse-edge 1s ease-out both;\n}\n$R .rlc-cs-wave-ring {\n  box-shadow:\n    inset 0 0 0 1.5px rgba(var(--ef-pulse-hi), .85),\n    inset 0 0 30px 8px rgba(var(--ef-pulse), .42),\n    0 0 34px 10px rgba(var(--ef-pulse), .38);\n  animation: ef-cs-pulse-in 1s cubic-bezier(.22, .6, .3, 1) both;\n}\n$R .rlc-cs-wave-ring[data-trail] {\n  box-shadow: inset 0 0 0 1px rgba(var(--ef-pulse-hi), .45), inset 0 0 46px 14px rgba(var(--ef-pulse), .22), 0 0 46px 14px rgba(var(--ef-pulse), .2);\n  animation-delay: .16s;\n}\n@keyframes ef-cs-pulse-edge { 0% { opacity: .35; } 12% { opacity: 1; } 70%, 100% { opacity: 0; } }\n@keyframes ef-cs-pulse-in {\n  0% { opacity: 0; transform: scale(1.02); }\n  12% { opacity: 1; }\n  70% { opacity: .55; }\n  100% { opacity: 0; transform: scale(.84); }\n}\n$R[data-motion=reduced] .rlc-cs-wave-ring[data-trail] { display: none; }\n$R[data-motion=off] .rlc-cs-wave-ring { display: none; }\n$R[data-motion=off] .rlc-cs-wave-edge { animation: none; opacity: .55; }\n$R .rlc-cs-champ { border-radius: 0; border-width: 1px; border-color: var(--ef-border); }\n$R .rlc-cs-champ:hover { border-color: var(--ef-border-strong); }\n$R .rlc-cs-champ[aria-pressed=true] { border-color: var(--ef-accent); box-shadow: 0 0 0 1px var(--ef-accent); }\n$R .rlc-cs-tile[data-wanted=true] .rlc-cs-champ { border-color: var(--ef-gold); }\n$R .rlc-cs-tile-name { font-size: 11px; }\n$R .rlc-cs-bench .rlc-cs-champ { border-radius: 0; }\n\n$R .rlc-cs-bar {\n  position: relative;\n  border-radius: 0;\n  border-color: var(--ef-border-strong);\n  background: var(--ef-ruler), var(--ef-crop-mark), linear-gradient(rgba(11, 20, 38, .95), rgba(11, 20, 38, .95));\n}\n$R .rlc-cs-bar::before {\n  content: \"\";\n  position: absolute;\n  top: -1px;\n  left: -1px;\n  width: 96px;\n  height: 3px;\n  background: var(--ef-chroma);\n}\n$R .rlc-cs-spell-slot, $R .rlc-cs-spell-slot img { border-radius: 0; }\n$R .rlc-cs-page-name { font-size: 12px; color: var(--ef-fg-muted); }\n\n$R .rlc-cs-view { top: 2px; filter: drop-shadow(0 6px 14px rgba(10, 10, 26, .5)); }\n$R .rlc-cs-view button {\n  display: inline-flex;\n  align-items: center;\n  gap: 7px;\n  padding: 5px 12px;\n  border-radius: 0;\n  border: 1px solid var(--ef-border-strong);\n  background: rgba(10, 10, 26, .72);\n  color: var(--ef-fg-muted);\n  font: 800 9.5px var(--ef-wide);\n  font-stretch: 112%;\n  letter-spacing: .18em;\n  text-transform: uppercase;\n  transition: color var(--ef-sweep), background-color var(--ef-sweep), border-color var(--ef-sweep);\n}\n$R .rlc-cs-view button::before { content: \"\"; width: 6px; height: 6px; background: var(--ef-border-strong); }\n$R .rlc-cs-view button:hover { color: var(--ef-fg); border-color: var(--ef-accent); }\n$R .rlc-cs-view button[aria-pressed=true] { background: var(--ef-hatch-dark), var(--ef-signal); border-color: var(--ef-signal); color: var(--ef-fg); }\n$R .rlc-cs-view button[aria-pressed=true]::before { background: var(--ef-fg); }\n\n$R .rlc-spec-card {\n  border-radius: 0;\n  border-color: var(--ef-border-strong);\n  background: linear-gradient(var(--ef-signal), var(--ef-signal)) left top / 3px 100% no-repeat, rgba(11, 20, 38, .96);\n  backdrop-filter: none;\n}\n$R .rlc-spec-mark { display: block; flex: none; width: 84px; height: 84px; background: url('img/endfield-logo.png') center / contain no-repeat; opacity: .92; }\n$R .rlc-spec-kicker { color: var(--ef-accent); font-family: var(--ef-wide); font-stretch: 112%; }\n$R .rlc-spec-card h2 {\n  font-family: var(--ef-wide);\n  font-stretch: 112%;\n  font-weight: 800;\n  letter-spacing: .04em;\n  text-transform: uppercase;\n  color: var(--ef-fg);\n}\n$R .rlc-spec-text { color: var(--ef-fg-muted); }\n$R .rlc-spec-clock small { color: var(--ef-fg-subtle); font-family: var(--ef-wide); }\n$R .rlc-spec-clock time { font-family: var(--ef-wide); font-stretch: 112%; font-weight: 800; color: var(--ef-fg); }\n$R .rlc-spec-progress { background: rgba(239, 225, 214, .12); }\n$R .rlc-spec-progress > i { background: var(--ef-chroma); }\n$R .rlc-spec-sides { font-family: var(--ef-wide); font-stretch: 112%; }\n$R .rlc-spec-sides [data-side='blue'] { color: var(--ef-slate-lt); }\n$R .rlc-spec-sides [data-side='red'] { color: var(--ef-accent); }\n$R .rlc-spec-seat { border-radius: 0; border-color: var(--ef-border); background: rgba(10, 10, 26, .6); }\n$R .rlc-spec-seat[data-side='blue'] { box-shadow: inset 3px 0 0 var(--ef-slate-lt); }\n$R .rlc-spec-seat[data-side='red'] { box-shadow: inset -3px 0 0 var(--ef-signal); }\n$R .rlc-spec-seat[data-friend='true'] { border-color: var(--ef-accent); background: var(--ef-signal-soft); }\n$R .rlc-spec-champ, $R .rlc-spec-spells img, $R .rlc-spec-spells i { border-radius: 0; background: var(--ef-ink); }\n$R .rlc-spec-who b { color: var(--ef-fg); }\n$R .rlc-spec-friend { color: var(--ef-accent); font-family: var(--ef-wide); }\n$R .rlc-spec-lane { color: var(--ef-fg-subtle); }\n$R .rlc-spec-lane small { font-family: var(--ef-wide); font-stretch: 112%; }\n$R .rlc-spec-note { color: var(--ef-gold); }\n$R .rlc-spec-leave { border-radius: 0; border-color: var(--ef-border-strong); font-family: var(--ef-wide); font-stretch: 112%; }\n$R .rlc-spec-leave:hover { background: var(--ef-signal); color: var(--ef-fg); }\n\n$R .rlc-cs-swaps .rlc-cs-swap { border-radius: 0; border-color: var(--ef-border-strong); border-left: 3px solid var(--ef-signal); background: var(--ef-panel); }\n$R .rlc-cs-swap-kind, $R .rlc-cs-swap-table > small, $R .rlc-cs-swap-who[data-you] { font-family: var(--ef-wide); font-stretch: 118%; }\n$R .rlc-cs-swap-kind { color: var(--ef-accent); }\n$R .rlc-cs-swap-item { border-radius: 0; background: rgba(10, 10, 26, .6); }\n$R .rlc-cs-swap-who[data-you] + .rlc-cs-swap-item + .rlc-cs-swap-arrow + .rlc-cs-swap-item { background: rgba(216, 178, 106, .1); }\n$R .rlc-cs-swap-num { border-radius: 0; }\n$R .rlc-cs-act { border-color: var(--ef-border-strong); background: rgba(10, 10, 26, .82); }\n$R .rlc-cs-act[data-tip]::after { font-family: var(--ef-wide); font-stretch: 118%; text-transform: uppercase; background: var(--ef-panel); border-color: var(--ef-border-strong); }\n$R .rlc-menu-head { font-family: var(--ef-wide); font-stretch: 118%; }\n";
 	})))();
 }
 
@@ -7317,6 +10775,9 @@ function init_skin() {
 		init__41_lobby_banners();
 		init__42_lobby_peek();
 		init__50_readycheck();
+		init__52_ranknotice();
+		init__53_celebrations();
+		init__54_case_opening();
 		init__60_views();
 		init__62_ops();
 		init__65_profile();
@@ -7342,6 +10803,9 @@ function init_skin() {
 			"./css/41-lobby-banners.css": _41_lobby_banners_default,
 			"./css/42-lobby-peek.css": _42_lobby_peek_default,
 			"./css/50-readycheck.css": _50_readycheck_default,
+			"./css/52-ranknotice.css": _52_ranknotice_default,
+			"./css/53-celebrations.css": _53_celebrations_default,
+			"./css/54-case-opening.css": _54_case_opening_default,
 			"./css/60-views.css": _60_views_default,
 			"./css/62-ops.css": _62_ops_default,
 			"./css/65-profile.css": _65_profile_default,
@@ -7362,4 +10826,4 @@ function init_skin() {
 	})))();
 }
 
-export { csAt as $, currentTrack as A, profileIcon as At, init_Deck as B, useRandomWall as C, champIcon as Ct, init_banners as D, int as Dt, wallUrl as E, init_format as Et, LoopMusic as F, setAssetBase as Ft, SoloQ as G, RankedFile as H, init_backgroundMusic as I, readRoflGame as J, init_SoloQ as K, musicLevel as L, nextTrackId as M, two as Mt, playTrack as N, asset as Nt, useBanners as O, isNum as Ot, radioClock as P, init_assets as Pt, avg as Q, musicState as R, init_walls as S, big as St, wallThumb as T, dec as Tt, decayAlerts as U, DecayAlert as V, init_Ranked as W, S as X, POS_LABEL as Y, assignPositions as Z, MusicTool as _, setProfilePrefs as _t, Ops as a, lessIsBetterTaken as at, init_LobbyTools as b, Scan as bt, useMatchFoundMusic as c, RuneCards as ct, PlatePeek as d, useRuneInfo as dt, derive as et, init_PlatePeek as f, init_runes as ft, init_BannerPicker as g, profilePrefs as gt, BannerPicker as h, init_prefs as ht, useLpWatch as i, init_model as it, init_radio as j, signed as jt, useNames as k, pct$1 as kt, init_useFlip as l, YieldList as lt, init_data as m, runeYields as mt, mountSkin as n, fromGame as nt, init_Ops as o, merge as ot, dossier as p, kindTotals as pt, init_rofl as q, init_lpWatch as r, fromRofl as rt, init_readyCheckMusic as s, rank as st, init_skin as t, fromEog as tt, useFlip as u, init_RuneYield as ut, init_MusicTool as v, DossierPanels as vt, useWalls as w, clock as wt, backdropTone as x, init_Dossier as xt, LobbyTools as y, Empty as yt, Deck as z };
+export { init_Deck as $, init_walls as A, setProfilePrefs as At, loadLibrary as B, int as Bt, BannerPicker as C, init_RuneYield as Ct, LobbyTools as D, runeYields as Dt, init_MusicTool as E, kindTotals as Et, init_banners as F, big as Ft, nextTrackId as G, two as Gt, trackUrl as H, pct$1 as Ht, useBanners as I, champIcon as It, LoopMusic as J, setAssetBase as Jt, playTrack as K, asset as Kt, useNames as L, clock as Lt, useWalls as M, Empty as Mt, wallThumb as N, Scan as Nt, init_LobbyTools as O, init_prefs as Ot, wallUrl as P, init_Dossier as Pt, Deck as Q, init_radioLibrary as R, dec as Rt, init_data as S, YieldList as St, MusicTool as T, init_runes as Tt, currentTrack as U, profileIcon as Ut, trackData as V, isNum as Vt, init_radio as W, signed as Wt, musicLevel as X, init_backgroundMusic as Y, musicState as Z, init_useFlip as _, init_model as _t, init_RankNotices as a, init_SoloQ as at, init_PlatePeek as b, rank as bt, init_lpWatch as c, POS_LABEL as ct, init_Ops as d, avg as dt, DecayAlert as et, init_readyCheckMusic as f, csAt as ft, previewPlay as g, fromRofl as gt, init_CaseOpening as h, fromGame as ht, init_Celebrations as i, SoloQ as it, useRandomWall as j, DossierPanels as jt, backdropTone as k, profilePrefs as kt, useLpWatch as l, S as lt, CaseOpening as m, fromEog as mt, mountSkin as n, decayAlerts as nt, operatorName as o, init_rofl as ot, useMatchFoundMusic as p, derive as pt, radioClock as q, init_assets as qt, Notices as r, init_Ranked as rt, queueText as s, readRoflGame as st, init_skin as t, RankedFile as tt, Ops as u, assignPositions as ut, useFlip as v, lessIsBetterTaken as vt, init_BannerPicker as w, useRuneInfo as wt, dossier as x, RuneCards as xt, PlatePeek as y, merge as yt, libraryPending as z, init_format as zt };

@@ -4,12 +4,13 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { setLocale } from '../../i18n';
 import type { Lcu } from '../../lcu';
 import { action, arenaSession, cell, fakeLcu, ready, session } from '../../test/fixtures';
-import { ChampSelect, DIVE_MS, LOCK_FX_MS, MAP_INTRO_MS } from './ChampSelect';
+import { ChampSelect, DIVE_MS, LOCK_FX_MS, MAP_INTRO_MS, START_NOTICE_MS } from './ChampSelect';
+import { mutedMessage } from './muted';
 import { BRAVE_MS, LOCK_SHOW_MS, REVEAL_MS } from './fx';
 import { FAV_MS } from './Arena';
 import { CARD_FX_MS } from './Teams';
 import { CHROMA_HIDE_MS } from './Loadout';
-import { BENCH_COOLDOWN_MS, BENCH_SLOTS, flipAt, forgetDeal } from './Swaps';
+import { BENCH_COOLDOWN_MS, BENCH_SLOTS, flipAt, forgetDeal, forgetReports, forgetTeamVoice } from './Swaps';
 import { FLY_MS } from './aramFx';
 import { DODGE_PATH } from '../../plugins/dodge';
 import { setPrefs } from '../../shell/prefs';
@@ -31,6 +32,8 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   vi.stubGlobal('Image', LoadedImage);
   forgetDeal();
+  forgetReports();
+  forgetTeamVoice();
 });
 
 class LoadedImage {
@@ -643,7 +646,9 @@ test('sent swap: waiting, with Cancel', async () => {
   expect(call('/lol-champ-select/v1/session/pick-order-swaps/8/cancel')).toHaveLength(1);
 });
 
-test('the ally menu offers only the swaps available with them', async () => {
+const acts = (cellEl: Element) => [...cellEl.querySelectorAll<HTMLButtonElement>('.rlc-cs-acts .rlc-cs-act')];
+
+test('ally cards: a button for each swap available with them and one to report; none on mine', async () => {
   setup(session({
     myTeam: [me, cell({ cellId: 1, gameName: 'Zack' }), cell({ cellId: 2, gameName: 'Bob' })],
     trades: [{ id: 7, cellId: 1, state: 'AVAILABLE' }, { id: 9, cellId: 2, state: 'INVALID' }] as never,
@@ -651,16 +656,119 @@ test('the ally menu offers only the swaps available with them', async () => {
   }));
   await settle();
   const cells = root.querySelectorAll('.rlc-cs-team')[0]!.querySelectorAll('.rlc-cs-cell');
-  expect(cells[0]!.querySelector('.rlc-col-menu')).toBeNull();
-  expect(cells[2]!.querySelector('.rlc-col-menu')).toBeNull();
-  root.id = 'rlc-root';
-  act(() => cells[1]!.querySelector<HTMLButtonElement>('.rlc-col-menu')!.click());
-  expect([...root.querySelectorAll('[role="menuitem"]')].map((b) => b.textContent)).toEqual(['Swap champion', 'Swap position']);
-  expect(cells[1]!.querySelector('.rlc-menu')).toBeNull();
-  expect(root.querySelector(':scope > .rlc-menu[data-floating]')).not.toBeNull();
-  root.removeAttribute('id');
-  act(() => btn('Swap position')!.click());
+  expect(cells[0]!.querySelector('.rlc-cs-acts')).toBeNull();
+  expect(root.querySelector('.rlc-col-menu')).toBeNull();
+  expect(acts(cells[1]!).map((b) => [b.getAttribute('data-kind'), b.getAttribute('aria-label')])).toEqual([['champion', 'Swap champion'], ['position', 'Swap position'], ['mute', 'Mute player'], ['report', 'Report player']]);
+  expect(acts(cells[2]!).map((b) => b.getAttribute('data-kind'))).toEqual(['mute', 'report']);
+  act(() => btn('Swap position', cells[1]!)!.click());
   expect(call('/lol-champ-select/v1/session/position-swaps/11/request')).toHaveLength(1);
+  expect(call('/lol-champ-select/v1/session/champion-swaps/7/request')).toHaveLength(0);
+});
+
+test('report in champ select: reasons like the client, one click sends it and the button stays as sent', async () => {
+  const success = vi.fn();
+  vi.stubGlobal('Toast', { success, error: vi.fn() });
+  const zack = cell({ cellId: 1, gameName: 'Zack', puuid: 'p-zack', obfuscatedPuuid: 'o-zack' });
+  const lcu = setup(session({ gameId: 77, myTeam: [me, zack] }));
+  lcu.gameflowSession.value = ready({ gameData: { queue: { id: 440, gameMode: 'CLASSIC' } } }) as never;
+  await settle();
+  const report = () => btn('Report player', root.querySelector('.rlc-cs-team')!)!;
+  act(() => report().click());
+  expect(root.querySelector('.rlc-menu-head')!.textContent).toBe('Report Zack');
+  expect([...root.querySelectorAll('[role="menuitem"]')].map((b) => b.textContent)).toEqual(['Comms abuse', 'Griefing / hostage taking', 'Inappropriate name']);
+  act(() => btn('Griefing / hostage taking')!.click());
+  await settle();
+  const sent = call('/lol-player-report-sender/v1/champ-select-reports');
+  expect(sent).toHaveLength(1);
+  expect(JSON.parse(sent[0]![1].body)).toEqual({ offenderPuuid: 'p-zack', obfuscatedOffenderPuuid: 'o-zack', gameId: 77, categories: ['DISRESPECTFUL_BEHAVIOR'] });
+  expect(success).toHaveBeenCalledWith('Report sent: Zack');
+  expect(root.querySelector('.rlc-menu')).toBeNull();
+  const done = btn('Report sent', root.querySelector('.rlc-cs-team')!)!;
+  expect(done.disabled).toBe(true);
+  expect(done.getAttribute('data-done')).toBe('true');
+});
+
+test('report in ranked solo with a hidden ally: no name reason, sent with the obfuscated id', async () => {
+  const hidden = cell({ cellId: 1, gameName: '', puuid: '', obfuscatedPuuid: 'o-1', assignedPosition: 'top', nameVisibilityType: 'HIDDEN' });
+  const lcu = setup(session({ gameId: 78, myTeam: [me, hidden] }));
+  lcu.gameflowSession.value = ready({ gameData: { queue: { id: 420, gameMode: 'CLASSIC' } } }) as never;
+  await settle();
+  act(() => btn('Report player')!.click());
+  expect(root.querySelector('.rlc-menu-head')!.textContent).toBe('Report Top');
+  expect([...root.querySelectorAll('[role="menuitem"]')].map((b) => b.textContent)).toEqual(['Comms abuse', 'Griefing / hostage taking']);
+  act(() => btn('Comms abuse')!.click());
+  await settle();
+  expect(JSON.parse(call('/lol-player-report-sender/v1/champ-select-reports')[0]![1].body)).toEqual({ offenderPuuid: '', obfuscatedOffenderPuuid: 'o-1', gameId: 78, categories: ['COMMS_ABUSE_TEXT'] });
+});
+
+const ROOM = 'cs-room@champ-select.pvp.net';
+const notices = () => call(`/lol-chat/v1/conversations/${encodeURIComponent(ROOM)}/messages`).map((c) => JSON.parse(c[1].body));
+
+test('mute in champ select: toggles like the client, the button shows it and the room chat gets the notice', async () => {
+  const zack = cell({ cellId: 1, gameName: 'Zack', puuid: 'p-zack', summonerId: 55, obfuscatedPuuid: 'o-zack', obfuscatedSummonerId: 66 });
+  const lcu = setup(session({ myTeam: [me, zack], chatDetails: { multiUserChatId: 'cs-room' } } as never));
+  lcu.conversations.value = ready([{ id: ROOM, type: 'championSelect' }]) as never;
+  await settle();
+  act(() => btn('Mute player')!.click());
+  await settle();
+  const sent = call('/lol-champ-select/v1/toggle-player-muted');
+  expect(sent).toHaveLength(1);
+  expect(JSON.parse(sent[0]![1].body)).toEqual({ summonerId: 55, puuid: 'p-zack', obfuscatedSummonerId: 66, obfuscatedPuuid: 'o-zack' });
+  expect(btn('Unmute player')!.getAttribute('data-on')).toBe('true');
+  expect(notices()).toEqual([{ body: 'Zack is muted.', type: 'celebration' }]);
+  expect(mutedMessage({ fromPuuid: 'p-zack', timestamp: new Date(Date.now() + 1000).toISOString() })).toBe(true);
+  expect(mutedMessage({ fromPuuid: 'p-zack', timestamp: '2020-01-01T00:00:00.000Z' })).toBe(false);
+  expect(mutedMessage({ fromPuuid: 'someone-else', timestamp: new Date(Date.now() + 1000).toISOString() })).toBe(false);
+  act(() => btn('Unmute player')!.click());
+  await settle();
+  expect(call('/lol-champ-select/v1/toggle-player-muted')).toHaveLength(2);
+  expect(btn('Mute player')!.getAttribute('data-on')).toBeNull();
+  expect(notices().map((n) => n.body)).toEqual(['Zack is muted.', 'Zack is unmuted.']);
+  expect(mutedMessage({ fromPuuid: 'p-zack', timestamp: new Date(Date.now() + 1000).toISOString() })).toBe(false);
+});
+
+test('reporting comms abuse: the notice goes to the room chat and the player is muted, like the client', async () => {
+  const success = vi.fn();
+  vi.stubGlobal('Toast', { success, error: vi.fn() });
+  const zack = cell({ cellId: 1, gameName: 'Zack', puuid: 'p-zack' });
+  const lcu = setup(session({ myTeam: [me, zack], chatDetails: { multiUserChatId: 'cs-room' } } as never));
+  lcu.conversations.value = ready([{ id: ROOM, type: 'championSelect' }]) as never;
+  await settle();
+  act(() => btn('Report player')!.click());
+  act(() => btn('Comms abuse')!.click());
+  await settle();
+  await settle();
+  expect(call('/lol-player-report-sender/v1/champ-select-reports')).toHaveLength(1);
+  expect(call('/lol-champ-select/v1/toggle-player-muted')).toHaveLength(1);
+  expect(notices().map((n) => n.body)).toEqual(['Thank you, your report for Zack has been submitted. The game will continue.', 'Zack is muted.']);
+  expect(success).not.toHaveBeenCalled();
+  expect(btn('Unmute player')).toBeDefined();
+});
+
+test('game starting: the room chat gets the starting-soon notice once, after a moment', async () => {
+  vi.useFakeTimers();
+  const starting = () => live({ myTeam: [cell({ ...me, championId: 103 })], chatDetails: { multiUserChatId: 'cs-room' }, timer: { phase: 'GAME_STARTING', adjustedTimeLeftInPhase: 0, totalTimeInPhase: 0, internalNowInEpochMs: Date.now(), isInfinite: false } } as never);
+  const lcu = setup(starting());
+  lcu.conversations.value = ready([{ id: ROOM, type: 'championSelect' }]) as never;
+  await act(async () => void (await vi.advanceTimersByTimeAsync(START_NOTICE_MS - 100)));
+  expect(notices()).toEqual([]);
+  await act(async () => void (await vi.advanceTimersByTimeAsync(200)));
+  expect(notices().map((n) => n.body.slice(0, 21))).toEqual(['[System Notification]']);
+  act(() => void (lcu.champSelect.value = ready(starting())));
+  await act(async () => void (await vi.advanceTimersByTimeAsync(START_NOTICE_MS + 100)));
+  expect(notices()).toHaveLength(1);
+});
+
+test('report that fails: the button stays available to try again', async () => {
+  vi.stubGlobal('Toast', { success: vi.fn(), error: vi.fn() });
+  setup(session({ myTeam: [me, cell({ cellId: 1, gameName: 'Zack' })] }));
+  await settle();
+  fetchMock.mockImplementation(async (url: string) => (url === '/lol-player-report-sender/v1/champ-select-reports' ? new Response('{}', { status: 500 }) : new Response(null, { status: 204 })));
+  act(() => btn('Report player')!.click());
+  act(() => btn('Comms abuse')!.click());
+  await settle();
+  expect(btn('Report sent')).toBeUndefined();
+  expect(btn('Report player')!.disabled).toBe(false);
 });
 
 test('ARAM: the bench swaps on click; reroll shows the rest and disables with no rerolls left', async () => {
@@ -766,6 +874,26 @@ test('planning: a click declares the intent on the pick action, with no confirm 
   expect(btn('Lock in')).toBeUndefined();
   act(() => btn('Ahri')!.click());
   expect(JSON.parse(call('/lol-champ-select/v1/session/actions/6')[0]![1].body)).toEqual({ championId: 103 });
+});
+
+test('off turn with my pick still to come: the grid declares the intent on it, like Riot, with no lock button', async () => {
+  setup(session({ myTeam: [{ ...me, championPickIntent: 157 }, ally], actions: [[action({ id: 0, type: 'ban', isInProgress: true, completed: true, championId: 266 }), action({ id: 1, actorCellId: 1, type: 'ban', isInProgress: true })], [action({ id: 6, type: 'pick' })]] }));
+  await settle();
+  expect(btn('Lock in')).toBeUndefined();
+  expect(btn('Ban')).toBeUndefined();
+  act(() => btn('Show champions')!.click());
+  expect(btn('Yasuo')!.getAttribute('aria-pressed')).toBe('true');
+  act(() => btn('Ahri')!.click());
+  expect(JSON.parse(call('/lol-champ-select/v1/session/actions/6')[0]![1].body)).toEqual({ championId: 103 });
+  expect(call('/lol-champ-select/v1/session/actions/0')).toEqual([]);
+});
+
+test('while I am banning the grid sets the ban, not the pick intent', async () => {
+  setup(session({ myTeam: [me], actions: [[action({ id: 0, type: 'ban', isInProgress: true })], [action({ id: 6, type: 'pick' })]] }));
+  await settle();
+  act(() => btn('Ahri')!.click());
+  expect(JSON.parse(call('/lol-champ-select/v1/session/actions/0')[0]![1].body)).toEqual({ championId: 103 });
+  expect(call('/lol-champ-select/v1/session/actions/6')).toEqual([]);
 });
 
 test('banned and locked by another stay in the grid, grayed out and unclickable, even if the LCU still lists them', async () => {
@@ -1376,7 +1504,7 @@ test('lock-in with a map: the cinematic waits for the dive', async () => {
   expect(root.querySelector('.rlc-rift[data-diving]')).not.toBeNull();
 });
 
-test('preparation: big skin carousel with the chosen one in the center, arrows, dots, countdown at the end and a locked seal', async () => {
+test('preparation: the skin strip stays as it was, with Show champions, countdown at the end and a locked seal', async () => {
   vi.useFakeTimers();
   const final = (selectedSkinId: number, left: number) =>
     live({
@@ -1387,34 +1515,92 @@ test('preparation: big skin carousel with the chosen one in the center, arrows, 
   const lcu = setup(final(103001, 10000), { skins: ready([skin(103000, { isBase: true }), skin(103001), skin(103002), skin(103003, { unlocked: false })]) });
   await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
   expect(root.querySelector('.rlc-cs-title')!.textContent).toBe('Get ready');
-  const flow = root.querySelector('.rlc-cs-carousel[data-flow]')!;
-  expect(screen().getAttribute('data-stage')).toBe('skin');
-  const tiles = [...flow.querySelectorAll<HTMLElement>('.rlc-cs-skins > .rlc-cs-skin')];
+  const strip = root.querySelector('.rlc-cs-carousel')!;
+  expect(strip.hasAttribute('data-flow')).toBe(false);
+  expect(screen().getAttribute('data-stage')).toBe('full');
+  const tiles = [...strip.querySelectorAll<HTMLElement>('.rlc-cs-skins > .rlc-cs-skin')];
   expect(tiles.map((s) => [s.getAttribute('aria-label'), s.getAttribute('aria-pressed')])).toEqual([['Skin 103000', 'false'], ['Skin 103001', 'true'], ['Skin 103002', 'false']]);
-  expect(tiles[1]!.style.transform).toBe('translateX(calc(-50% + 0%)) scale(1)');
-  expect(tiles[0]!.style.transform).toBe('translateX(calc(-50% + -62%)) scale(0.84)');
-  expect(flow.querySelector('.rlc-cs-flow-name')!.textContent).toBe('Skin 103001');
-  expect([...flow.querySelectorAll('.rlc-cs-flow-dots i')].map((d) => d.getAttribute('data-on'))).toEqual([null, 'true', null]);
-  expect(btn('Show champions')).toBeUndefined();
+  expect(tiles.every((s) => !s.style.transform)).toBe(true);
+  expect(btn('Previous', strip)).toBeUndefined();
+  expect(btn('Next', strip)).toBeUndefined();
+  expect(btn('Show champions')).toBeDefined();
+  expect(root.querySelector('.rlc-cs-skin-name')!.textContent).toBe('Skin 103001');
   expect(root.querySelector('.rlc-cs-locked')!.textContent).toBe('Locked in ✓');
-  act(() => btn('Next', flow)!.click());
+  act(() => btn('Skin 103002', strip)!.click());
   expect(JSON.parse(call('/lol-champ-select/v1/session/my-selection')[0]![1].body)).toEqual({ selectedSkinId: 103002 });
-  expect(flow.querySelector('.rlc-cs-flow-name')!.textContent).toBe('Skin 103001');
   act(() => void (lcu.champSelect.value = ready(final(103002, 9000))));
   await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
-  expect(root.querySelector('.rlc-cs-flow-name')!.textContent).toBe('Skin 103002');
-  expect(btn('Next', root.querySelector('.rlc-cs-carousel')!)!.disabled).toBe(true);
+  expect(root.querySelector('.rlc-cs-skin-name')!.textContent).toBe('Skin 103002');
+  expect(btn('Skin 103002', root.querySelector('.rlc-cs-carousel')!)!.getAttribute('aria-pressed')).toBe('true');
   act(() => void vi.advanceTimersByTime(7000));
   expect(root.querySelector('.rlc-cs-title')!.textContent).toBe('2');
 });
 
-test('received champion swap: card next to the ally who asked, with both champions', async () => {
+const swapRows = (card: Element) => {
+  const items = [...card.querySelectorAll('.rlc-cs-swap-item')].map((el) => el.querySelector('.rlc-cs-swap-label')!.textContent + (el.hasAttribute('data-after') ? '*' : ''));
+  const who = [...card.querySelectorAll('.rlc-cs-swap-who')].map((el) => el.textContent);
+  return who.map((w, n) => [w, items[n * 2], items[n * 2 + 1]]);
+};
+
+test('received champion swap: card next to the ally who asked, with what each has now and gets after', async () => {
   setup(session({ myTeam: [cell({ ...me, championId: 103 }), ally, cell({ cellId: 2, gameName: 'Zack', championId: 157 })], trades: [{ id: 7, cellId: 2, state: 'RECEIVED' }] as never }), {});
   await settle();
   const box = root.querySelector<HTMLElement>('.rlc-cs-swaps')!;
   expect(Number(box.style.getPropertyValue('--at'))).toBeCloseTo(2 / 3);
-  expect([...box.querySelectorAll('.rlc-cs-swap-champs img')].map((i) => i.getAttribute('alt'))).toEqual(['Ahri', 'Yasuo']);
-  expect(box.querySelector('.rlc-cs-swap-champs small')!.textContent).toBe('You get Yasuo');
+  const card = box.querySelector('.rlc-cs-swap')!;
+  expect(card.getAttribute('data-kind')).toBe('champion');
+  expect(card.querySelector('.rlc-cs-swap-kind')!.textContent).toBe('Champion swap');
+  expect(swapRows(card)).toEqual([['You', 'Ahri', 'Yasuo*'], ['Zack', 'Yasuo', 'Ahri*']]);
+  expect(card.querySelectorAll('.rlc-cs-swap-icon img')).toHaveLength(4);
+  expect(card.querySelector('.rlc-cs-swap-result')!.textContent).toBe('If you accept, you get Yasuo');
+});
+
+test('received position swap: role icons and names for the role you have now and the one you end up with', async () => {
+  setup(session({ myTeam: [cell({ ...me, assignedPosition: 'middle' }), cell({ cellId: 1, gameName: 'Zack', assignedPosition: 'jungle' })], positionSwaps: [{ id: 11, cellId: 1, state: 'RECEIVED' }] as never }));
+  await settle();
+  const card = root.querySelector('.rlc-cs-swap')!;
+  expect(card.getAttribute('data-kind')).toBe('position');
+  expect(card.querySelector('.rlc-cs-swap-kind')!.textContent).toBe('Position swap');
+  expect(card.querySelector('.rlc-cs-swap-ask')!.textContent).toBe('Zack wants to swap positions');
+  expect(swapRows(card)).toEqual([['You', 'Middle', 'Jungle*'], ['Zack', 'Jungle', 'Middle*']]);
+  expect([...card.querySelectorAll('.rlc-cs-swap-icon .rlc-role')].map((i) => i.getAttribute('data-role'))).toEqual(['MIDDLE', 'JUNGLE', 'JUNGLE', 'MIDDLE']);
+  expect(card.querySelector('.rlc-cs-swap-result')!.textContent).toBe('If you accept, you play Jungle');
+  act(() => btn('Accept', card)!.click());
+  expect(call('/lol-champ-select/v1/session/position-swaps/11/accept')).toHaveLength(1);
+});
+
+test('pick order swap: pick numbers from the turn order, and whether you pick earlier or later', async () => {
+  const team = [cell({ ...me, cellId: 0 }), cell({ cellId: 1, gameName: 'Bob' }), cell({ cellId: 2, gameName: 'Zack' })];
+  const picks = [[action({ id: 20, actorCellId: 0, type: 'pick' })], [action({ id: 21, actorCellId: 1, type: 'pick' })], [action({ id: 22, actorCellId: 2, type: 'pick' })]];
+  const lcu = setup(session({ myTeam: team, actions: picks, pickOrderSwaps: [{ id: 8, cellId: 2, state: 'RECEIVED' }] as never }));
+  await settle();
+  let card = root.querySelector('.rlc-cs-swap')!;
+  expect(card.getAttribute('data-kind')).toBe('order');
+  expect(swapRows(card)).toEqual([['You', 'Pick 1', 'Pick 3*'], ['Zack', 'Pick 3', 'Pick 1*']]);
+  expect([...card.querySelectorAll('.rlc-cs-swap-num')].map((n) => n.textContent)).toEqual(['1', '3', '3', '1']);
+  expect(card.querySelector('.rlc-cs-swap-result')!.textContent).toBe('If you accept, you pick later: Pick 3');
+  act(() => void (lcu.champSelect.value = ready(session({ myTeam: team, localPlayerCellId: 2, actions: picks, pickOrderSwaps: [{ id: 9, cellId: 1, state: 'SENT' }] as never }))));
+  await settle();
+  card = root.querySelector('.rlc-cs-swap')!;
+  expect(card.getAttribute('data-state')).toBe('sent');
+  expect(card.querySelector('.rlc-cs-swap-ask')!.textContent).toBe('Waiting for Bob');
+  expect(swapRows(card)).toEqual([['You', 'Pick 3', 'Pick 2*'], ['Bob', 'Pick 2', 'Pick 3*']]);
+  expect(card.querySelector('.rlc-cs-swap-result')!.textContent).toBe('If they accept, you pick earlier: Pick 2');
+  expect(btn('Accept', card)).toBeUndefined();
+});
+
+test('swap with a hidden ally: named by lane and champion; the swap button says what you would get', async () => {
+  setup(session({
+    myTeam: [cell({ ...me, championId: 103, assignedPosition: 'middle' }), cell({ cellId: 1, gameName: '', puuid: '', championId: 157, assignedPosition: 'top' })],
+    trades: [{ id: 7, cellId: 1, state: 'AVAILABLE' }] as never,
+    positionSwaps: [{ id: 11, cellId: 1, state: 'RECEIVED' }] as never,
+  }), {});
+  await settle();
+  const card = root.querySelector('.rlc-cs-swap')!;
+  expect(card.querySelector('.rlc-cs-swap-ask')!.textContent).toBe('Top · Yasuo wants to swap positions');
+  const side = root.querySelectorAll('.rlc-cs-team')[0]!.querySelectorAll('.rlc-cs-cell')[1]!;
+  expect(acts(side).map((b) => [b.getAttribute('aria-label'), b.getAttribute('data-tip')])).toEqual([['Swap champion → Yasuo', 'Swap champion → Yasuo']]);
+  expect(side.querySelector('.rlc-cs-act img')).not.toBeNull();
 });
 
 test('exit: when the game is about to start the screen tears down (columns, header and bar leave)', async () => {
@@ -1629,11 +1815,12 @@ test('old ARAM: opened already with a champion it does not dive; a confirmed rer
   expect(btn('Reroll (0)')!.disabled).toBe(true);
 });
 
-test('ARAM in preparation: the big skin carousel takes the stage and the bench stays in the header', async () => {
+test('ARAM in preparation: the skin strip stays and the bench stays in the header', async () => {
   setup(live({ myTeam: [{ ...aramMe, championId: 103, selectedSkinId: 103000 }], benchEnabled: true, benchChampions: benchOf(157), timer: aramTimer('FINALIZATION') } as never), { skins: ready([skin(103000, { isBase: true }), skin(103001)]) });
   await settle();
-  expect(root.querySelector('.rlc-cs-carousel[data-flow]')).not.toBeNull();
-  expect(screen().getAttribute('data-stage')).toBe('skin');
+  expect(root.querySelector('.rlc-cs-carousel')).not.toBeNull();
+  expect(root.querySelector('.rlc-cs-carousel[data-flow]')).toBeNull();
+  expect(screen().getAttribute('data-stage')).not.toBe('skin');
   expect(btn('Yasuo', root.querySelector('.rlc-cs-head .rlc-cs-bench')!)!.disabled).toBe(false);
 });
 
@@ -1859,8 +2046,9 @@ test('Arena in preparation: skin carousel and spells, no runes', async () => {
   });
   await settle();
   await settle();
-  expect(root.querySelector('.rlc-cs-carousel[data-flow]')).not.toBeNull();
-  expect(screen().getAttribute('data-stage')).toBe('skin');
+  expect(root.querySelector('.rlc-cs-carousel')).not.toBeNull();
+  expect(root.querySelector('.rlc-cs-carousel[data-flow]')).toBeNull();
+  expect(screen().getAttribute('data-stage')).not.toBe('skin');
   expect(root.querySelectorAll('.rlc-cs-spell-slots .rlc-cs-spell-slot')).toHaveLength(2);
   expect(root.querySelector('.rlc-cs-runes')).toBeNull();
 });

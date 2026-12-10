@@ -1,4 +1,4 @@
-import { t as __esmMin } from "./rolldown-runtime.js";
+import { n as __esmMin } from "./rolldown-runtime.js";
 import { n as init_en_US, t as en_US_default } from "./i18n-en-US.js";
 
 function setLocale(locale) {

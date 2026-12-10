@@ -32,12 +32,13 @@ export interface Prefs {
   homeView: 'deck' | 'bulletin';
   radioTrack: string;
   radioMode: 'repeat' | 'playlist' | 'shuffle';
+  radioOff: string[];
   opsTab: 'session' | 'squad' | 'replays' | 'radio';
   sidebarGlass: boolean;
   riftMap: boolean;
   fullscreen: boolean;
   fullscreenOn: boolean;
-  allModes: boolean;
+  showAllModes: boolean;
   uiScale: 'room' | 'balanced' | 'client';
 }
 
@@ -70,12 +71,13 @@ export const DEFAULT_PREFS: Prefs = {
   homeView: 'deck',
   radioTrack: 'planters-trace',
   radioMode: 'repeat',
+  radioOff: [],
   opsTab: 'session',
   sidebarGlass: false,
   riftMap: true,
   fullscreen: false,
   fullscreenOn: false,
-  allModes: false,
+  showAllModes: true,
   uiScale: 'balanced',
 };
 const KEY = 'rlc.prefs';
@@ -114,12 +116,13 @@ export function sanitizePrefs(v: unknown): Prefs {
     homeView: oneOf(o.homeView, ['deck', 'bulletin'], DEFAULT_PREFS.homeView),
     radioTrack: typeof o.radioTrack === 'string' && /^[a-z0-9-]{1,48}$/.test(o.radioTrack) ? o.radioTrack : DEFAULT_PREFS.radioTrack,
     radioMode: oneOf(o.radioMode, ['repeat', 'playlist', 'shuffle'], DEFAULT_PREFS.radioMode),
+    radioOff: Array.isArray(o.radioOff) ? [...new Set(o.radioOff.filter((id): id is string => typeof id === 'string' && /^[a-z0-9-]{1,48}$/.test(id)))].slice(0, 200) : DEFAULT_PREFS.radioOff,
     opsTab: oneOf(o.opsTab, ['session', 'squad', 'replays', 'radio'], DEFAULT_PREFS.opsTab),
     sidebarGlass: bool(o.sidebarGlass, DEFAULT_PREFS.sidebarGlass),
     riftMap: bool(o.riftMap, DEFAULT_PREFS.riftMap),
     fullscreen: bool(o.fullscreen, DEFAULT_PREFS.fullscreen),
     fullscreenOn: bool(o.fullscreenOn, DEFAULT_PREFS.fullscreenOn),
-    allModes: bool(o.allModes, DEFAULT_PREFS.allModes),
+    showAllModes: bool(o.showAllModes, DEFAULT_PREFS.showAllModes),
     uiScale: oneOf(o.uiScale, ['room', 'balanced', 'client'], DEFAULT_PREFS.uiScale),
   };
 }

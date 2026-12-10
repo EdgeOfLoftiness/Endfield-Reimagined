@@ -1,10 +1,11 @@
-import { t as __esmMin } from "./rolldown-runtime.js";
+import { n as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n, r as locale } from "./i18n.js";
 import { S as init_preact, c as y, f as T, h as init_hooks, l as A, m as d, n as u, o as init_signals_core_module, p as b, r as init_signals_module, t as init_jsxRuntime, w as x } from "./vendor.js";
-import { c as LcuError, l as init_request, u as request } from "./lcu.js";
+import { d as request, l as LcuError, u as init_request } from "./lcu.js";
 import { F as init_useAction, I as useAction, O as init_useEscape, c as init_MediaBackground, i as init_Reveal, k as useEscape, l as isVideo, r as Reveal } from "./ui.js";
 import { i as getJson, o as init_data } from "./screens-profile.js";
-import { B as openStoreChampion, H as init_Confirm, R as init_nav, V as Confirm } from "./shell.js";
+import { I as openStoreChampion, P as init_nav, Q as sfxVolume, R as Confirm, q as init_sound, z as init_Confirm } from "./shell.js";
+import { a as loadCaseContents, i as init_contents, n as SKIN_ODDS, o as sampleContents, r as caseOdds, t as HEXTECH_ODDS } from "./contents.js";
 
 function useLoad(load, url, rev = 0) {
 	const [value, setValue] = d(void 0);
@@ -747,6 +748,7 @@ function Craft({ lcu }) {
 	const [reveal, setReveal] = d(null);
 	const [bulk, setBulk] = d(false);
 	A(loadLootStrings, []);
+	A(loadCaseContents, []);
 	const menus = b(() => new Map(), [lcu.loot.value]);
 	const raw = lcu.loot.value.data ?? [];
 	const all = raw.filter((l) => l.lootId && l.type !== "CURRENCY" && l.count > 0);
@@ -761,10 +763,11 @@ function Craft({ lcu }) {
 	const n = new Intl.NumberFormat(locale());
 	const count = (g) => all.filter((l) => g === "all" || lootGroup(l) === g).length;
 	const craft = useAction(async (menu, ids, repeat = 1, from) => {
-		const result = await request("POST", `/lol-loot/v1/recipes/${encodeURIComponent(menu.name)}/craft?repeat=${repeat}`, ids);
+		const [result, odds] = await Promise.all([request("POST", `/lol-loot/v1/recipes/${encodeURIComponent(menu.name)}/craft?repeat=${repeat}`, ids), menu.actionType === "OPEN" ? caseOdds(menu.name) : null]);
 		if (menu.actionType === "OPEN" || result?.added?.length || result?.redeemed?.length) setReveal({
 			items: revealItems(result),
-			chest: menu.actionType === "OPEN" ? from?.tilePath : void 0
+			chest: menu.actionType === "OPEN" ? from?.tilePath : void 0,
+			play: revealGame(menu.actionType, ids, raw, sfxVolume(lcu.audioSettings.value.data?.data), from ? lootName(from) : void 0, odds)
 		});
 		await Promise.all([
 			lcu.loot.refresh(),
@@ -980,6 +983,7 @@ function Craft({ lcu }) {
 				title: t("lootReceived"),
 				chest: reveal.chest,
 				items: reveal.items,
+				play: reveal.play,
 				onClose: () => setReveal(null)
 			}) : null
 		]
@@ -1210,6 +1214,35 @@ function Reroll({ menu, loot, pool, all, onCraft, onCancel }) {
 		}) : null]
 	});
 }
+function revealGame(action, ids, loot, volume, name, odds) {
+	if (action !== "OPEN" && action !== "REROLL") return void 0;
+	const tiles = (list) => [...new Set(list.map((l) => l.tilePath).filter(Boolean))].slice(0, DECOYS);
+	if (action === "OPEN") {
+		const inside = loot.filter((l) => l.tilePath && l.type !== "CHEST" && l.type !== "MATERIAL");
+		const ranks = new Map(inside.map((l) => [l.tilePath, rarityRank(l.rarity)]));
+		const real = sampleContents(odds ?? HEXTECH_ODDS);
+		return {
+			name,
+			decoys: real.length ? real : tiles(inside).map((art) => ({
+				art,
+				rank: ranks.get(art)
+			})),
+			volume
+		};
+	}
+	const skins = loot.filter((l) => lootGroup(l) === "skins" && l.tilePath);
+	const ranks = new Map(skins.map((l) => [l.tilePath, rarityRank(l.rarity)]));
+	const real = sampleContents(SKIN_ODDS);
+	return {
+		name: t("csReroll"),
+		stake: ids.map((id) => loot.find((l) => l.lootId === id)?.tilePath ?? ""),
+		decoys: real.length ? real : tiles(skins).map((art) => ({
+			art,
+			rank: ranks.get(art)
+		})),
+		volume
+	};
+}
 function revealItems(r) {
 	const byId = new Map();
 	for (const d of [...r?.added ?? [], ...r?.redeemed ?? []]) {
@@ -1222,7 +1255,8 @@ function revealItems(r) {
 			name: lootName(l),
 			art: l.tilePath || void 0,
 			count,
-			chase: rarityRank(l.rarity) >= 2
+			chase: rarityRank(l.rarity) >= 2,
+			rank: rarityRank(l.rarity)
 		});
 	}
 	return [...byId.values()];
@@ -1354,9 +1388,10 @@ function Disenchant({ loot, onDone, onCancel }) {
 		}) : null]
 	});
 }
-var TABS, GROUPS, SORTS, ACTION, ESSENCE, RARITY, MATERIAL, rarityKey, rarityRank, lootStrings, stringsAsked, clientText, getList, PURCHASE_CHAMPION, isPurchaseChampion, REROLL_SLOTS, canDisenchant, bulkDefault, unowned;
+var TABS, GROUPS, SORTS, ACTION, ESSENCE, RARITY, MATERIAL, rarityKey, rarityRank, lootStrings, stringsAsked, clientText, getList, PURCHASE_CHAMPION, isPurchaseChampion, REROLL_SLOTS, DECOYS, canDisenchant, bulkDefault, unowned;
 function init_Loot() {
 	return (init_Loot = __esmMin((() => {
+		init_contents();
 		init_preact();
 		init_signals_module();
 		init_hooks();
@@ -1366,6 +1401,7 @@ function init_Loot() {
 		init_useAction();
 		init_useEscape();
 		init_nav();
+		init_sound();
 		init_Reveal();
 		init_MythicShop();
 		init_Sanctum();
@@ -1422,6 +1458,7 @@ function init_Loot() {
 		PURCHASE_CHAMPION = "purchase_champion";
 		isPurchaseChampion = (m) => String(m.actionType ?? "").toLowerCase() === PURCHASE_CHAMPION;
 		REROLL_SLOTS = 3;
+		DECOYS = 36;
 		canDisenchant = (l) => !!l.disenchantRecipeName && l.count > 0;
 		bulkDefault = (l) => lootGroup(l) === "champions" && l.itemStatus === "OWNED";
 		unowned = (l) => (lootGroup(l) === "champions" || lootGroup(l) === "skins") && l.itemStatus !== "OWNED";

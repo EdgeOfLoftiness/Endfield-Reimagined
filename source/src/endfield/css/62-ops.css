@@ -180,5 +180,83 @@ $R .ef-radio-list span { display: flex; flex-direction: column; gap: 1px; min-wi
 $R .ef-radio-list b { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 $R .ef-radio-list em { overflow: hidden; color: var(--ef-fg-muted); font-size: 10px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
 $R .ef-radio-list time { color: var(--ef-fg-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+$R .ef-radio-add:disabled { opacity: .55; cursor: default; }
+$R .ef-radio-list li { display: flex; align-items: stretch; border-top: 1px solid var(--ef-border); }
+$R .ef-radio-list li:first-child { border-top: 0; }
+$R .ef-radio-list li .ef-radio-row { flex: 1; width: auto; min-width: 0; border-top: 0; }
+$R .ef-radio-list li[data-off] .ef-radio-row { opacity: .42; }
+$R .ef-radio-mark {
+  appearance: none;
+  flex: none;
+  align-self: center;
+  width: 14px;
+  height: 14px;
+  margin: 0 2px 0 8px;
+  border: 1px solid var(--ef-border-strong);
+  background: none;
+  cursor: pointer;
+  transition: border-color var(--ef-sweep), background-color var(--ef-sweep);
+}
+$R .ef-radio-mark:hover { border-color: var(--ef-accent); }
+$R .ef-radio-mark:checked { border-color: var(--ef-signal); background: var(--ef-signal) linear-gradient(45deg, transparent 44%, rgba(10, 10, 26, .9) 44% 56%, transparent 56%) center / 8px 8px no-repeat; }
+$R .ef-radio-mark:disabled { opacity: .55; cursor: default; }
+$R .ef-radio-mark:focus-visible { outline: 1px solid var(--ef-accent); outline-offset: 2px; }
+$R .ef-radio-list li .ef-radio-drop { display: block; flex: none; width: 30px; padding: 0; border-top: 0; color: var(--ef-fg-subtle); font-size: 15px; line-height: 1; text-align: center; }
+$R .ef-radio-list li .ef-radio-drop:hover { color: #ff8fa0; }
+$R .ef-radio-report { white-space: pre-line; overflow-wrap: anywhere; }
+$R .ef-radio-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+$R .ef-radio-spotify .ef-deck-link:disabled { opacity: .5; cursor: default; }
+$R .ef-sp-steps { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; counter-reset: ef-sp; border: 1px solid var(--ef-border); }
+$R .ef-sp-steps li { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; padding: 0 10px 0 34px; position: relative; color: var(--ef-fg); font-size: 11px; line-height: 1.45; counter-increment: ef-sp; }
+$R .ef-sp-steps li + li { border-top: 1px solid var(--ef-border); }
+$R .ef-sp-steps li[data-state=current] { padding-bottom: 10px; background: var(--ef-signal-soft); box-shadow: inset 2px 0 0 var(--ef-signal); }
+$R .ef-sp-steps li::before { content: counter(ef-sp, decimal-leading-zero); position: absolute; left: 10px; top: 9px; color: var(--ef-fg-subtle); font: 700 9px var(--ef-wide); font-stretch: 112%; }
+$R .ef-sp-steps li[data-state=current]::before { color: var(--ef-accent-text); }
+$R .ef-sp-steps li[data-state=done]::before { content: "OK"; color: var(--ef-accent-text); }
+$R .ef-sp-step { align-self: stretch; margin-left: -34px; padding: 8px 10px 8px 34px; border: 0; background: none; color: var(--ef-fg-muted); font: 700 9px var(--ef-wide); font-stretch: 112%; letter-spacing: .16em; text-align: left; cursor: pointer; }
+$R .ef-sp-steps li[data-state=current] .ef-sp-step { color: var(--ef-fg); padding-bottom: 0; }
+$R .ef-sp-steps small { color: var(--ef-gold); font-size: 10px; }
+$R .ef-sp-steps .rlc-input { width: 100%; min-width: 0; font-size: 11px; }
+$R .ef-sp-steps .ef-deck-link[data-main] { border-color: var(--ef-signal); color: var(--ef-fg); }
+$R .ef-sp-line { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; }
+$R .ef-sp-line code { flex: 1; min-width: 0; padding: 4px 7px; border: 1px solid var(--ef-border-strong); background: rgba(10, 10, 26, .6); color: var(--ef-fg); font-size: 11px; overflow-wrap: anywhere; user-select: all; }
+$R .ef-sp-line .rlc-input { flex: 1; }
+$R .ef-sp-now { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; }
+$R .ef-sp-now img { flex: none; width: 46px; height: 46px; object-fit: cover; border: 1px solid var(--ef-border-strong); }
+$R .ef-sp-song { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+$R .ef-sp-song b { overflow: hidden; color: var(--ef-fg); font: 800 15px/1.15 var(--ef-wide); font-stretch: 108%; text-overflow: ellipsis; white-space: nowrap; }
+$R .ef-sp-song small { color: var(--ef-fg-muted); font-size: 11px; line-height: 1.35; }
+$R .ef-sp-song .ef-sp-on { color: var(--ef-accent-text); font: 700 8px var(--ef-wide); font-stretch: 112%; letter-spacing: .16em; }
+$R .ef-sp-keys { display: flex; flex-basis: 100%; gap: 6px; }
+$R .ef-sp-keys .ef-deck-link { font: 700 9px var(--ef-wide); font-stretch: 112%; padding: 6px 10px; }
+$R .ef-sp-keys .ef-deck-link:disabled { opacity: .5; cursor: default; }
+$R .ef-sp-keys .ef-deck-link[data-main] { border-color: var(--ef-signal); color: var(--ef-fg); }
+$R .ef-sp-warn { flex-basis: 100%; color: var(--ef-gold); font-size: 10px; line-height: 1.4; }
+$R .ef-sp-devices { padding: 6px 0 0; border-top: 1px solid var(--ef-border); }
+$R .ef-radio-spotify .rlc-st-line { padding: 4px 0; }
+$R .ef-sp-browse { display: flex; flex-direction: column; gap: 7px; min-width: 0; padding-top: 8px; border-top: 1px solid var(--ef-border); }
+$R .ef-sp-sub { margin: 0; color: var(--ef-fg-muted); font: 700 9px var(--ef-wide); font-stretch: 112%; letter-spacing: .16em; }
+$R .ef-sp-browse .rlc-input { width: 100%; min-width: 0; font-size: 11px; }
+$R .ef-sp-picks { display: flex; flex-direction: column; max-height: 236px; margin: 0; padding: 0; overflow-y: auto; list-style: none; border: 1px solid var(--ef-border); }
+$R .ef-sp-picks li + li { border-top: 1px solid var(--ef-border); }
+$R .ef-sp-picks button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 5px 8px; border: 0; background: none; color: var(--ef-fg); text-align: left; cursor: pointer; }
+$R .ef-sp-picks button:hover { background: var(--ef-signal-soft); box-shadow: inset 2px 0 0 var(--ef-signal); }
+$R .ef-sp-picks img, $R .ef-sp-picks i { flex: none; width: 30px; height: 30px; object-fit: cover; border: 1px solid var(--ef-border-strong); }
+$R .ef-sp-picks span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+$R .ef-sp-picks b { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+$R .ef-sp-picks small { overflow: hidden; color: var(--ef-fg-subtle); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+$R .ef-mu-spotify { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--ef-border); }
+$R .ef-mu-spotify .ef-sp-now { padding: 0 10px; }
+$R .ef-mu-spotify .ef-sp-browse { margin: 10px 10px 0; }
+$R .ef-mu-connect { display: flex; align-items: center; gap: 12px; padding: 0 10px; }
+$R .ef-mu-connect small { flex: 1; color: var(--ef-fg-muted); font-size: 11px; line-height: 1.4; }
+$R .ef-mu-connect .ef-deck-link { flex: none; border-color: var(--ef-signal); color: var(--ef-fg); font: 700 9px var(--ef-wide); font-stretch: 112%; padding: 6px 10px; }
+$R .ef-mu-spotify .ef-sp-picks { max-height: 200px; }
+$R .ef-mu-panel[data-spotify]:not([hidden]) { display: grid; grid-template-columns: 432px 300px; gap: 0 14px; align-items: start; left: -210px; width: auto; }
+$R .ef-mu-panel[data-spotify] .ef-mu-spotify { align-self: stretch; margin-top: 0; padding: 0 0 0 14px; border-top: 0; border-left: 1px solid var(--ef-border); }
+$R .ef-mu-panel[data-spotify] .ef-mu-spotify .ef-sp-now { padding: 0; }
+$R .ef-mu-panel[data-spotify] .ef-mu-spotify .ef-sp-browse { margin: 10px 0 0; }
+$R .ef-sp-out { margin-left: auto; }
+$R .ef-sp-error { color: #ff8fa0; }
 
 $R .ef-mu-skip { grid-column: 1 / -1; display: flex; gap: 6px; margin-top: 6px; }

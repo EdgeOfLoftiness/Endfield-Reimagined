@@ -14,7 +14,26 @@ export interface SpotifyTrack {
   durationMs: number;
   volume: number | null;
   at: number;
+  shuffle?: boolean;
+  device?: string;
 }
+
+export interface SpotifyPick {
+  kind: 'track' | 'playlist' | 'album';
+  name: string;
+  sub: string;
+  uri: string;
+  art: string | null;
+}
+
+export interface SpotifyDevice {
+  id: string;
+  name: string;
+  type: string;
+  active: boolean;
+}
+
+export type PlayResult = 'ok' | 'no-device' | 'premium' | 'failed';
 
 interface Saved {
   clientId?: string;
@@ -26,8 +45,10 @@ interface Saved {
 const KEY = 'rlc.spotify';
 const ACCOUNTS = 'https://accounts.spotify.com';
 const API = 'https://api.spotify.com/v1';
-const SCOPES = 'user-read-playback-state user-modify-playback-state user-read-currently-playing';
-export const DEFAULT_REDIRECT = 'https://127.0.0.1/rlc-spotify';
+const SCOPES = 'user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private';
+export const SEARCH_LIMIT = 5;
+export const PLAYLIST_LIMIT = 50;
+export const DEFAULT_REDIRECT = 'http://127.0.0.1:8000/rlc-spotify';
 export const FAST_MS = 5000;
 export const SLOW_MS = 30000;
 
@@ -35,6 +56,18 @@ export const spotifyConfig = signal<Saved>({});
 export const spotifyTrack = signal<SpotifyTrack | null>(null);
 export const spotifyCanControl = signal(true);
 export const spotifyError = signal<string | null>(null);
+
+export const spotifyOnAir = (): boolean => prefs.value.spotify && spotifyTrack.value?.playing === true;
+
+export async function protectedAudio(nav: Pick<Navigator, 'requestMediaKeySystemAccess'> = navigator): Promise<boolean> {
+  try {
+    if (typeof nav.requestMediaKeySystemAccess !== 'function') return false;
+    await nav.requestMediaKeySystemAccess('com.widevine.alpha', [{ initDataTypes: ['cenc'], audioCapabilities: [{ contentType: 'audio/mp4; codecs="mp4a.40.2"' }] }]);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const save = (patch: Partial<Saved>) => {
   spotifyConfig.value = { ...spotifyConfig.value, ...patch };
@@ -105,12 +138,13 @@ async function accessToken(force = false): Promise<string | null> {
 
 let backoffUntil = 0;
 
-export async function api(method: string, path: string, now: () => number = Date.now): Promise<Response | null> {
+export async function api(method: string, path: string, now: () => number = Date.now, body?: unknown): Promise<Response | null> {
   if (now() < backoffUntil) return null;
   for (let attempt = 0; attempt < 2; attempt++) {
     const token = await accessToken(attempt > 0);
     if (!token) return null;
-    const r = await fetch(`${API}${path}`, { method, headers: { Authorization: `Bearer ${token}` } });
+    const auth = { Authorization: `Bearer ${token}` };
+    const r = await fetch(`${API}${path}`, body === undefined ? { method, headers: auth } : { method, headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (r.status === 401) continue;
     if (r.status === 429) {
       backoffUntil = now() + (Number(r.headers.get('Retry-After')) || 5) * 1000;
@@ -153,27 +187,6 @@ export async function finishSpotifyLogin(href: string): Promise<boolean> {
   return ok;
 }
 
-export async function connectSpotify(): Promise<void> {
-  const url = await authorizeUrl();
-  if (!url) return;
-  const popup = window.open(url, 'rlc-spotify', 'width=480,height=720');
-  if (!popup) return;
-  const target = pending!.redirect.split('?')[0]!;
-  const watch = setInterval(() => {
-    if (popup.closed) return clearInterval(watch);
-    let href = '';
-    try {
-      href = popup.location.href;
-    } catch {
-      return;
-    }
-    if (!href.startsWith(target)) return;
-    clearInterval(watch);
-    popup.close();
-    void finishSpotifyLogin(href);
-  }, 500);
-}
-
 export async function connectSpotifyInBrowser(): Promise<void> {
   const url = await authorizeUrl();
   if (url) void request('POST', '/riotclient/open-url-in-browser', url).catch(() => {});
@@ -188,8 +201,9 @@ export function disconnectSpotify(): void {
 type Img = { url?: string; width?: number | null };
 type PlayerJson = {
   is_playing?: boolean;
+  shuffle_state?: boolean;
   progress_ms?: number | null;
-  device?: { volume_percent?: number | null; supports_volume?: boolean };
+  device?: { name?: string; volume_percent?: number | null; supports_volume?: boolean };
   item?: { name?: string; duration_ms?: number; artists?: Array<{ name?: string }>; album?: { name?: string; images?: Img[] }; show?: { name?: string; images?: Img[] }; images?: Img[] } | null;
 };
 
@@ -208,6 +222,8 @@ export function trackOf(j: PlayerJson, at: number = Date.now()): SpotifyTrack | 
     durationMs: item.duration_ms ?? 0,
     volume: j.device?.supports_volume === false ? null : (j.device?.volume_percent ?? null),
     at,
+    ...(typeof j.shuffle_state === 'boolean' ? { shuffle: j.shuffle_state } : {}),
+    ...(j.device?.name ? { device: j.device.name } : {}),
   };
 }
 
@@ -235,17 +251,91 @@ function kick(delay = 0): void {
   timer = setTimeout(poll, delay);
 }
 
-export async function spotifyControl(action: 'play' | 'pause' | 'next' | 'previous' | 'volume' | 'seek', value?: number): Promise<void> {
+export async function spotifyControl(action: 'play' | 'pause' | 'next' | 'previous' | 'volume' | 'seek' | 'shuffle', value?: number): Promise<void> {
   const path =
-    action === 'volume' ? `/me/player/volume?volume_percent=${Math.round(value ?? 0)}` : action === 'seek' ? `/me/player/seek?position_ms=${Math.round(value ?? 0)}` : `/me/player/${action}`;
+    action === 'shuffle' ? `/me/player/shuffle?state=${value ? 'true' : 'false'}` : action === 'volume' ? `/me/player/volume?volume_percent=${Math.round(value ?? 0)}` : action === 'seek' ? `/me/player/seek?position_ms=${Math.round(value ?? 0)}` : `/me/player/${action}`;
   const t = spotifyTrack.peek();
   if (t && (action === 'play' || action === 'pause')) spotifyTrack.value = { ...t, playing: action === 'play', progressMs: t.progressMs + (t.playing ? Date.now() - t.at : 0), at: Date.now() };
   if (t && action === 'seek') spotifyTrack.value = { ...t, progressMs: value ?? 0, at: Date.now() };
   if (t && action === 'volume') spotifyTrack.value = { ...t, volume: value ?? 0 };
+  if (t && action === 'shuffle') spotifyTrack.value = { ...t, shuffle: !!value };
   const r = await api(action === 'next' || action === 'previous' ? 'POST' : 'PUT', path).catch(() => null);
   if (r?.status === 403) spotifyCanControl.value = false;
   else if (r?.ok) spotifyCanControl.value = true;
   kick(400);
+}
+
+type Named = { name?: string };
+type PickJson = { name?: string; uri?: string; images?: Img[] | null; artists?: Named[]; album?: { images?: Img[] }; owner?: { display_name?: string | null }; items?: { total?: number }; tracks?: { total?: number } } | null;
+type Paging = { items?: PickJson[] };
+
+const thumb = (images?: Img[] | null): string | null => {
+  const all = images ?? [];
+  return all.filter((i) => (i.width ?? 300) >= 64).pop()?.url ?? all[0]?.url ?? null;
+};
+const names = (list?: Named[]) => (list ?? []).map((a) => a.name).filter(Boolean).join(', ');
+
+export function picksOf(kind: SpotifyPick['kind'], page?: Paging | null): SpotifyPick[] {
+  const out: SpotifyPick[] = [];
+  for (const it of page?.items ?? []) {
+    if (!it?.name || !it.uri) continue;
+    const total = it.items?.total ?? it.tracks?.total;
+    const sub = kind === 'playlist' ? [it.owner?.display_name, typeof total === 'number' ? `${total} tracks` : ''].filter(Boolean).join(' · ') : names(it.artists);
+    out.push({ kind, name: it.name, sub, uri: it.uri, art: thumb(kind === 'track' ? it.album?.images : it.images) });
+  }
+  return out;
+}
+
+async function read<T>(path: string): Promise<T | null> {
+  const r = await api('GET', path).catch(() => null);
+  return r?.ok ? ((await r.json().catch(() => null)) as T | null) : null;
+}
+
+export async function spotifyPlaylists(): Promise<SpotifyPick[] | null> {
+  const page = await read<Paging>(`/me/playlists?limit=${PLAYLIST_LIMIT}`);
+  return page ? picksOf('playlist', page) : null;
+}
+
+export async function spotifySearch(query: string): Promise<SpotifyPick[] | null> {
+  const found = await read<{ tracks?: Paging; playlists?: Paging; albums?: Paging }>(`/search?q=${encodeURIComponent(query.trim().slice(0, 250))}&type=track,playlist,album&limit=${SEARCH_LIMIT}`);
+  return found ? [...picksOf('track', found.tracks), ...picksOf('playlist', found.playlists), ...picksOf('album', found.albums)] : null;
+}
+
+export async function spotifyDevices(): Promise<SpotifyDevice[]> {
+  const got = await read<{ devices?: Array<{ id?: string | null; name?: string; type?: string; is_active?: boolean; is_restricted?: boolean }> }>('/me/player/devices');
+  return (got?.devices ?? []).filter((d) => d.id && !d.is_restricted).map((d) => ({ id: d.id!, name: d.name || 'Device', type: d.type ?? '', active: !!d.is_active }));
+}
+
+export async function spotifyPlay(uri?: string, deviceId?: string): Promise<PlayResult> {
+  const body = !uri ? undefined : /^spotify:(track|episode):/.test(uri) ? { uris: [uri] } : { context_uri: uri };
+  const send = (id?: string) => api('PUT', `/me/player/play${id ? `?device_id=${encodeURIComponent(id)}` : ''}`, Date.now, body).catch(() => null);
+  let r = await send(deviceId);
+  if (r?.status === 404 && !deviceId) {
+    const devices = await spotifyDevices();
+    const target = devices.find((d) => d.active) ?? devices[0];
+    if (!target) return 'no-device';
+    r = await send(target.id);
+  }
+  if (r?.ok) {
+    spotifyCanControl.value = true;
+    kick(700);
+    return 'ok';
+  }
+  if (r?.status === 404) return 'no-device';
+  if (r?.status === 403) {
+    const reason = ((await r.json().catch(() => null)) as { error?: { reason?: string } } | null)?.error?.reason;
+    if (reason === 'PREMIUM_REQUIRED') {
+      spotifyCanControl.value = false;
+      return 'premium';
+    }
+  }
+  return 'failed';
+}
+
+export async function spotifyTransfer(deviceId: string): Promise<boolean> {
+  const r = await api('PUT', '/me/player', Date.now, { device_ids: [deviceId], play: true }).catch(() => null);
+  kick(700);
+  return !!r?.ok;
 }
 
 export const statusText = (t: SpotifyTrack) => `♪ ${t.name}${t.artists ? ` — ${t.artists}` : ''}`.slice(0, 120);

@@ -1,5 +1,7 @@
 import { createPortal } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
+import { CaseOpening } from '../endfield/loot/CaseOpening';
+import type { Decoy } from '../endfield/loot/spin';
 import { t } from '../i18n';
 import { prefs } from '../shell/prefs';
 import { useEscape } from './useEscape';
@@ -9,11 +11,24 @@ export interface RevealItem {
   art?: string;
   count?: number;
   chase?: boolean;
+  rank?: number;
+}
+
+export interface RevealGame {
+  name?: string;
+  stake?: string[];
+  decoys?: Decoy[];
+  volume?: number;
 }
 
 export const OPEN_MS = 1100;
 
-export function Reveal({ title, chest, items, onClose }: { title: string; chest?: string; items: RevealItem[]; onClose: () => void }) {
+export function Reveal({ title, chest, items, play, onClose }: { title: string; chest?: string; items: RevealItem[]; play?: RevealGame; onClose: () => void }) {
+  if (play && prefs.value.motion === 'full') return <CaseOpening {...play} title={title} chest={chest} prizes={items} onClose={onClose} />;
+  return <Cards title={title} chest={chest} items={items} onClose={onClose} />;
+}
+
+function Cards({ title, chest, items, onClose }: { title: string; chest?: string; items: RevealItem[]; onClose: () => void }) {
   const instant = prefs.value.motion !== 'full' || !chest;
   const [open, setOpen] = useState(instant);
   useEffect(() => {

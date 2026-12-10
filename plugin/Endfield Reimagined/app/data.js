@@ -1,4 +1,4 @@
-import { t as __esmMin } from "./rolldown-runtime.js";
+import { n as __esmMin } from "./rolldown-runtime.js";
 
 var skinSpotlights_default;
 function init_skinSpotlights() {

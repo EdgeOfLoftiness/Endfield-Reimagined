@@ -10,6 +10,7 @@ import { BRAVERY, displayedChampion, type ArenaBan, type Cell, type Subteam } fr
 import { recentOf, type Recent } from './recent';
 import { useDecoded } from '../../ui/useDecoded';
 import { usePulse } from './fx';
+import { VoiceMark } from '../lobby/Voice';
 
 interface TeamProps {
   cells: Cell[];
@@ -231,6 +232,7 @@ function Slot({ cell, acting, left, intent, local, champions, spells, name, spla
         <span class="rlc-cs-who">
           <span class="rlc-cs-name">{label}</span>
           {local ? <u class="rlc-cs-you">{t('socYou')}</u> : null}
+          <VoiceMark ids={voiceIds(cell)} />
           {brave ? <Badge kind="brave" /> : locked && crowd?.has(cell.championId) ? <Badge kind="crowd" /> : null}
         </span>
         <Rank puuid={puuid} queue={rankQueue} />
@@ -273,6 +275,19 @@ function Foe({ cell, index, acting, left, champions, splash }: { cell: Cell; ind
       </div>
     </div>
   );
+}
+
+export const voiceIds = (cell: Cell): string[] => [cell.puuid, cell.obfuscatedPuuid].filter((id): id is string => !!id);
+
+export function voiceLabels(cells: readonly Cell[], champions: Map<number, Champion>): Map<string, string> {
+  const out = new Map<string, string>();
+  cells.forEach((cell, i) => {
+    const lane = positionKey((cell.assignedPosition ?? '').toUpperCase());
+    const champ = champions.get(displayedChampion(cell)?.championId ?? 0)?.name;
+    const label = cell.nameVisibilityType === 'HIDDEN' ? (lane ? t(lane) : champ || `${t('csAlly')} ${i + 1}`) : cell.gameName || '';
+    if (label) for (const id of voiceIds(cell)) out.set(id, label);
+  });
+  return out;
 }
 
 export const foeName = (cell: Cell, index: number): string => (cell.nameVisibilityType !== 'HIDDEN' && cell.gameName) || `${t('csEnemy')} ${index + 1}`;

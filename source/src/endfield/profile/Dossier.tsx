@@ -1,6 +1,5 @@
-import type { OpggLeague } from '../opgg';
 import { champIcon, compact, dec, pct, two } from '../format';
-import type { DossierData, FieldRecord, SeasonOperator } from './data';
+import type { DossierData, FieldRecord, SeasonLeague, SeasonOperator } from './data';
 import type { QueueFilter } from './prefs';
 
 const TIER_SHORT: Record<string, string> = { IRON: 'I', BRONZE: 'B', SILVER: 'S', GOLD: 'G', PLATINUM: 'P', EMERALD: 'E', DIAMOND: 'D', MASTER: 'M', GRANDMASTER: 'GM', CHALLENGER: 'C' };
@@ -43,7 +42,7 @@ function Form({ record, range }: { record: FieldRecord; range: string }) {
   );
 }
 
-function Flex({ flex }: { flex: OpggLeague }) {
+function Flex({ flex }: { flex: SeasonLeague }) {
   return (
     <p class="ef-dos-sub">
       <b>FLEX</b>
@@ -60,11 +59,19 @@ export function RecordPlate({ data, queue }: { data: DossierData; queue: QueueFi
   const solo = op?.solo?.games ? op.solo : null;
   if (op && solo) {
     const updated = op.updated ? ago(op.updated) : '';
+    const stamp = `OP.GG${updated ? ` · ${updated}` : ''}`;
+    const opggNote = `op.gg${updated ? ` · updated ${updated.toLowerCase()}` : ''}`;
+    const source =
+      solo.rank !== 'client'
+        ? { text: stamp, note: opggNote }
+        : solo.counts === 'client'
+          ? { text: 'RIOT CLIENT', note: `Rank, LP and W/L: Riot client · past seasons: ${opggNote}` }
+          : { text: `W/L ${stamp}`, note: `Rank and LP: Riot client · W/L and past seasons: ${opggNote}` };
     return (
       <>
         <h4>
           {`SEASON ${op.season ?? ''} `}
-          <small title={`op.gg${updated ? ` · updated ${updated.toLowerCase()}` : ''}`}>{`OP.GG${updated ? ` · ${updated}` : ''}`}</small>
+          <small title={source.note}>{source.text}</small>
         </h4>
         <div class="ef-dos-big">
           <b>

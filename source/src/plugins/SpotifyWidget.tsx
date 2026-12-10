@@ -1,23 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import { t } from '../i18n';
-import { request } from '../lcu/request';
 import { prefs, setPrefs } from '../shell/prefs';
 import { Row, Switch } from '../screens/settings/controls';
-import {
-  connectSpotify,
-  connectSpotifyInBrowser,
-  DEFAULT_REDIRECT,
-  disconnectSpotify,
-  finishSpotifyLogin,
-  setSpotifyClient,
-  spotifyCanControl,
-  spotifyConfig,
-  spotifyControl,
-  spotifyError,
-  spotifyTrack,
-} from './spotify';
+import { spotifyCanControl, spotifyConfig, spotifyControl, spotifyTrack } from './spotify';
 
-const DASHBOARD = 'https://developer.spotify.com/dashboard';
 const mmss = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -89,105 +75,15 @@ export function SpotifyWidget() {
 
 export function SpotifySettings() {
   const p = prefs.value;
-  const cfg = spotifyConfig.value;
-  const [clientId, setClientId] = useState(cfg.clientId ?? '');
-  const [redirect, setRedirect] = useState(cfg.redirect ?? DEFAULT_REDIRECT);
-  const [pasted, setPasted] = useState('');
-  const connected = !!cfg.refresh;
-  const keep = () => setSpotifyClient(clientId, redirect === DEFAULT_REDIRECT ? undefined : redirect);
-  const copy = () =>
-    void navigator.clipboard?.writeText(redirect).then(
-      () => window.Toast?.success(t('spCopied')),
-      () => {},
-    );
   return (
     <>
       <Row name={t('spName')} desc={t('spDesc')}>
         <Switch label={t('spName')} checked={p.spotify} onChange={(spotify) => setPrefs({ spotify })} />
       </Row>
       {p.spotify ? (
-        <div class="rlc-sp-setup">
-          {connected ? (
-            <div class="rlc-sp-setup-line">
-              <span role="status">{t('spConnected')}</span>
-              <button type="button" class="rlc-button" data-variant="pill" onClick={disconnectSpotify}>
-                {t('spDisconnect')}
-              </button>
-            </div>
-          ) : (
-            <>
-              <ol class="rlc-sp-steps">
-                <li>
-                  {t('spStep1')}{' '}
-                  <button type="button" class="rlc-mk-link" onClick={() => void request('POST', '/riotclient/open-url-in-browser', DASHBOARD).catch(() => {})}>
-                    developer.spotify.com/dashboard
-                  </button>
-                </li>
-                <li>{t('spStep2')}</li>
-                <li>{t('spStep3')}</li>
-              </ol>
-              <label class="rlc-sp-field">
-                <span>{t('spRedirect')}</span>
-                <span class="rlc-sp-setup-line">
-                  <input class="rlc-input" value={redirect} spellcheck={false} aria-label={t('spRedirect')} onInput={(e) => setRedirect(e.currentTarget.value)} onBlur={keep} />
-                  <button type="button" class="rlc-button" data-variant="pill" onClick={copy}>
-                    {t('spCopy')}
-                  </button>
-                </span>
-              </label>
-              <label class="rlc-sp-field">
-                <span>{t('spClientId')}</span>
-                <input class="rlc-input" value={clientId} spellcheck={false} aria-label={t('spClientId')} onInput={(e) => setClientId(e.currentTarget.value)} onBlur={keep} />
-              </label>
-              <div class="rlc-sp-setup-line">
-                <button
-                  type="button"
-                  class="rlc-button"
-                  data-variant="primary"
-                  disabled={!clientId.trim()}
-                  onClick={() => {
-                    keep();
-                    void connectSpotify();
-                  }}
-                >
-                  {t('spConnect')}
-                </button>
-                <button
-                  type="button"
-                  class="rlc-mk-link"
-                  disabled={!clientId.trim()}
-                  onClick={() => {
-                    keep();
-                    void connectSpotifyInBrowser();
-                  }}
-                >
-                  {t('spInBrowser')}
-                </button>
-              </div>
-              <label class="rlc-sp-field">
-                <span>{t('spPaste')}</span>
-                <span class="rlc-sp-setup-line">
-                  <input class="rlc-input" value={pasted} spellcheck={false} placeholder="https://127.0.0.1…?code=…" aria-label={t('spPaste')} onInput={(e) => setPasted(e.currentTarget.value)} />
-                  <button
-                    type="button"
-                    class="rlc-button"
-                    data-variant="pill"
-                    disabled={!pasted.trim()}
-                    onClick={() =>
-                      void finishSpotifyLogin(pasted).then((ok) => {
-                        if (ok) setPasted('');
-                        else window.Toast?.error(t('spPasteBad'));
-                      })
-                    }
-                  >
-                    {t('spPasteGo')}
-                  </button>
-                </span>
-              </label>
-              {spotifyError.value ? <p class="rlc-sp-hint" role="alert">{`${t('spFailed')} (${spotifyError.value})`}</p> : null}
-            </>
-          )}
-        </div>
+        <p class="rlc-sp-hint" role="status">
+          {spotifyConfig.value.refresh ? t('spConnected') : t('spSetupWhere')}
+        </p>
       ) : null}
       {p.spotify ? (
         <Row name={t('spStatus')} desc={t('spStatusDesc')}>

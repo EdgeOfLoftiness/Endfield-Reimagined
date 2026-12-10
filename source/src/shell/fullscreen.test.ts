@@ -90,6 +90,55 @@ test('an event without user activation (the simulated shortcut itself, for examp
   delete (navigator as { userActivation?: unknown }).userActivation;
 });
 
+type Prefixed = Document & { webkitExitFullscreen?: () => unknown };
+
+test("the client's own exit when it brings the window forward (match found, champ select) keeps full screen", async () => {
+  const doc = document as Prefixed;
+  const riotExit = vi.fn(() => {
+    full = null;
+    document.dispatchEvent(new Event('fullscreenchange'));
+  });
+  doc.webkitExitFullscreen = riotExit;
+  try {
+    stop = startFullscreen();
+    toggleFullscreen();
+    await settle();
+    doc.webkitExitFullscreen();
+    await settle();
+    expect(riotExit).not.toHaveBeenCalled();
+    expect(full).not.toBeNull();
+    expect(prefs.value.fullscreenOn).toBe(true);
+    toggleFullscreen();
+    await settle();
+    expect(full).toBeNull();
+    expect(prefs.value.fullscreenOn).toBe(false);
+    doc.webkitExitFullscreen();
+    expect(riotExit).toHaveBeenCalledTimes(1);
+    stop();
+    stop = () => {};
+    expect(doc.webkitExitFullscreen).toBe(riotExit);
+  } finally {
+    delete doc.webkitExitFullscreen;
+  }
+});
+
+test('a full screen that ends while the window is minimized is not the player leaving: it returns on the next click', async () => {
+  stop = startFullscreen();
+  toggleFullscreen();
+  await settle();
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+  try {
+    await exit();
+    expect(prefs.value.fullscreenOn).toBe(true);
+  } finally {
+    delete (document as { visibilityState?: unknown }).visibilityState;
+  }
+  click();
+  await settle();
+  expect(req).toHaveBeenCalledTimes(2);
+  expect(full).not.toBeNull();
+});
+
 test('window shrunk while still fullscreen (a state that froze everything): leaves without forgetting and returns on the next click', async () => {
   vi.useFakeTimers();
   const size = (w: number, h: number) => {

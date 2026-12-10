@@ -1,10 +1,10 @@
-import { t as __esmMin } from "./rolldown-runtime.js";
+import { n as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n } from "./i18n.js";
 import { f as T, h as init_hooks, l as A, m as d, n as u, t as init_jsxRuntime, u as F } from "./vendor.js";
 import { C as Button, O as init_useEscape, S as init_Crossfade, h as init_geometry, k as useEscape, v as localRect, w as init_Button, x as Crossfade } from "./ui.js";
 import { i as getJson, o as init_data } from "./screens-profile.js";
-import { B as init_Deck, z as Deck } from "./endfield.js";
-import { J as homeIframe, U as Safe, W as init_Boundary, X as init_sound, it as setPrefs, nt as init_prefs, rt as prefs } from "./shell.js";
+import { $ as init_Deck, Q as Deck } from "./endfield.js";
+import { B as Safe, G as homeIframe, V as init_Boundary, bt as setPrefs, q as init_sound, vt as init_prefs, yt as prefs } from "./shell.js";
 import { n as liftModal, t as init_purchase } from "./screens-store.js";
 
 function setNavigationApi(api) {

@@ -1,11 +1,11 @@
-import { t as __esmMin } from "./rolldown-runtime.js";
+import { n as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n } from "./i18n.js";
 import { S as init_preact, c as y, f as T, h as init_hooks, l as A, m as d, n as u, o as init_signals_core_module, r as init_signals_module, t as init_jsxRuntime, w as x, x as W } from "./vendor.js";
-import { o as init_opgg, s as withLosses } from "./lcu.js";
+import { c as withLosses, s as init_opgg } from "./lcu.js";
 import { g as tierLabel, i as getJson, o as init_data } from "./screens-profile.js";
-import { Nt as asset$1, Pt as init_assets } from "./endfield.js";
+import { Kt as asset$1, h as init_CaseOpening, m as CaseOpening, qt as init_assets } from "./endfield.js";
 import { i as spotlightOf, r as init_skinSpotlights } from "./data.js";
-import { nt as init_prefs, rt as prefs } from "./shell.js";
+import { vt as init_prefs, yt as prefs } from "./shell.js";
 
 function Loader({ label, small }) {
 	return u("div", {
@@ -78,7 +78,7 @@ function Rank({ puuid, queue }) {
 		}), u("span", { children: `• ${label} ${e.leaguePoints ?? 0} ${t("lp")}` })]
 	});
 }
-var RANKED_QUEUES, crestUrl, rankedQueueOf, cache$1, statsOf;
+var RANKED_QUEUES, crestUrl, rankedQueueOf, RANK_FRESH_MS, cache$1, statsOf;
 function init_Rank() {
 	return (init_Rank = __esmMin((() => {
 		init_hooks();
@@ -94,14 +94,17 @@ function init_Rank() {
 		};
 		crestUrl = (tier) => asset$1(`img/oldranks/assets/full%20crests/${tier.toLowerCase()}.webp`);
 		rankedQueueOf = (queueId) => queueId ? RANKED_QUEUES[queueId] ?? null : null;
+		RANK_FRESH_MS = 6e4;
 		cache$1 = new Map();
 		statsOf = (puuid) => {
-			let p = cache$1.get(puuid);
-			if (!p) {
-				p = getJson(`/lol-ranked/v1/ranked-stats/${puuid}`).then((r) => withLosses(puuid, r?.queueMap));
-				cache$1.set(puuid, p);
-			}
-			return p;
+			const hit = cache$1.get(puuid);
+			if (hit && Date.now() - hit.at < 6e4) return hit.promise;
+			const promise = getJson(`/lol-ranked/v1/ranked-stats/${puuid}`).then((r) => withLosses(puuid, r?.queueMap));
+			cache$1.set(puuid, {
+				at: Date.now(),
+				promise
+			});
+			return promise;
 		};
 	})))();
 }
@@ -757,7 +760,22 @@ function init_Rail() {
 	})))();
 }
 
-function Reveal({ title, chest, items, onClose }) {
+function Reveal({ title, chest, items, play, onClose }) {
+	if (play && prefs.value.motion === "full") return u(CaseOpening, {
+		...play,
+		title,
+		chest,
+		prizes: items,
+		onClose
+	});
+	return u(Cards, {
+		title,
+		chest,
+		items,
+		onClose
+	});
+}
+function Cards({ title, chest, items, onClose }) {
 	const instant = prefs.value.motion !== "full" || !chest;
 	const [open, setOpen] = d(instant);
 	A(() => {
@@ -821,6 +839,7 @@ function init_Reveal() {
 	return (init_Reveal = __esmMin((() => {
 		init_preact();
 		init_hooks();
+		init_CaseOpening();
 		init_i18n();
 		init_prefs();
 		init_useEscape();

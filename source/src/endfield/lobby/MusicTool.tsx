@@ -2,6 +2,10 @@ import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { VolumeRow } from '../../screens/settings/controls';
 import { homeMusicVolume, musicMuted, muteMusic, saveClientAudio, type AudioDoc, type ClientAudio } from '../../shell/sound';
+import { spotifyCanControl, spotifyOnAir, spotifyTrack } from '../../plugins/spotify';
+import { SpotifyBrowse, SpotifyNow, spotifyLinked } from '../ops/SpotifyDeck';
+import { opsRequest } from '../../shell/nav';
+import { setPrefs } from '../../shell/prefs';
 import { currentTrack, skip } from '../radio';
 
 type Level = 'musicVolume' | 'masterVolume';
@@ -66,6 +70,9 @@ export function MusicTool({ doc }: { doc: AudioDoc | null | undefined }) {
   const box = useRef<HTMLDivElement>(null);
   const { view, setMuted, muted } = useClientAudio(doc);
   const track = currentTrack();
+  const yielding = spotifyOnAir();
+  const song = spotifyTrack.value;
+  const linked = spotifyLinked();
 
   useEffect(() => {
     if (!open) return;
@@ -113,17 +120,18 @@ export function MusicTool({ doc }: { doc: AudioDoc | null | undefined }) {
         <button type="button" class="ef-mu-open" aria-label="Background music" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           <span class="ef-tool-text">
             Music
-            <small>{musicStatus(view)}</small>
+            <small>{yielding && !muted ? 'SPOTIFY' : musicStatus(view)}</small>
           </span>
         </button>
       </div>
-      <div class="ef-mu-panel" {...DIALOG} aria-label="Background music" hidden={!open}>
+      <div class="ef-mu-panel" {...DIALOG} aria-label="Background music" hidden={!open} data-spotify={linked ? 'true' : undefined}>
+        <div class="ef-mu-main">
         <p class="ef-wp-head">BACKGROUND MUSIC  //  ENDFIELD RADIO</p>
         <div class="ef-mu-track">
           <b>{track.title}</b>
           <small>{`${track.album} · ${track.artists}`}</small>
           <output class="ef-mu-out" data-key="lobby-output">
-            OUTPUT {pct(homeMusicVolume(view))}
+            {yielding ? 'PAUSED FOR SPOTIFY' : `OUTPUT ${pct(homeMusicVolume(view))}`}
           </output>
           <span class="ef-mu-skip">
             <button type="button" class="ef-deck-link" aria-label="Previous track" onClick={() => skip(-1)}>
@@ -136,6 +144,32 @@ export function MusicTool({ doc }: { doc: AudioDoc | null | undefined }) {
         </div>
         <AudioLevels doc={doc} />
         <p class="ef-mu-note">More tracks and play modes in Field Ops › Radio. Drops to 20% while the client is in the background; stops for champ select and games.</p>
+        </div>
+        {linked ? (
+          <div class="ef-mu-spotify">
+            <p class="ef-wp-head">{`SPOTIFY  //  ${song?.playing ? 'PLAYING' : song ? 'PAUSED' : 'IDLE'}`}</p>
+            <SpotifyNow />
+            {open && spotifyCanControl.value ? <SpotifyBrowse /> : null}
+          </div>
+        ) : (
+          <div class="ef-mu-spotify">
+            <p class="ef-wp-head">SPOTIFY  //  NOT CONNECTED</p>
+            <div class="ef-mu-connect">
+              <small>Pick your playlists and search songs from here. Needs Spotify Premium.</small>
+              <button
+                type="button"
+                class="ef-deck-link"
+                onClick={() => {
+                  setOpen(false);
+                  setPrefs({ spotify: true });
+                  opsRequest.value = 'radio';
+                }}
+              >
+                CONNECT SPOTIFY ›
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

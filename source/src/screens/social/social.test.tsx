@@ -331,13 +331,21 @@ test('message time: only the time today; date and time on other days', () => {
   expect(messageTime('garbage', now)).toBe('');
 });
 
-test('system messages for joining and leaving the room are left out', async () => {
-  const sys = (id: string, body: string) => ({ ...msg(id, body), type: 'system' });
-  fetchMock.mockImplementation(async (url: string) => (url === '/lol-chat/v1/conversations/zack%40pvp.net/messages' ? new Response(JSON.stringify([msg('m1', 'hi'), sys('s1', 'joined_room'), sys('s2', 'left_room')]), { status: 200 }) : new Response(null, { status: 204 })));
+test('system messages read like the client: who joined and who left the room, my own entry left out, local notices as they come', async () => {
+  const sys = (id: string, body: string, from: string) => ({ ...msg(id, body, from), type: 'system' });
+  const list = [sys('s0', 'joined_room', 'me'), sys('s1', 'joined_room', 'amy'), msg('m1', 'hi', 'amy'), { ...msg('c1', 'Amy is muted.', ''), type: 'celebration' }, sys('s2', 'left_room', 'amy'), sys('s3', 'left_room', 'stranger'), sys('s4', 'something_new', 'amy')];
+  fetchMock.mockImplementation(async (url: string) =>
+    url.endsWith('/messages') ? new Response(JSON.stringify(list), { status: 200 }) : url.endsWith('/participants') ? new Response(JSON.stringify([{ puuid: 'amy', gameName: 'Amy' }]), { status: 200 }) : new Response(null, { status: 204 }),
+  );
   const lcu = withValues({ chatMe: ready({ puuid: 'me' }) });
-  act(() => render(<ChatWindow lcu={lcu} conversationId="zack@pvp.net" title="Zack" onClose={() => {}} />, root));
+  lcu.name = vi.fn(async (p: string) => (p === 'stranger' ? 'Stranger' : null));
+  act(() => render(<ChatWindow lcu={lcu} conversationId="room@lol-post-game.pvp.net" title="Room" onClose={() => {}} />, root));
   await settle();
-  expect([...root.querySelectorAll('.rlc-chat-text')].map((e) => e.textContent)).toEqual(['hi']);
+  await settle();
+  const rows = [...root.querySelectorAll('.rlc-chat-msg')];
+  expect(rows.map((e) => e.querySelector('.rlc-chat-text')!.textContent)).toEqual(['Amy joined the lobby', 'hi', 'Amy is muted.', 'Amy left the lobby', 'Stranger left the lobby', 'something_new']);
+  expect(rows.map((e) => e.getAttribute('data-event'))).toEqual(['joined_room', null, null, 'left_room', 'left_room', 'something_new']);
+  expect(rows.map((e) => e.getAttribute('data-system'))).toEqual(['true', null, 'true', 'true', 'true', 'true']);
 });
 
 test('a status refused by the LCU goes back to the previous value', async () => {
@@ -390,6 +398,48 @@ test('an author without a known name (select with hidden names) shows as Player'
   await settle();
   expect(root.querySelector('.rlc-chat-author')!.textContent).toBe('Player');
   expect(root.querySelector('.rlc-chat-msg[data-mine]')).toBeNull();
+});
+
+const csRoom = { id: 'cs1@champ-select.pvp.net', unreadMessageCount: 0, type: 'championSelect' };
+const hidden = (id: string, body: string, obf: string) => ({ ...msg(id, body, ''), fromObfuscatedPuuid: obf, fromObfuscatedSummonerId: 0, type: 'groupchat' });
+const cell = (over: Record<string, unknown>) => ({ cellId: 0, championId: 0, championPickIntent: 0, assignedPosition: '', puuid: '', obfuscatedPuuid: '', summonerId: 0, obfuscatedSummonerId: 0, gameName: '', tagLine: '', ...over });
+
+test('champ select room chat: each teammate shows as the lane they play (hidden names included), with its icon; your own line stays You', async () => {
+  fetchMock.mockImplementation(async (url: string) =>
+    url.endsWith('/messages')
+      ? new Response(JSON.stringify([hidden('m1', 'jinx', 'o-bot'), hidden('m2', 'pero si quieres voy mid', 'o-sup'), { ...msg('m3', 'no puedo ver los roles', 'me'), type: 'groupchat' }, { ...msg('m4', 'mid', 'amy-puuid'), type: 'groupchat' }, hidden('m5', 'who?', 'o-gone')]), { status: 200 })
+      : new Response(null, { status: 204 }),
+  );
+  const myTeam = [cell({ cellId: 0, obfuscatedPuuid: 'o-bot', assignedPosition: 'bottom' }), cell({ cellId: 1, obfuscatedPuuid: 'o-sup', assignedPosition: 'UTILITY' }), cell({ cellId: 2, puuid: 'me', assignedPosition: 'JUNGLE' }), cell({ cellId: 3, puuid: 'amy-puuid', assignedPosition: 'MIDDLE', gameName: 'Amy', tagLine: 'LAS' })];
+  const lcu = withValues({ conversations: ready([csRoom]), chatMe: ready({ puuid: 'me' }), champSelect: ready({ myTeam, theirTeam: [], localPlayerCellId: 2 }) });
+  act(() => render(<ContextChat lcu={lcu} roomId="cs1" kind="championSelect" />, root));
+  await settle();
+  const authors = [...root.querySelectorAll('.rlc-chat-author')];
+  expect(authors.map((a) => a.textContent)).toEqual(['Bottom', 'Support', 'You', 'Middle', 'Player']);
+  expect(authors.map((a) => a.querySelector('.rlc-role')?.getAttribute('data-role') ?? null)).toEqual(['BOTTOM', 'UTILITY', null, 'MIDDLE', null]);
+  expect(authors[3]!.getAttribute('title')).toBe('Amy#LAS');
+  expect(authors[0]!.getAttribute('title')).toBeNull();
+  act(() => void (lcu.champSelect.value = ready({ myTeam: [cell({ cellId: 0, obfuscatedPuuid: 'o-bot', assignedPosition: 'TOP' }), ...myTeam.slice(1)], theirTeam: [], localPlayerCellId: 2 }) as never));
+  expect(root.querySelector('.rlc-chat-author')!.textContent).toBe('Top');
+});
+
+test('champ select room chat without lanes (blind, ARAM): the teammate shows as the champion they picked, or the one they are hovering', async () => {
+  fetchMock.mockImplementation(async (url: string) => (url.endsWith('/messages') ? new Response(JSON.stringify([hidden('m1', 'gl', 'o-1'), hidden('m2', 'hf', 'o-2'), hidden('m3', '?', 'o-3')]), { status: 200 }) : new Response(null, { status: 204 })));
+  const lcu = withValues({ conversations: ready([csRoom]), chatMe: ready({ puuid: 'me' }), champSelect: ready({ myTeam: [cell({ obfuscatedPuuid: 'o-1', championId: 222 }), cell({ cellId: 1, obfuscatedPuuid: 'o-2', championPickIntent: 103 }), cell({ cellId: 2, obfuscatedPuuid: 'o-3' })], theirTeam: [] }) });
+  lcu.game = { ...lcu.game, champions: async () => new Map([[222, { id: 222, name: 'Jinx', icon: '', roles: [] }], [103, { id: 103, name: 'Ahri', icon: '', roles: [] }]]) };
+  act(() => render(<ContextChat lcu={lcu} roomId="cs1" kind="championSelect" />, root));
+  await settle();
+  await settle();
+  expect([...root.querySelectorAll('.rlc-chat-author')].map((a) => a.textContent)).toEqual(['Jinx', 'Ahri', 'Player']);
+  expect(root.querySelector('.rlc-chat-author .rlc-role')).toBeNull();
+});
+
+test('only the champ select room uses lanes: a lobby or post-game room keeps the names', async () => {
+  fetchMock.mockImplementation(async (url: string) => (url.endsWith('/messages') ? new Response(JSON.stringify([hidden('m1', 'gg', 'o-1')]), { status: 200 }) : new Response(null, { status: 204 })));
+  const lcu = withValues({ conversations: ready([{ id: 'pg@post-game.pvp.net', unreadMessageCount: 0, type: 'postGame' }]), chatMe: ready({ puuid: 'me' }), champSelect: ready({ myTeam: [cell({ obfuscatedPuuid: 'o-1', assignedPosition: 'TOP' })], theirTeam: [] }) });
+  act(() => render(<ContextChat lcu={lcu} roomId="pg" kind="postGame" />, root));
+  await settle();
+  expect(root.querySelector('.rlc-chat-author')!.textContent).toBe('Player');
 });
 
 test('opening the conversation marks it active (the client zeroes the unread count) and closing releases it', async () => {

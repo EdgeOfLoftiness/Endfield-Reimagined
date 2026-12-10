@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { clickSound, homeMusicVolume, sfxVolume } from './sound';
+import { musicState } from '../endfield/backgroundMusic';
+import { clickSound, homeMusicVolume, musicHeld, sfxVolume } from './sound';
 
 const el = (html: string) => {
   const host = document.createElement('div');
@@ -34,4 +35,12 @@ test('effects (clicks, message alert) follow the client sound: effects channel a
   expect(sfxVolume({ ...on, masterSoundEnabled: false })).toBe(0);
   expect(sfxVolume({ ...on, musicEnabled: false })).toBeCloseTo(0.21);
   expect(sfxVolume(null)).toBe(0);
+});
+
+test('the background music pauses while a rank ceremony is on screen and comes back after it', () => {
+  expect(musicHeld('profile', false, 1)).toBe(true);
+  expect(musicHeld('profile', false, 0)).toBe(false);
+  expect(musicHeld('home', true, 0)).toBe(true);
+  expect(musicState({ visible: true, focused: true, phase: 'None', framed: musicHeld('postgame', false, 1), volume: 1 })).toBe('pause');
+  expect(musicState({ visible: true, focused: true, phase: 'None', framed: musicHeld('postgame', false, 0), volume: 1 })).toBe('play');
 });

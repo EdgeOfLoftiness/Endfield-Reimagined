@@ -251,6 +251,40 @@ $R .rlc-qpill-cancel:hover { background: var(--ef-signal); color: var(--ef-fg); 
 
 $R .rlc-invites > * { border-radius: 0; }
 
+$R .rlc-voice { font-family: var(--ef-wide); font-stretch: 112%; font-weight: 700; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+$R .rlc-voice[data-live=true] { border-color: var(--ef-accent); box-shadow: inset 3px 0 0 var(--ef-accent); }
+$R .rlc-voice-count { color: var(--ef-fg-muted); }
+$R .rlc-voice-count[data-speaking=true], $R .rlc-voice-sec[data-channel=on] .rlc-voice-sec-state { color: var(--ef-accent-text); }
+$R .rlc-voice-self[data-muted=true], $R .rlc-voice-mic[data-muted=true], $R .rlc-voice-mark[data-state=muted] { color: #ff8fa0; }
+$R .rlc-voice-pop {
+  border-radius: 0;
+  border: 1px solid var(--ef-border-strong);
+  background: var(--ef-crop-mark), linear-gradient(rgb(12, 12, 30), rgb(12, 12, 30));
+  box-shadow: 0 18px 44px rgba(10, 10, 26, .6);
+  text-transform: none;
+  letter-spacing: normal;
+}
+$R .rlc-voice-pop-title { font-size: 10px; letter-spacing: .18em; color: var(--ef-accent-text); }
+$R .rlc-voice-sec, $R .rlc-voice-me { border-top-color: var(--ef-border); }
+$R .rlc-voice-sec-head h3, $R .rlc-voice-sec-state, $R .rlc-voice-key {
+  font-family: var(--ef-wide);
+  font-stretch: 112%;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+$R .rlc-voice-sec-head h3 { font-size: 12px; letter-spacing: .16em; color: var(--ef-fg); }
+$R .rlc-voice-sec-state { font-size: 9px; letter-spacing: .16em; color: var(--ef-fg-subtle); }
+$R .rlc-voice-key { border-color: var(--ef-border-strong); font-size: 9px; letter-spacing: .1em; color: var(--ef-fg-muted); }
+$R .rlc-voice-note, $R .rlc-voice-shared { color: var(--ef-fg-muted); }
+$R .rlc-voice-dot { border-radius: 0; background: var(--ef-fg-subtle); }
+$R .rlc-voice-person[data-speaking=true] .rlc-voice-dot { background: var(--ef-accent); box-shadow: 0 0 8px var(--ef-accent); }
+$R .rlc-voice-mic { border-color: var(--ef-border-strong); }
+$R .rlc-voice-mic:hover:not(:disabled) { border-color: var(--ef-accent); background: var(--ef-surface-1); }
+$R .rlc-voice-level input { accent-color: var(--ef-accent); }
+$R .rlc-voice-level output { font-family: var(--ef-wide); font-stretch: 112%; font-size: 10px; color: var(--ef-fg-muted); }
+$R .rlc-voice-mark { color: var(--ef-fg-subtle); }
+$R .rlc-voice-mark[data-state=speaking] { color: var(--ef-accent); }
+
 $R .rlc-lobby[data-ef-tools] .rlc-bar > .rlc-col-invite { display: none; }
 $R .ef-lobby-tools {
   position: absolute;

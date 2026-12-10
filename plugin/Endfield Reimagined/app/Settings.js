@@ -1,14 +1,16 @@
-import { t as __esmMin } from "./rolldown-runtime.js";
+import { n as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n } from "./i18n.js";
-import { S as init_preact, f as T, h as init_hooks, l as A, m as d, n as u, t as init_jsxRuntime, u as F, w as x } from "./vendor.js";
-import { l as init_request, u as request } from "./lcu.js";
-import { i as getJson, o as init_data } from "./screens-profile.js";
-import { C as readPotato, D as readyCheckPreview, E as init_ReadyCheck, G as errorReport, K as init_report, Q as muteMusic, S as liteAuto, T as READY_STYLES, X as init_sound, Z as musicMuted, b as init_perf, et as saveClientAudio, it as setPrefs, nt as init_prefs, q as lastError, r as windowSizes, rt as prefs, t as init_riotWindow, w as writePotato, x as isLite } from "./shell.js";
-import { A as roseStatus, M as startRose, N as useRose, a as installed, c as loadCatalog, d as saveInstalled, g as init_SpotifyWidget, i as init_market, m as SpotifySettings, n as changed, o as key, r as folderPlugins, s as latestSha, t as EntryNotFound, u as resolveInstall, w as init_rose } from "./plugins.js";
+import { S as init_preact, f as T, h as init_hooks, l as A, m as d, n as u, p as b, t as init_jsxRuntime, u as F, w as x } from "./vendor.js";
+import { d as request, u as init_request } from "./lcu.js";
+import { g as tierLabel, i as getJson, o as init_data } from "./screens-profile.js";
+import { a as init_RankNotices, g as previewPlay, h as init_CaseOpening, m as CaseOpening, s as queueText } from "./endfield.js";
+import { C as readPotato, D as readyCheckPreview, E as init_ReadyCheck, H as errorReport, J as musicMuted, Q as sfxVolume, S as liteAuto, T as READY_STYLES, U as init_report, W as lastError, Y as muteMusic, Z as saveClientAudio, _t as previewCelebration, at as init_rankNotices, b as init_perf, bt as setPrefs, gt as init_celebrations, ot as previewRankNotice, q as init_sound, r as windowSizes, t as init_riotWindow, vt as init_prefs, w as writePotato, x as isLite, yt as prefs } from "./shell.js";
+import { A as startRose, O as roseStatus, S as init_rose, a as installed, c as loadCatalog, d as saveInstalled, g as init_SpotifyWidget, i as init_market, j as useRose, m as SpotifySettings, n as changed, o as key, r as folderPlugins, s as latestSha, t as EntryNotFound, u as resolveInstall } from "./plugins.js";
 import { _ as putMedia, c as MAX_MEDIA_BYTES, d as background, f as deleteMedia, l as MEDIA, m as init_background, o as BG_SCREENS, v as setBackground } from "./theme.js";
 import { a as Seg, c as fold$1, i as SearchContext, l as init_controls, n as Range, o as Switch, r as Row, s as VolumeRow, t as Card, u as pct$1 } from "./screens-settings.js";
 import { n as init_extensions, t as extensions } from "./extensions.js";
 import { n as dodgeAvailable, r as init_dodge } from "./dodge.js";
+import { a as loadCaseContents, i as init_contents, n as SKIN_ODDS, o as sampleContents, t as HEXTECH_ODDS } from "./contents.js";
 
 async function copyText(text, done) {
 	let ok = false;
@@ -1804,7 +1806,7 @@ function AreaBody({ area, lcu, themes, data, setData }) {
 			u(ChampionVoiceRows, {})
 		] });
 		case "look": return u(Appearance, { lcu });
-		case "anim": return u(Animations, {});
+		case "anim": return u(Animations, { lcu });
 		case "notif": return u(x, { children: [u(ChatRows, {
 			data,
 			setData,
@@ -2031,8 +2033,11 @@ function Settings({ lcu, themes, initialArea = null }) {
 		})]
 	});
 }
-function Animations() {
+function Animations({ lcu }) {
 	const p = prefs.value;
+	const [roll, setRoll] = d(null);
+	A(loadCaseContents, []);
+	const play = b(() => roll ? previewPlay(roll.seed, roll.reroll, sampleContents(roll.reroll ? SKIN_ODDS : HEXTECH_ODDS)) : null, [roll]);
 	return u("section", {
 		class: "rlc-st-card",
 		children: [
@@ -2084,6 +2089,82 @@ function Animations() {
 					children: t("stReadyPreview")
 				})]
 			}),
+			u(Row, {
+				name: t("stRankNotice"),
+				desc: t("stRankNoticeDesc"),
+				children: [u("button", {
+					type: "button",
+					class: "rlc-button",
+					"data-variant": "pill",
+					onClick: () => void previewRank("ceremony"),
+					children: t("stRankCeremony")
+				}), u("button", {
+					type: "button",
+					class: "rlc-button",
+					"data-variant": "pill",
+					onClick: () => void previewRank("toast"),
+					children: t("stRankToast")
+				})]
+			}),
+			u(Row, {
+				name: t("stCeremonies"),
+				desc: t("stCeremoniesDesc"),
+				children: [
+					u("button", {
+						type: "button",
+						class: "rlc-button",
+						"data-variant": "pill",
+						onClick: () => void previewCelebration("mastery"),
+						children: t("stCeMastery")
+					}),
+					u("button", {
+						type: "button",
+						class: "rlc-button",
+						"data-variant": "pill",
+						onClick: () => void previewCelebration("honor"),
+						children: t("stCeHonor")
+					}),
+					u("button", {
+						type: "button",
+						class: "rlc-button",
+						"data-variant": "pill",
+						onClick: () => void previewCelebration("challenge"),
+						children: t("stCeChallenge")
+					})
+				]
+			}),
+			u(Row, {
+				name: t("stCase"),
+				desc: t("stCaseDesc"),
+				children: [u("button", {
+					type: "button",
+					class: "rlc-button",
+					"data-variant": "pill",
+					onClick: () => setRoll({
+						reroll: false,
+						seed: Date.now()
+					}),
+					children: t("stCaseChest")
+				}), u("button", {
+					type: "button",
+					class: "rlc-button",
+					"data-variant": "pill",
+					onClick: () => setRoll({
+						reroll: true,
+						seed: Date.now()
+					}),
+					children: t("stCaseReroll")
+				})]
+			}),
+			roll && play ? u(CaseOpening, {
+				title: t("lootReceived"),
+				name: t(roll.reroll ? "csReroll" : "stCaseChest"),
+				note: t("csPreview"),
+				...play,
+				volume: sfxVolume(lcu.audioSettings.value.data?.data),
+				seed: roll.seed,
+				onClose: () => setRoll(null)
+			}, roll.seed) : null,
 			u(Row, {
 				name: t("stLobbyAnim"),
 				desc: t("stLobbyAnimDesc"),
@@ -2476,8 +2557,8 @@ function General({ lcu, themes }) {
 				desc: t("stAllModesDesc"),
 				children: u(Switch, {
 					label: t("stAllModes"),
-					checked: p.allModes,
-					onChange: (allModes) => setPrefs({ allModes })
+					checked: p.showAllModes,
+					onChange: (showAllModes) => setPrefs({ showAllModes })
 				})
 			}),
 			u(Row, {
@@ -2531,13 +2612,18 @@ function General({ lcu, themes }) {
 		]
 	});
 }
-var ICONS, Icon, AREAS, GROUPS, LEGACY, OPEN, READY_STYLE_NAME, MOTIONS, openKey, JUMP_MS, areaTop, PLUGINS, ROSE_URL, SCREEN_LABEL, DIM_MAX, LITE;
+var ICONS, Icon, AREAS, GROUPS, LEGACY, OPEN, READY_STYLE_NAME, MOTIONS, openKey, JUMP_MS, areaTop, previewRank, PLUGINS, ROSE_URL, SCREEN_LABEL, DIM_MAX, LITE;
 function init_Settings() {
 	return (init_Settings = __esmMin((() => {
 		init_hooks();
 		init_i18n();
 		init_prefs();
 		init_ReadyCheck();
+		init_CaseOpening();
+		init_contents();
+		init_celebrations();
+		init_rankNotices();
+		init_RankNotices();
 		init_perf();
 		init_background();
 		init_report();
@@ -2701,6 +2787,7 @@ function init_Settings() {
 		openKey = (v) => v === null ? "last" : v ? "true" : "false";
 		JUMP_MS = 1500;
 		areaTop = (box, el) => el.offsetTop - (box.querySelector(".rlc-st-area")?.offsetTop ?? 0);
+		previewRank = (kind) => previewRankNotice(kind, (tier, division) => t("rkPromotedTo").replace("{rank}", tierLabel(tier, division)), queueText);
 		PLUGINS = [
 			[
 				"runesAuto",

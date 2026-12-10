@@ -1,6 +1,6 @@
-import { t as __esmMin } from "./rolldown-runtime.js";
+import { n as __esmMin } from "./rolldown-runtime.js";
 
-var storeFeatured, storeChampions, storeSkins, storeAccessories, storeLoot, storeYourShop, storeKindChampion, storeKindSkin, storeKindChroma, storeKindBundle, storeKindIcon, storeKindWard, storeKindEmote, storeKindLoot, storeRarityEpic, storeRarityLegendary, storeRarityMythic, storeRarityUltimate, storeRarityTranscendent, storeRarityExalted, storeBand1, storeBand2, storeBand3, storeBand4, storeSortRecent, storeSortPriceAsc, storeSortPriceDesc, storeSortName, storeSort, storeBack, storeOnSale, storeNew, storeBundles, storeView, storeType, storeRarity, storePrice, storeShow, storeOnlySale, storeShowOwned, storeChampOwned, storeSearch, storeEmpty, storeMore, storeOwned, storeYouOwn, storeExpires, storeSaleEnds, storeHidden, storeHiddenHint, storeClose, storeBuy, storeGift, storeBuyHint, mapArena, mapClassicRift, mapOther, chatRecent, chatNoConversations, chatRemove, chatPick, evClash, evNone, evLoading, evEndsIn, evDay, evDays, evReward, evLevel, evFree, evPremium, evClaimed, evNeedsPass, evReachLevel, evReady, evClaim, evClaimAll, evToClaim, evChoose, evChooseTitle, evChooseConfirm, evBuy, evBuyNote, evPrev, evNext, evMissions, evDone, evKindIcon, evKindEmote, evKindCurrency, evKindLoot, evKindChampion, evKindSkin, evKindBanner, evKindTitle, evKindTactician, evClashTier, evClashPoints, evClashTickets, evClashBasic, evClashPremium, evClashNone, evClashSchedule, evClashBanned, lootTabCraft, lootTabSanctum, lootTabMythic, lootAll, lootEternals, lootSearch, lootSort, lootSortName, lootSortValue, lootSortRarity, lootRarityEpic, lootRarityLegendary, lootRarityMythic, lootRarityUltimate, lootRarityTranscendent, lootRarityExalted, lootKey, lootKeyFragment, lootItem, lootNoMatch, lootPick, lootShard, lootOrange, lootKeys, lootChestsTray, lootLoading, lootSanctumEmpty, lootEndsIn, lootPity, lootPityNext, lootMythicEssence, lootMythicShort, lootAncientSparks, lootFeatured, lootBiweekly, lootWeekly, lootDaily, lootOwned, lootMythicEmpty, lootRerollTitle, lootRerollHint, lootRerollNeed, lootRerollAuto, lootRerollRemove, lootRerollSlots, lootRerollConfirm, lootRoll, lootRolling, lootSpark1, lootSparksN, lootRollShort, lootRollConfirm, lootRollError, lootRollResults, lootBuy, lootBuying, lootBuyShort, lootBuyConfirm, lootBuyDone, lootBuyError, stTitle, stSearch, stFound, stNothing, stExtensions, stAreaAnim, stAreaSound, stAreaPlug, stAreaVoice, stPurVoice, stAreaPrivacy, stPurPrivacy, stAreaBlocked, stPurBlocked, stAreaReplays, stPurReplays, stWindowSize, stWindowSizeDesc, stUiScale, stUiScaleDesc, stUiRoom, stUiBalanced, stUiClient, stCloseInGame, stCloseInGameDesc, stAbilityPreviews, stAbilityPreviewsDesc, stCrashReports, stCrashReportsDesc, stBlockInvites, stBlockInvitesDesc, stCollectionNotifs, stCollectionNotifsDesc, stEsportsNotifs, stEsportsNotifsDesc, stMoreUnreads, stMoreUnreadsDesc, stCardChampSounds, stPickQuote, stPickQuoteDesc, stBanQuote, stBanQuoteDesc, stAmbientSfx, stAmbientSfxDesc, stCardAnonymous, stHideMyName, stHideMyNameDesc, stHideOthers, stHideOthersDesc, stHideEverything, stHideEverythingDesc, stCardProfile, stPrivateProfile, stPrivateProfileDesc, stPrivateProfileOff, stUnavailable, stCardVoiceJoin, stVoiceAutoJoin, stVoiceAutoJoinDesc, stVoiceAutoJoinTeam, stVoiceAutoJoinTeamDesc, stVoiceMuteOnJoin, stVoiceMuteOnJoinDesc, stCardVoiceMic, stVoiceMode, stVoiceModeDesc, stVoiceActivity, stPushToTalk, stPttKey, stPttKeyDesc, stPttTeamKey, stPttTeamKeyDesc, stPressKey, stClearKey, stVoiceDevice, stVoiceDeviceDesc, stVoiceInput, stVoiceInputDesc, stVoiceAutoSensitivity, stVoiceAutoSensitivityDesc, stVoiceSensitivity, stVoiceSensitivityDesc, stNoiseSuppression, stNoiseSuppressionDesc, stCardBlocked, stBlockedNone, stBlockedNoneDesc, stBlockedDesc, stUnblock, stCardFolders, stReplaysFolder, stReplaysFolderDesc, stHighlightsFolder, stHighlightsFolderDesc, stClientVersion, stClientVersionDesc, stLeagueClient, stGameVersion, stRepair, stRepairDesc, stRepairStart, stRepairConfirm, stRepairStarted, stAreaNotif, stAreaChat, stAreaKeys, stPurLook, stPurAnim, stPurSound, stPurPlug, stPurGeneral, stPurNotif, stPurChat, stPurGame, stPurKeys, stGroupClient, stGroupGame, stSearchKey, stResults, stClearSearch, stAreaGameAudio, stPurGameAudio, stAreaControls, stPurControls, stAreaHud, stPurHud, stAreaGameChat, stPurGameChat, stAreaGraphics, stPurGraphics, stCardNotif, stCardChat, stCardHome, stGg_audio, stGg_volume, stGg_mouse, stGg_camera, stGg_attack, stGg_cast, stGg_layout, stGg_minimap, stGg_names, stGg_spells, stGg_combat, stGg_alerts, stGg_chat, stGg_emotes, stGg_voice, stGg_window, stGg_effects, stGg_other, stMute, stUnmute, stMuted, stOn, stOff, stStoreDesc, stStoreShow, stStoreHide, stMotionDesc, stVideoDesc, stReadyAnim, stReadyAnimDesc, stReadyStyle, stReadyStyleDesc, stReadyPreview, rcIris, rcCurtain, rcWave, rcBand, rcCard, rcCinema, stLobbyAnim, stLobbyAnimDesc, stClicks, stClicksDesc, stClickVol, stClientAudio, stMasterSound, stMasterSoundDesc, stMasterVolume, stMusic, stMusicDesc, stMusicVolume, stSfx, stSfxDesc, stSfxVolume, stInClient, stRunesAuto, stRunesAutoDesc, stRunesMatchup, stRunesMatchupDesc, stRunesLock, stRunesLockDesc, stAllSplashes, stAllSplashesDesc, stOpenOnStartDesc, stAllModes, stAllModesDesc, stPeekAllModes, stShortcutDesc, stBgScreen, stBgScreenDesc, stBgSource, stBgSourceDesc, stBgRandomDesc, stBgDimDesc, stBgBlurDesc, stPeekClicks, stPeekNoClicks, stPeekVideoOn, stPeekVideoOff, stPeekRunes, stPeekMatchup, stPeekSplashes, stPeekPlugOff, stPeekCustomBg, stPeekLoading, stPeekOn, stChatFriendToasts, stChatFriendToastsDesc, stChatMsgToasts, stChatMsgToastsDesc, stChatOffline, stChatOfflineDesc, stChatTyping, stChatLinks, stChatFilter, stChatFilterDesc, stQuickcast, stQuickcastDesc, stBinds, stBindsNote, stUnbound, stWin0, stWin1, stWin2, stGs_General, stGs_HUD, stGs_FloatingText, stGs_LossOfControl, stGs_Performance, stGs_Voice, stGs_Volume, stGk_Damage_Enabled, stGk_Dodge_Enabled, stGk_EnemyDamage_Enabled, stGk_Experience_Enabled, stGk_Gold_Enabled, stGk_Heal_Enabled, stGk_Invulnerable_Enabled, stGk_Level_Enabled, stGk_ManaDamage_Enabled, stGk_QuestReceived_Enabled, stGk_Score_Enabled, stGk_Special_Enabled, stGk_AutoAcquireTarget, stGk_BindSysKeys, stGk_ClampCastTargetLocationWithinMaxRange, stGk_CursorOverride, stGk_CursorScale, stGk_EnableAudio, stGk_EnableTargetedAttackMove, stGk_GameMouseSpeed, stGk_HideEyeCandy, stGk_OSXMouseAcceleration, stGk_PredictMovement, stGk_RecommendJunglePaths, stGk_RelativeTeamColors, stGk_ShowCursorLocator, stGk_ShowGodray, stGk_ShowTurretRangeIndicators, stGk_SnapCameraOnRespawn, stGk_TargetChampionsOnlyAsToggle, stGk_ThemeMusic, stGk_WaitForVerticalSync, stGk_WindowMode, stGk_AutoDisplayTarget, stGk_CameraLockMode, stGk_ChatChannelVisibility, stGk_ChatScale, stGk_DisableHudSpellClick, stGk_DrawHealthBars, stGk_EmotePopupUIDisplayMode, stGk_EmoteSize, stGk_EnableLineMissileVis, stGk_EternalsMilestoneDisplayMode, stGk_FlashScreenWhenDamaged, stGk_FlashScreenWhenStunned, stGk_FlipMiniMap, stGk_GlobalScale, stGk_HideEnemySummonerEmotes, stGk_HidePlayerNames, stGk_HideReciprocityFist, stGk_KeyboardScrollSpeed, stGk_MapScrollSpeed, stGk_MiddleClickDragScrollEnabled, stGk_MinimapEnableAllTimers, stGk_MinimapMoveSelf, stGk_MinimapScale, stGk_MirroredScoreboard, stGk_NumericCooldownFormat, stGk_ObjectiveVoteScale, stGk_ScrollSmoothingEnabled, stGk_ShowAllChannelChat, stGk_ShowAlliedChat, stGk_ShowAttackRadius, stGk_ShowNeutralCamps, stGk_ShowOffScreenPointsOfInterest, stGk_ShowSpellCosts, stGk_ShowSpellRecommendations, stGk_ShowSummonerNames, stGk_ShowSummonerNamesInScoreboard, stGk_ShowTeamFramesOnLeft, stGk_ShowTimestamps, stGk_SmartCastOnKeyRelease, stGk_SmartCastWithIndicator_CastWhenNewSpellSelected, stGk_LossOfControlEnabled, stGk_ShowSlows, stGk_EnableHUDAnimations, stGk_ShowVoiceChatHalos, stGk_ShowVoicePanelWithScoreboard, stGk_AmbienceMute, stGk_AmbienceVolume, stGk_AnnouncerMute, stGk_AnnouncerVolume, stGk_MasterMute, stGk_MasterVolume, stGk_MusicMute, stGk_MusicVolume, stGk_NotificationsMute, stGk_NotificationsVolume, stGk_PingsMute, stGk_PingsVolume, stGk_SfxMute, stGk_SfxVolume, stGk_VoiceMute, stGk_VoiceVolume, stKb_evtCastSpell1, stKb_evtCastSpell2, stKb_evtCastSpell3, stKb_evtCastSpell4, stKb_evtCastAvatarSpell1, stKb_evtCastAvatarSpell2, stKb_evtCastRoleBound, stKb_evtUseItem1, stKb_evtUseItem2, stKb_evtUseItem3, stKb_evtUseItem4, stKb_evtUseItem5, stKb_evtUseItem6, stKb_evtUseVisionItem, stKb_evtUseItem7, stKb_evtOpenShop, stKb_evtHoldShowScoreBoard, stKb_evtCameraLockToggle, stKb_evtPlayerAttackMove, stKb_evtPlayerStopPosition, stKb_evtPlayerHoldPosition, stKb_evtPlayerPingCursor, stKb_evtSelectSelf, stKb_evtShowCharacterMenu, stKb_evtChatHistory, stKb_evtSysMenu, runeOpen, runeOpenRecommended, runeOpenEdit, runeNoPage, runeNew, runeCreate, runeDelete, runeFull, runeKeystones, runeView, runeQuick, runeDetail, runeQuickHint, runeDetailHint, runeHintQuick, runeHintDetail, runeRecommender, runeEditor, runeSourceGame, runeGameRecs, runePickOne, runePickHint, runeRecoHint, runePrimary, runeSecondary, runeRecoTitle, runeLane, runeLaneAssigned, runeLaneChampion, runeVs, runeVsAll, runeVsPicking, runeRecoGeneral, runeRecoAgainst, runeRecoNone, runeRecoLoading, runeRecoNoChamp, runeApply, runeWinRate, runeUsage, runeSpells, colChromas, colSecChampions, colSecCosmetics, colSecGame, colTopMastery, colStatChampions, colStatSkins, colStatMastery, colStatLegendary, colNotOwned, colAll, colOwnedSkins, colNoSkins, colModes, colEmpty, colMode_CLASSIC, colMode_ARAM, colMode_URF, colMode_ONEFORALL, colMode_NEXUSBLITZ, colMode_PRACTICETOOL, colMode_TUTORIAL, colMode_SWIFTPLAY, colMode_CHERRY, colMode_ULTBOOK, colMode_KINGPORO, colMode_DOOMBOTSTEEMO, colMode_JADE, play, patchNotes, home, layerOn, layerOff, startFailed, riotScreenHint, screenFailed, lazyFailed, themeInvalid, toggleLayer, openFailed, lcuError, lcuOffline, minimize, close, cancel, quitConfirm, quit, matchFound, accept, decline, acceptedWaiting, declined, partyInvite, chooseMode, confirm, back, modeSr, modeAram, modeOther, modeCustom, loadingQueues, lobby, invite, findMatch, leave, estimated, openLobby, closedLobby, promote, kick, kickConfirm, sendFriendRequest, blockPlayer, blockConfirm, grantInvite, revokeInvite, positions, posTOP, posJUNGLE, posMIDDLE, posBOTTOM, posUTILITY, posFILL, inviteFilter, inviteGameName, inviteTagline, inviteAvailable, inviteByName, inviteRecent, inviteSend, inviteNotFound, inviteNotAvailable, inviteNoTagline, memberActions, leaderMark, rooms, refresh, join, roomPassword, createRoom, roomName, password, mode, teamSize, spectators, specAll, specLobby, specNone, create, start, addBot, add, bot, removeBot, arenaTeam, arenaMoveHere, switchTeam, difficulty, champion, noRooms, spectatorOne, spectatorMany, botINTRO, botEASY, botMEDIUM, botHARD, unknownPhase, gameError, phaseBan, phasePick, phaseWaiting, phaseFinal, phasePlanning, banAction, tabChampions, tabSkins, searchChampion, csSortLabel, csSortMastery, csSortName, csSortMasteryDesc, csSortMasteryAsc, csSortNameAsc, csSortNameDesc, role_assassin, role_fighter, role_mage, role_marksman, role_support, role_tank, spells, spell, runePages, swapChampion, swapOrder, swapPosition, swapChampionIncoming, swapOrderIncoming, swapPositionIncoming, swapWaiting, reroll, quitSelect, groupPlaying, groupOffline, statusOnline, statusAway, statusInvisible, level, inGame, blueEssence, riotPoints, orangeEssence, navProfile, navCollection, navSettings, closeChat, typeMessage, roomChat, friendRequests, addFriend, addFriendHint, statusMessage, chatWith, viewProfile, removeFriend, removeFriendConfirm, joinParty, joinPartyFailed, inviteToLobby, today, yesterday, profileSummary, profileHistory, profileRanked, profileMastery, profileSoloQ, winRateSuffix, filterAll, filterRanked, filterNormal, filterAram, backToHistory, mdBoard, mdStats, mdCharts, mdReport, vision, objectives, rankedSolo, rankedFlex, unranked, lp, sortPoints, sortLevel, sortRecent, sortName, rkPlacements, tierIron, tierBronze, tierSilver, tierGold, tierPlatinum, tierEmerald, tierDiamond, tierMaster, tierGrandmaster, tierChallenger, colChampions, colSkins, colRunes, colSpells, colIcons, colWards, colEmotes, colLoot, clickToEquip, newPage, pageName, save, deletePageConfirm, lootMaterials, lootReceived, lootEmpty, ok, favorite, gameStarting, gameInProgress, gameReconnect, gameWaitingStats, reconnect, honorTitle, honorWaiting, skip, victory, defeat, kda, kdaPerfect, pfTally, farm, damage, gold, playAgain, railChampSelect, railGame, railHonor, railPostGame, stFileType, stFileTooBig, lootOpen, lootDisenchant, lootUpgrade, lootReroll, lootForge, lootBuyChampion, lootNeedEssence, lootOrangeShort, lootBlueShort, lootKindSkins, lootKindEmotes, lootKindIcons, lootKindOther, lootBuyLimit, lootBuyFailed, lootSparkBuy, lootSparkRp, lootSparkLeft, lootSparkLimit, lootRpShort, lootSparkConfirm, lootSparkBought, lootSparkBuyError, search, stAppearance, stGeneral, stGame, stMotion, stMotionFull, stMotionReduced, stMotionOff, stVideo, stFileFailed, stBackground, stBgAll, stBgNone, stBgSplash, stBgFile, stBgRandom, stBgDim, stBgBlur, stOpenOnStart, stOpenLast, stOpenOn, stOpenOff, stShortcut, reloadLater, versionLabel, versionDesc, navStore, navOps, storeLoading, storeFailed, storeBuyRp, storeBannerItems, storeBannerOwned, storeOwnAll, bans, cellBanning, cellPicking, groupGeneral, statusMobile, statusDiscord, searchFriendsList, featured, seeInStore, previous, next, catPvp, catAi, catTraining, pickQueue, navEvents, lobbyPosPrimary, lobbyPosSecondary, lobbyPosNone, queuePillBack, queuePillCancel, profEditIcon, profEditBanner, profEditBorder, mdBlueTeam, mdRedTeam, mdItems, mkAutoAccept, mkAutoAcceptDesc, mkAcceptDelay, mkOffline, mkOfflineDesc, mkTitle, mkWarn, mkReloadHint, mkReload, mkBrowse, mkInstalledTab, mkSearch, mkLoading, mkCatalogError, mkCatalogEmpty, mkRetry, mkNoMatch, mkBy, mkStars, mkCode, mkInstall, mkInstalling, mkRemove, mkUpdate, mkInstalled, mkNoEntry, mkNetError, mkVersion, mkNoneInstalled, mkFolder, mkFolderDesc, mkNote, stPeekAccept, stPeekOffline, socInLobby, socChampSelect, socInQueue, socSpectating, socLastSeen, socNotReady, socPlayer, socYou, pgInGame, pgMvp, pgTopDamage, pgTopGold, pgTopVision, pgAccount, pgLevelUp, pgMissionsXp, pgRanked, pgMastery, pgPoints, csDrawerClose, csDrawerOpen, csSeasonWins, csWinsShort, csLossesShort, csRecentKda, csRecentLane, csLock, csWard, runeRecoFew, runeRecoPickVs, socialPin, socialPinned, socialPinnedDesc, profEloByQueue, profRoles, profGames, profColGames, profColWins, profLast, profAverage, profNoGames, pfTftGame, pfTftLol, colOwnFilter, colOwnAll, colOwnOwned, colOwnMissing, colClass, colAllClasses, colMasteryFilter, colMasteryAny, colMastery10, colMastery5, colMastery1, colMastery0, colSort, colSortName, colSortMastery, colSortPurchase, colSortRecent, colSortRarity, colSearchSkin, colAllRarities, colRarity_kNoRarity, colRarity_kRare, colRarity_kEpic, colRarity_kLegendary, colRarity_kMythic, colRarity_kUltimate, colRarity_kTranscendent, colRarity_kExalted, colRarity_prestige, colRarity_legacy, colGroup, colGroupChampion, colGroupLine, colGroupRarity, colGroupNone, colNoLine, colIconSet, colAllSets, colNoSet, colYear, csBanned, csPicked, csAllyWants, csBanAllyWarn, csBanNone, csCardsTitle, csLuckyCard, csBench, csBenchWait, csBenchLocked, csBenchCooldown, stDodge, stDodgeDesc, csDodge, csDodgeConfirm, csFavFor, colAllYears, colAllModes, socChatSound, socChatSoundDesc, perfLite, perfLiteDesc, perfLiteDescAutoOn, perfLiteDescAutoOff, perfLiteAuto, perfLiteOn, perfLiteOff, perfPotato, perfPotatoDesc, roseCustom, roseName, roseDesc, roseConnected, roseSearching, roseAbsent, roseLink, honorVotesLeft, honorAllies, honorEnemies, honorDone, pgHonoredBy, pgHonorAnon, pgHonorEnemy, spName, spDesc, spStatus, spStatusDesc, spConnected, spDisconnect, spStep1, spStep2, spStep3, spRedirect, spCopy, spCopied, spClientId, spConnect, spInBrowser, spPaste, spPasteGo, spPasteBad, spFailed, spPremium, spNowPlaying, spMore, spPrev, spNext, spPlay, spPause, spSeek, spVolume, stAiCopied, stReport, stReportDesc, stReportDescErr, stReportCopy, statusDnd, stFileSession, lootRevealEmpty, navClash, evClashNext, voiceName, voiceJoin, voiceAlone, voiceLeave, voiceMute, voiceUnmute, voicePtt, csChromas, csChromaLocked, qpTitle, qpPickChampion, qpPosition, qpRunesNote, qpNeedChampion, qpNeedScarce, qpNotUnique, qpInvalid, qpScarce, posInDemand, rpyChecking, rpyDownload, rpyRetry, rpyDownloading, rpyWatch, rpyIncompatible, rpyExpired, rpyLost, rpyError, rpyUnsupported, changeMode, qpRunesReco, qpRunesEdit, bootClient, bootProfile, mhLoading, rpTitle, rpSend, rpSent, rpComment, rpPlayToWin, rpPlayFair, rpRespect, rpAfk, rpAssisting, rpTools, rpRank, rpBotting, rpVerbal, rpName, pgInvite, pgInvited, pgFriendSent, homeBareOn, homeView, homeDeck, homeBulletin, homeBareOff, homeBareSetting, homeBareDesc, riftMapSetting, riftMapDesc, fullscreenEnter, fullscreenExit, fullscreenFailed, stFullscreen, stFullscreenDesc, pvPreview, pvSplash, pvLoading, pvFeatures, pvSpotlight, pvSpotlightBy, pvAbilities, pvDefault, pvWait, pvFailed, csAll, csBravery, csBraveryHint, csCrowdFavorite, csSubWaiting, csSubPoro, csSubMinion, csSubScuttle, csSubKrug, csSubRaptor, csSubSentinel, csSubWolf, csSubGromp, csTeamN, csOtherTeams, csPickOrder, csCrowdFavs, csCrowdChose, csCrowdBonus, csWentBravery, stDodgeMissing, screenError, unknownPhaseHint, pvNoVideo, voiceInChannel, voiceYou, voiceMuted, voiceSpeaking, voiceEmpty, friendMove, friendMoveTitle, friendNewFolder, friendCreateMove, friendMoveHere, lootBulk, lootBulkHint, lootBulkNone, lootBulkEmpty, lootNotOwned, lootBulkConfirm, mcAll, mcAt, mcAtakhan, mcBaron, mcBarons, mcCompare, mcDragon, mcDragonAir, mcDragonChemtech, mcDragonEarth, mcDragonFire, mcDragonHextech, mcDragonWater, mcDragons, mcElder, mcEven, mcExecuted, mcFinal, mcFirstBaron, mcFirstBlood, mcFirstDragon, mcFirstInhibitor, mcFirstTower, mcGoldLead, mcGrub, mcGrubs, mcHerald, mcHeralds, mcInhibitor, mcInhibitors, mcKillMap, mcKills, mcKillsPerMin, mcLane, mcLevel, mcMagic, mcObjRows, mcObjectives, mcPeak, mcPerPlayer, mcPhysical, mcPickPlayers, mcRankCc, mcRankDamage, mcRankDmgPerGold, mcRankHeal, mcRankKp, mcRankMitigated, mcRankTaken, mcRankTurrets, mcTower, mcTowers, mcTrue, mcVs, mcWithYou, mcXp, mcYourDeaths, mcYourKills, mcDragonOf, folderNew, folderRename, folderUp, folderDown, folderDelete, folderDeleteConfirm, folderName, folderCreate, folderSave, folderExists, invitePending, pgPartyBack, pgPartyLeft, invitesTitle, inviteJoined, inviteDeclined, inviteAgain, csYourTeam, csEnemyTeam, csEnemy, csAlly, csIntent, csBanIntent, csBanHidden, csBannedByAllies, csBannedByEnemies, csBannedByYou, csBanAsk, csTitlePlanning, csTitleBan, csTitlePick, csTitleFinal, csTitleReveal, csTitleStarting, csFoePicking, csIsPicking, csLockedIn, csLockedYou, csFoeHidden, csViewLabel, csViewChampion, csViewMap, csSwapYouGet, spectate, watchChecking, watchWaiting, watchLaunching, watchLoading, watchWatching, watchEnded, watchBusy, watchClosed, watchFailed, watchDelay, specWaitTitle, specWaitText, specOpensIn, specWaiting, specBlue, specRed, specLeaving, specStuck, specLong, watchAlready, gameFailedLaunch, gameFailedLaunchHint, specLoadingGame, specInProgress, specReconnect, specQuit, specFriendDone, watchLobby, watchLeaveLobby, leaveLobbyStuck, specFriend, specLaneTop, specLaneJungle, specLaneMid, specLaneBot, specLaneSup, chatNewOne, chatNewMany, healthLogin, healthConfig, healthAccount, healthFriends, healthPlay, healthOk, healthConnecting, healthPartial, healthStuck, healthConnectingText, healthPartialText, healthStuckText, healthShowRiot, healthRiotHint, healthClose, healthCloseSure, healthBack, healthReloading, en_US_default;
+var storeFeatured, storeChampions, storeSkins, storeAccessories, storeLoot, storeYourShop, storeKindChampion, storeKindSkin, storeKindChroma, storeKindBundle, storeKindIcon, storeKindWard, storeKindEmote, storeKindLoot, storeRarityEpic, storeRarityLegendary, storeRarityMythic, storeRarityUltimate, storeRarityTranscendent, storeRarityExalted, storeBand1, storeBand2, storeBand3, storeBand4, storeSortRecent, storeSortPriceAsc, storeSortPriceDesc, storeSortName, storeSort, storeBack, storeOnSale, storeNew, storeBundles, storeView, storeType, storeRarity, storePrice, storeShow, storeOnlySale, storeShowOwned, storeChampOwned, storeSearch, storeEmpty, storeMore, storeOwned, storeYouOwn, storeExpires, storeSaleEnds, storeHidden, storeHiddenHint, storeClose, storeBuy, storeGift, storeBuyHint, mapArena, mapClassicRift, mapOther, chatRecent, chatNoConversations, chatRemove, chatPick, evClash, evNone, evLoading, evEndsIn, evDay, evDays, evReward, evLevel, evFree, evPremium, evClaimed, evNeedsPass, evReachLevel, evReady, evClaim, evClaimAll, evToClaim, evChoose, evChooseTitle, evChooseConfirm, evBuy, evBuyNote, evPrev, evNext, evMissions, evDone, evKindIcon, evKindEmote, evKindCurrency, evKindLoot, evKindChampion, evKindSkin, evKindBanner, evKindTitle, evKindTactician, evClashTier, evClashPoints, evClashTickets, evClashBasic, evClashPremium, evClashNone, evClashSchedule, evClashBanned, lootTabCraft, lootTabSanctum, lootTabMythic, lootAll, lootEternals, lootSearch, lootSort, lootSortName, lootSortValue, lootSortRarity, lootRarityEpic, lootRarityLegendary, lootRarityMythic, lootRarityUltimate, lootRarityTranscendent, lootRarityExalted, lootKey, lootKeyFragment, lootItem, lootNoMatch, lootPick, lootShard, lootOrange, lootKeys, lootChestsTray, lootLoading, lootSanctumEmpty, lootEndsIn, lootPity, lootPityNext, lootMythicEssence, lootMythicShort, lootAncientSparks, lootFeatured, lootBiweekly, lootWeekly, lootDaily, lootOwned, lootMythicEmpty, lootRerollTitle, lootRerollHint, lootRerollNeed, lootRerollAuto, lootRerollRemove, lootRerollSlots, lootRerollConfirm, lootRoll, lootRolling, lootSpark1, lootSparksN, lootRollShort, lootRollConfirm, lootRollError, lootRollResults, lootBuy, lootBuying, lootBuyShort, lootBuyConfirm, lootBuyDone, lootBuyError, stTitle, stSearch, stFound, stNothing, stExtensions, stAreaAnim, stAreaSound, stAreaPlug, stAreaVoice, stPurVoice, stAreaPrivacy, stPurPrivacy, stAreaBlocked, stPurBlocked, stAreaReplays, stPurReplays, stWindowSize, stWindowSizeDesc, stUiScale, stUiScaleDesc, stUiRoom, stUiBalanced, stUiClient, stCloseInGame, stCloseInGameDesc, stAbilityPreviews, stAbilityPreviewsDesc, stCrashReports, stCrashReportsDesc, stBlockInvites, stBlockInvitesDesc, stCollectionNotifs, stCollectionNotifsDesc, stEsportsNotifs, stEsportsNotifsDesc, stMoreUnreads, stMoreUnreadsDesc, stCardChampSounds, stPickQuote, stPickQuoteDesc, stBanQuote, stBanQuoteDesc, stAmbientSfx, stAmbientSfxDesc, stCardAnonymous, stHideMyName, stHideMyNameDesc, stHideOthers, stHideOthersDesc, stHideEverything, stHideEverythingDesc, stCardProfile, stPrivateProfile, stPrivateProfileDesc, stPrivateProfileOff, stUnavailable, stCardVoiceJoin, stVoiceAutoJoin, stVoiceAutoJoinDesc, stVoiceAutoJoinTeam, stVoiceAutoJoinTeamDesc, stVoiceMuteOnJoin, stVoiceMuteOnJoinDesc, stCardVoiceMic, stVoiceMode, stVoiceModeDesc, stVoiceActivity, stPushToTalk, stPttKey, stPttKeyDesc, stPttTeamKey, stPttTeamKeyDesc, stPressKey, stClearKey, stVoiceDevice, stVoiceDeviceDesc, stVoiceInput, stVoiceInputDesc, stVoiceAutoSensitivity, stVoiceAutoSensitivityDesc, stVoiceSensitivity, stVoiceSensitivityDesc, stNoiseSuppression, stNoiseSuppressionDesc, stCardBlocked, stBlockedNone, stBlockedNoneDesc, stBlockedDesc, stUnblock, stCardFolders, stReplaysFolder, stReplaysFolderDesc, stHighlightsFolder, stHighlightsFolderDesc, stClientVersion, stClientVersionDesc, stLeagueClient, stGameVersion, stRepair, stRepairDesc, stRepairStart, stRepairConfirm, stRepairStarted, stAreaNotif, stAreaChat, stAreaKeys, stPurLook, stPurAnim, stPurSound, stPurPlug, stPurGeneral, stPurNotif, stPurChat, stPurGame, stPurKeys, stGroupClient, stGroupGame, stSearchKey, stResults, stClearSearch, stAreaGameAudio, stPurGameAudio, stAreaControls, stPurControls, stAreaHud, stPurHud, stAreaGameChat, stPurGameChat, stAreaGraphics, stPurGraphics, stCardNotif, stCardChat, stCardHome, stGg_audio, stGg_volume, stGg_mouse, stGg_camera, stGg_attack, stGg_cast, stGg_layout, stGg_minimap, stGg_names, stGg_spells, stGg_combat, stGg_alerts, stGg_chat, stGg_emotes, stGg_voice, stGg_window, stGg_effects, stGg_other, stMute, stUnmute, stMuted, stOn, stOff, stStoreDesc, stStoreShow, stStoreHide, stMotionDesc, stVideoDesc, stReadyAnim, stReadyAnimDesc, stReadyStyle, stReadyStyleDesc, stReadyPreview, stRankNotice, stRankNoticeDesc, stRankCeremony, stRankToast, rkPromoted, rkPromotedTo, rkPlaced, rkRanked, rkUpdate, stCeremonies, stCeremoniesDesc, stCeMastery, stCeHonor, stCeChallenge, ceNotice, stCase, stCaseDesc, stCaseChest, stCaseReroll, csPreview, csPreviewPrize, csOpening, csRerolling, csReroll, csContinue, csSkip, ceMastery, ceMasteryTitle, ceMasteryWord, ceHonorUp, ceHonorUnlock, ceHonorCheckpoint, ceHonorTitle, ceHonorWord, ceCheckpointOf, ceChallenge, ceChallengeDetail, rcIris, rcCurtain, rcWave, rcBand, rcCard, rcCinema, stLobbyAnim, stLobbyAnimDesc, stClicks, stClicksDesc, stClickVol, stClientAudio, stMasterSound, stMasterSoundDesc, stMasterVolume, stMusic, stMusicDesc, stMusicVolume, stSfx, stSfxDesc, stSfxVolume, stInClient, stRunesAuto, stRunesAutoDesc, stRunesMatchup, stRunesMatchupDesc, stRunesLock, stRunesLockDesc, stAllSplashes, stAllSplashesDesc, stOpenOnStartDesc, stAllModes, stAllModesDesc, stPeekAllModes, stShortcutDesc, stBgScreen, stBgScreenDesc, stBgSource, stBgSourceDesc, stBgRandomDesc, stBgDimDesc, stBgBlurDesc, stPeekClicks, stPeekNoClicks, stPeekVideoOn, stPeekVideoOff, stPeekRunes, stPeekMatchup, stPeekSplashes, stPeekPlugOff, stPeekCustomBg, stPeekLoading, stPeekOn, stChatFriendToasts, stChatFriendToastsDesc, stChatMsgToasts, stChatMsgToastsDesc, stChatOffline, stChatOfflineDesc, stChatTyping, stChatLinks, stChatFilter, stChatFilterDesc, stQuickcast, stQuickcastDesc, stBinds, stBindsNote, stUnbound, stWin0, stWin1, stWin2, stGs_General, stGs_HUD, stGs_FloatingText, stGs_LossOfControl, stGs_Performance, stGs_Voice, stGs_Volume, stGk_Damage_Enabled, stGk_Dodge_Enabled, stGk_EnemyDamage_Enabled, stGk_Experience_Enabled, stGk_Gold_Enabled, stGk_Heal_Enabled, stGk_Invulnerable_Enabled, stGk_Level_Enabled, stGk_ManaDamage_Enabled, stGk_QuestReceived_Enabled, stGk_Score_Enabled, stGk_Special_Enabled, stGk_AutoAcquireTarget, stGk_BindSysKeys, stGk_ClampCastTargetLocationWithinMaxRange, stGk_CursorOverride, stGk_CursorScale, stGk_EnableAudio, stGk_EnableTargetedAttackMove, stGk_GameMouseSpeed, stGk_HideEyeCandy, stGk_OSXMouseAcceleration, stGk_PredictMovement, stGk_RecommendJunglePaths, stGk_RelativeTeamColors, stGk_ShowCursorLocator, stGk_ShowGodray, stGk_ShowTurretRangeIndicators, stGk_SnapCameraOnRespawn, stGk_TargetChampionsOnlyAsToggle, stGk_ThemeMusic, stGk_WaitForVerticalSync, stGk_WindowMode, stGk_AutoDisplayTarget, stGk_CameraLockMode, stGk_ChatChannelVisibility, stGk_ChatScale, stGk_DisableHudSpellClick, stGk_DrawHealthBars, stGk_EmotePopupUIDisplayMode, stGk_EmoteSize, stGk_EnableLineMissileVis, stGk_EternalsMilestoneDisplayMode, stGk_FlashScreenWhenDamaged, stGk_FlashScreenWhenStunned, stGk_FlipMiniMap, stGk_GlobalScale, stGk_HideEnemySummonerEmotes, stGk_HidePlayerNames, stGk_HideReciprocityFist, stGk_KeyboardScrollSpeed, stGk_MapScrollSpeed, stGk_MiddleClickDragScrollEnabled, stGk_MinimapEnableAllTimers, stGk_MinimapMoveSelf, stGk_MinimapScale, stGk_MirroredScoreboard, stGk_NumericCooldownFormat, stGk_ObjectiveVoteScale, stGk_ScrollSmoothingEnabled, stGk_ShowAllChannelChat, stGk_ShowAlliedChat, stGk_ShowAttackRadius, stGk_ShowNeutralCamps, stGk_ShowOffScreenPointsOfInterest, stGk_ShowSpellCosts, stGk_ShowSpellRecommendations, stGk_ShowSummonerNames, stGk_ShowSummonerNamesInScoreboard, stGk_ShowTeamFramesOnLeft, stGk_ShowTimestamps, stGk_SmartCastOnKeyRelease, stGk_SmartCastWithIndicator_CastWhenNewSpellSelected, stGk_LossOfControlEnabled, stGk_ShowSlows, stGk_EnableHUDAnimations, stGk_ShowVoiceChatHalos, stGk_ShowVoicePanelWithScoreboard, stGk_AmbienceMute, stGk_AmbienceVolume, stGk_AnnouncerMute, stGk_AnnouncerVolume, stGk_MasterMute, stGk_MasterVolume, stGk_MusicMute, stGk_MusicVolume, stGk_NotificationsMute, stGk_NotificationsVolume, stGk_PingsMute, stGk_PingsVolume, stGk_SfxMute, stGk_SfxVolume, stGk_VoiceMute, stGk_VoiceVolume, stKb_evtCastSpell1, stKb_evtCastSpell2, stKb_evtCastSpell3, stKb_evtCastSpell4, stKb_evtCastAvatarSpell1, stKb_evtCastAvatarSpell2, stKb_evtCastRoleBound, stKb_evtUseItem1, stKb_evtUseItem2, stKb_evtUseItem3, stKb_evtUseItem4, stKb_evtUseItem5, stKb_evtUseItem6, stKb_evtUseVisionItem, stKb_evtUseItem7, stKb_evtOpenShop, stKb_evtHoldShowScoreBoard, stKb_evtCameraLockToggle, stKb_evtPlayerAttackMove, stKb_evtPlayerStopPosition, stKb_evtPlayerHoldPosition, stKb_evtPlayerPingCursor, stKb_evtSelectSelf, stKb_evtShowCharacterMenu, stKb_evtChatHistory, stKb_evtSysMenu, runeOpen, runeOpenRecommended, runeOpenEdit, runeNoPage, runeNew, runeCreate, runeDelete, runeFull, runeKeystones, runeView, runeQuick, runeDetail, runeQuickHint, runeDetailHint, runeHintQuick, runeHintDetail, runeRecommender, runeEditor, runeSourceGame, runeGameRecs, runePickOne, runePickHint, runeRecoHint, runePrimary, runeSecondary, runeRecoTitle, runeLane, runeLaneAssigned, runeLaneChampion, runeVs, runeVsAll, runeVsPicking, runeRecoGeneral, runeRecoAgainst, runeRecoNone, runeRecoLoading, runeRecoNoChamp, runeApply, runeWinRate, runeUsage, runeSpells, colChromas, colSecChampions, colSecCosmetics, colSecGame, colTopMastery, colStatChampions, colStatSkins, colStatMastery, colStatLegendary, colNotOwned, colAll, colOwnedSkins, colNoSkins, colModes, colEmpty, colMode_CLASSIC, colMode_ARAM, colMode_URF, colMode_ONEFORALL, colMode_NEXUSBLITZ, colMode_PRACTICETOOL, colMode_TUTORIAL, colMode_SWIFTPLAY, colMode_CHERRY, colMode_ULTBOOK, colMode_KINGPORO, colMode_DOOMBOTSTEEMO, colMode_JADE, play, patchNotes, home, layerOn, layerOff, startFailed, riotScreenHint, screenFailed, lazyFailed, themeInvalid, toggleLayer, openFailed, lcuError, lcuOffline, minimize, close, cancel, quitConfirm, quit, matchFound, accept, decline, acceptedWaiting, declined, partyInvite, chooseMode, confirm, back, modeSr, modeAram, modeOther, modeCustom, loadingQueues, lobby, invite, findMatch, leave, estimated, openLobby, closedLobby, promote, kick, kickConfirm, sendFriendRequest, blockPlayer, blockConfirm, grantInvite, revokeInvite, positions, posTOP, posJUNGLE, posMIDDLE, posBOTTOM, posUTILITY, posFILL, inviteFilter, inviteGameName, inviteTagline, inviteAvailable, inviteByName, inviteRecent, inviteSend, inviteNotFound, inviteNotAvailable, inviteNoTagline, memberActions, leaderMark, rooms, refresh, join, roomPassword, createRoom, roomName, password, mode, teamSize, spectators, specAll, specLobby, specNone, create, start, addBot, add, bot, removeBot, arenaTeam, arenaMoveHere, switchTeam, difficulty, champion, noRooms, spectatorOne, spectatorMany, botINTRO, botEASY, botMEDIUM, botHARD, unknownPhase, gameError, phaseBan, phasePick, phaseWaiting, phaseFinal, phasePlanning, banAction, tabChampions, tabSkins, searchChampion, csSortLabel, csSortMastery, csSortName, csSortMasteryDesc, csSortMasteryAsc, csSortNameAsc, csSortNameDesc, role_assassin, role_fighter, role_mage, role_marksman, role_support, role_tank, spells, spell, runePages, swapChampion, swapOrder, swapPosition, swapChampionIncoming, swapOrderIncoming, swapPositionIncoming, swapWaiting, swapKindChampion, swapKindOrder, swapKindPosition, swapNow, swapAfter, swapYou, swapPick, swapIfAccept, swapIfTheyAccept, swapYouPlay, swapYouGet, swapMoveUp, swapMoveDown, csReport, csReportDone, csReportSent, csReportFor, csReportVoice, csReportComms, csReportGriefing, csReportName, csReportNotice, csMute, csUnmute, csMutedNotice, csUnmutedNotice, csStartingSoon, sysJoined, sysLeft, sysBlocked, sysDropped, sysRestricted, sysConnecting, sysDisconnected, sysRichContent, sysVoiceOffender, sysVoiceParticipant, reroll, quitSelect, groupPlaying, groupOffline, statusOnline, statusAway, statusInvisible, level, inGame, blueEssence, riotPoints, orangeEssence, navProfile, navCollection, navSettings, closeChat, typeMessage, roomChat, friendRequests, addFriend, addFriendHint, statusMessage, chatWith, viewProfile, removeFriend, removeFriendConfirm, joinParty, joinPartyFailed, inviteToLobby, today, yesterday, profileSummary, profileHistory, profileRanked, profileMastery, profileSoloQ, winRateSuffix, filterAll, filterRanked, filterNormal, filterAram, backToHistory, mdBoard, mdStats, mdCharts, mdReport, vision, objectives, rankedSolo, rankedFlex, unranked, lp, sortPoints, sortLevel, sortRecent, sortName, rkPlacements, tierIron, tierBronze, tierSilver, tierGold, tierPlatinum, tierEmerald, tierDiamond, tierMaster, tierGrandmaster, tierChallenger, colChampions, colSkins, colRunes, colSpells, colIcons, colWards, colEmotes, colLoot, clickToEquip, newPage, pageName, save, deletePageConfirm, lootMaterials, lootReceived, lootEmpty, ok, favorite, gameStarting, gameInProgress, gameReconnect, gameWaitingStats, reconnect, honorTitle, honorWaiting, skip, victory, defeat, kda, kdaPerfect, pfTally, farm, damage, gold, playAgain, railChampSelect, railGame, railHonor, railPostGame, stFileType, stFileTooBig, lootOpen, lootDisenchant, lootUpgrade, lootReroll, lootForge, lootBuyChampion, lootNeedEssence, lootOrangeShort, lootBlueShort, lootKindSkins, lootKindEmotes, lootKindIcons, lootKindOther, lootBuyLimit, lootBuyFailed, lootSparkBuy, lootSparkRp, lootSparkLeft, lootSparkLimit, lootRpShort, lootSparkConfirm, lootSparkBought, lootSparkBuyError, search, stAppearance, stGeneral, stGame, stMotion, stMotionFull, stMotionReduced, stMotionOff, stVideo, stFileFailed, stBackground, stBgAll, stBgNone, stBgSplash, stBgFile, stBgRandom, stBgDim, stBgBlur, stOpenOnStart, stOpenLast, stOpenOn, stOpenOff, stShortcut, reloadLater, versionLabel, versionDesc, navStore, navOps, storeLoading, storeFailed, storeBuyRp, storeBannerItems, storeBannerOwned, storeOwnAll, bans, cellBanning, cellPicking, groupGeneral, statusMobile, statusDiscord, searchFriendsList, featured, seeInStore, previous, next, catPvp, catAi, catTraining, pickQueue, navEvents, lobbyPosPrimary, lobbyPosSecondary, lobbyPosNone, queuePillBack, queuePillCancel, profEditIcon, profEditBanner, profEditBorder, mdBlueTeam, mdRedTeam, mdItems, mkAutoAccept, mkAutoAcceptDesc, mkAcceptDelay, mkOffline, mkOfflineDesc, mkTitle, mkWarn, mkReloadHint, mkReload, mkBrowse, mkInstalledTab, mkSearch, mkLoading, mkCatalogError, mkCatalogEmpty, mkRetry, mkNoMatch, mkBy, mkStars, mkCode, mkInstall, mkInstalling, mkRemove, mkUpdate, mkInstalled, mkNoEntry, mkNetError, mkVersion, mkNoneInstalled, mkFolder, mkFolderDesc, mkNote, stPeekAccept, stPeekOffline, socInLobby, socChampSelect, socInQueue, socSpectating, socLastSeen, socNotReady, socPlayer, socYou, pgInGame, pgMvp, pgTopDamage, pgTopGold, pgTopVision, pgAccount, pgLevelUp, pgMissionsXp, pgRanked, pgMastery, pgPoints, csDrawerClose, csDrawerOpen, csSeasonWins, csWinsShort, csLossesShort, csRecentKda, csRecentLane, csLock, csWard, runeRecoFew, runeRecoPickVs, socialPin, socialPinned, socialPinnedDesc, profEloByQueue, profRoles, profGames, profColGames, profColWins, profLast, profAverage, profNoGames, pfTftGame, pfTftLol, colOwnFilter, colOwnAll, colOwnOwned, colOwnMissing, colClass, colAllClasses, colMasteryFilter, colMasteryAny, colMastery10, colMastery5, colMastery1, colMastery0, colSort, colSortName, colSortMastery, colSortPurchase, colSortRecent, colSortRarity, colSearchSkin, colAllRarities, colRarity_kNoRarity, colRarity_kRare, colRarity_kEpic, colRarity_kLegendary, colRarity_kMythic, colRarity_kUltimate, colRarity_kTranscendent, colRarity_kExalted, colRarity_prestige, colRarity_legacy, colGroup, colGroupChampion, colGroupLine, colGroupRarity, colGroupNone, colNoLine, colIconSet, colAllSets, colNoSet, colYear, csBanned, csPicked, csAllyWants, csBanAllyWarn, csBanNone, csCardsTitle, csLuckyCard, csBench, csBenchWait, csBenchLocked, csBenchCooldown, stDodge, stDodgeDesc, csDodge, csDodgeConfirm, csFavFor, colAllYears, colAllModes, socChatSound, socChatSoundDesc, perfLite, perfLiteDesc, perfLiteDescAutoOn, perfLiteDescAutoOff, perfLiteAuto, perfLiteOn, perfLiteOff, perfPotato, perfPotatoDesc, roseCustom, roseName, roseDesc, roseConnected, roseSearching, roseAbsent, roseLink, honorVotesLeft, honorAllies, honorEnemies, honorDone, pgHonoredBy, pgHonorAnon, pgHonorEnemy, spName, spDesc, spSetupWhere, spStatus, spStatusDesc, spConnected, spPremium, spNowPlaying, spMore, spPrev, spNext, spPlay, spPause, spSeek, spVolume, stAiCopied, stReport, stReportDesc, stReportDescErr, stReportCopy, statusDnd, stFileSession, lootRevealEmpty, navClash, evClashNext, voiceJoin, voiceLeave, voiceMute, voiceUnmute, voicePtt, csChromas, csChromaLocked, qpTitle, qpPickChampion, qpPosition, qpRunesNote, qpNeedChampion, qpNeedScarce, qpNotUnique, qpInvalid, qpScarce, posInDemand, rpyChecking, rpyDownload, rpyRetry, rpyDownloading, rpyWatch, rpyIncompatible, rpyExpired, rpyLost, rpyError, rpyUnsupported, changeMode, qpRunesReco, qpRunesEdit, bootClient, bootProfile, mhLoading, rpTitle, rpSend, rpSent, rpComment, rpPlayToWin, rpPlayFair, rpRespect, rpAfk, rpAssisting, rpTools, rpRank, rpBotting, rpVerbal, rpName, pgInvite, pgInvited, pgFriendSent, homeBareOn, homeView, homeDeck, homeBulletin, homeBareOff, homeBareSetting, homeBareDesc, riftMapSetting, riftMapDesc, fullscreenEnter, fullscreenExit, fullscreenFailed, stFullscreen, stFullscreenDesc, pvPreview, pvSplash, pvLoading, pvFeatures, pvSpotlight, pvSpotlightBy, pvAbilities, pvDefault, pvWait, pvFailed, csAll, csBravery, csBraveryHint, csCrowdFavorite, csSubWaiting, csSubPoro, csSubMinion, csSubScuttle, csSubKrug, csSubRaptor, csSubSentinel, csSubWolf, csSubGromp, csTeamN, csOtherTeams, csPickOrder, csCrowdFavs, csCrowdChose, csCrowdBonus, csWentBravery, stDodgeMissing, screenError, unknownPhaseHint, pvNoVideo, voiceInChannel, voiceMuted, voiceSpeaking, friendMove, friendMoveTitle, friendNewFolder, friendCreateMove, friendMoveHere, lootBulk, lootBulkHint, lootBulkNone, lootBulkEmpty, lootNotOwned, lootBulkConfirm, mcAll, mcAt, mcAtakhan, mcBaron, mcBarons, mcCompare, mcDragon, mcDragonAir, mcDragonChemtech, mcDragonEarth, mcDragonFire, mcDragonHextech, mcDragonWater, mcDragons, mcElder, mcEven, mcExecuted, mcFinal, mcFirstBaron, mcFirstBlood, mcFirstDragon, mcFirstInhibitor, mcFirstTower, mcGoldLead, mcGrub, mcGrubs, mcHerald, mcHeralds, mcInhibitor, mcInhibitors, mcKillMap, mcKills, mcKillsPerMin, mcLane, mcLevel, mcMagic, mcObjRows, mcObjectives, mcPeak, mcPerPlayer, mcPhysical, mcPickPlayers, mcRankCc, mcRankDamage, mcRankDmgPerGold, mcRankHeal, mcRankKp, mcRankMitigated, mcRankTaken, mcRankTurrets, mcTower, mcTowers, mcTrue, mcVs, mcWithYou, mcXp, mcYourDeaths, mcYourKills, mcDragonOf, folderNew, folderRename, folderUp, folderDown, folderDelete, folderDeleteConfirm, folderName, folderCreate, folderSave, folderExists, invitePending, pgPartyBack, pgPartyLeft, invitesTitle, inviteJoined, inviteDeclined, inviteAgain, csYourTeam, csEnemyTeam, csEnemy, csAlly, csIntent, csBanIntent, csBanHidden, csBannedByAllies, csBannedByEnemies, csBannedByYou, csBanAsk, csTitlePlanning, csTitleBan, csTitlePick, csTitleFinal, csTitleReveal, csTitleStarting, csFoePicking, csIsPicking, csLockedIn, csLockedYou, csFoeHidden, csViewLabel, csViewChampion, csViewMap, spectate, watchChecking, watchWaiting, watchLaunching, watchLoading, watchWatching, watchEnded, watchBusy, watchClosed, watchFailed, watchDelay, specWaitTitle, specWaitText, specOpensIn, specWaiting, specBlue, specRed, specLeaving, specStuck, specLong, watchAlready, gameFailedLaunch, gameFailedLaunchHint, specLoadingGame, specInProgress, specReconnect, specQuit, specFriendDone, watchLobby, watchLeaveLobby, leaveLobbyStuck, specFriend, specLaneTop, specLaneJungle, specLaneMid, specLaneBot, specLaneSup, chatNewOne, chatNewMany, healthLogin, healthConfig, healthAccount, healthFriends, healthPlay, healthOk, healthConnecting, healthPartial, healthStuck, healthConnectingText, healthPartialText, healthStuckText, healthMissed, healthMissedText, healthShowRiot, healthRiotHint, healthClose, healthCloseSure, healthBack, healthReloading, voiceButton, voiceOpen, voiceParty, voiceTeam, voiceConnected, voiceDisconnected, voiceConnecting, voiceUnavailable, voicePartyLocked, voicePartyEmpty, voiceTeamEmpty, voiceTeamPhase, voiceTeamQueue, voiceTeamOff, voiceTeamHonor, voiceTeamAgreement, voiceTeamAgree, voiceTeamUnavailable, voiceInParty, voiceMic, voiceVolume, voiceTeammate, voiceParental, en_US_default;
 function init_en_US() {
 	return (init_en_US = __esmMin((() => {
 		storeFeatured = "Featured";
@@ -333,6 +333,43 @@ function init_en_US() {
 		stReadyStyle = "Match found style";
 		stReadyStyleDesc = "How the match found notice appears";
 		stReadyPreview = "Preview";
+		stRankNotice = "Rank notices";
+		stRankNoticeDesc = "Promotions, placements and division changes, shown in place of Riot's. The preview uses your current rank.";
+		stRankCeremony = "Ceremony";
+		stRankToast = "Toast";
+		rkPromoted = "Promotion";
+		rkPromotedTo = "Promoted to {rank}";
+		rkPlaced = "Placements complete";
+		rkRanked = "Ranked {queue}";
+		rkUpdate = "Rank update";
+		stCeremonies = "Other ceremonies";
+		stCeremoniesDesc = "Champion mastery, honor and challenge rank-ups, shown in place of Riot's with their original animations.";
+		stCeMastery = "Mastery";
+		stCeHonor = "Honor";
+		stCeChallenge = "Challenges";
+		ceNotice = "Notice";
+		stCase = "Loot opening";
+		stCaseDesc = "Opening a chest or rerolling skins rolls a reel of items that stops on what you got. The preview opens nothing and its prize is made up.";
+		stCaseChest = "Chest";
+		stCaseReroll = "Reroll";
+		csPreview = "Preview · nothing is opened";
+		csPreviewPrize = "Preview prize";
+		csOpening = "Opening";
+		csRerolling = "Rerolling";
+		csReroll = "Skin reroll";
+		csContinue = "Continue";
+		csSkip = "Click to skip";
+		ceMastery = "Mastery level up";
+		ceMasteryTitle = "Mastery {level}";
+		ceMasteryWord = "Mastery";
+		ceHonorUp = "Honor level up";
+		ceHonorUnlock = "Rewards unlocked";
+		ceHonorCheckpoint = "Honor checkpoint";
+		ceHonorTitle = "Honor {level}";
+		ceHonorWord = "Honor";
+		ceCheckpointOf = "Checkpoint {n} of 3";
+		ceChallenge = "Challenges rank up";
+		ceChallengeDetail = "Challenge progress";
 		rcIris = "Iris";
 		rcCurtain = "Glass curtain";
 		rcWave = "Wave";
@@ -365,7 +402,7 @@ function init_en_US() {
 		stAllSplashesDesc = "Unlocks skins you do not own. Others see this background; the official client only allows owned skins.";
 		stOpenOnStartDesc = "What shows up when League opens";
 		stAllModes = "All game modes";
-		stAllModesDesc = "Brings back Classic Rift, Other modes and Co-op vs. AI in the mode picker when you create a lobby.";
+		stAllModesDesc = "Shows Classic Rift, Other modes and Co-op vs. AI in the mode picker when you create a lobby.";
 		stPeekAllModes = "All modes";
 		stShortcutDesc = "Turns the interface on and off at any time. Pengu's command bar (Ctrl+K) can do it too";
 		stBgScreen = "Screen";
@@ -732,6 +769,43 @@ function init_en_US() {
 		swapOrderIncoming = "wants to swap pick order";
 		swapPositionIncoming = "wants to swap positions";
 		swapWaiting = "Waiting for";
+		swapKindChampion = "Champion swap";
+		swapKindOrder = "Pick order swap";
+		swapKindPosition = "Position swap";
+		swapNow = "Now";
+		swapAfter = "After";
+		swapYou = "You";
+		swapPick = "Pick";
+		swapIfAccept = "If you accept,";
+		swapIfTheyAccept = "If they accept,";
+		swapYouPlay = "you play";
+		swapYouGet = "you get";
+		swapMoveUp = "you pick earlier:";
+		swapMoveDown = "you pick later:";
+		csReport = "Report player";
+		csReportDone = "Report sent";
+		csReportSent = "Report sent";
+		csReportFor = "Report";
+		csReportVoice = "Team voice comms abuse";
+		csReportComms = "Comms abuse";
+		csReportGriefing = "Griefing / hostage taking";
+		csReportName = "Inappropriate name";
+		csReportNotice = "Thank you, your report for {name} has been submitted. The game will continue.";
+		csMute = "Mute player";
+		csUnmute = "Unmute player";
+		csMutedNotice = "{name} is muted.";
+		csUnmutedNotice = "{name} is unmuted.";
+		csStartingSoon = "[System Notification] Your match will start soon. Please wait as we load up your game. This process should not take more than a few minutes.";
+		sysJoined = "{actor} joined the lobby";
+		sysLeft = "{actor} left the lobby";
+		sysBlocked = "{actor} is on your block list. You will not see their chat messages.";
+		sysDropped = "The message is restricted and could not be sent.";
+		sysRestricted = "You are chat restricted for creating a negative experience for other players.";
+		sysConnecting = "Connecting...";
+		sysDisconnected = "You've been disconnected from chat, attempting to reconnect…";
+		sysRichContent = "Please check the message in the League of Legends mobile app.";
+		sysVoiceOffender = "You've been restricted from speaking in Team Voice for the rest of this game due to disruptive voice communication.";
+		sysVoiceParticipant = "{actor} has been restricted from speaking in Team Voice for the rest of this game.";
 		reroll = "Reroll";
 		quitSelect = "Leave champion select";
 		groupPlaying = "Playing";
@@ -1085,24 +1159,11 @@ function init_en_US() {
 		pgHonorAnon = "Anonymous";
 		pgHonorEnemy = "Enemy";
 		spName = "Spotify";
-		spDesc = "Shows what's playing in Spotify on your computer, with cover and controls. Needs your own app in the Spotify developer dashboard (free).";
+		spDesc = "Shows what's playing in Spotify, with cover and controls. Needs Spotify Premium and your own app in the Spotify developer dashboard.";
+		spSetupWhere = "Not connected yet: the step-by-step guide is in Field ops › Radio.";
 		spStatus = "Song as chat status";
 		spStatusDesc = "Friends see the current song in your status message. When you turn it off or pause, your previous status comes back.";
 		spConnected = "Spotify connected";
-		spDisconnect = "Disconnect";
-		spStep1 = "Create an app at";
-		spStep2 = "Under Redirect URIs, add the address below and tick Web API.";
-		spStep3 = "Copy the app's Client ID, paste it here and click Connect.";
-		spRedirect = "Redirect URI";
-		spCopy = "Copy";
-		spCopied = "Copied";
-		spClientId = "Client ID";
-		spConnect = "Connect";
-		spInBrowser = "Sign in with the browser";
-		spPaste = "Signed in with the browser? Paste the address it ended on";
-		spPasteGo = "Finish";
-		spPasteBad = "Address not recognized. Click Sign in with the browser again and paste the final address.";
-		spFailed = "Spotify refused the connection";
 		spPremium = "Controlling playback from the client needs Spotify Premium.";
 		spNowPlaying = "Now playing";
 		spMore = "Volume and position";
@@ -1122,9 +1183,7 @@ function init_en_US() {
 		lootRevealEmpty = "Nothing new this time.";
 		navClash = "Clash";
 		evClashNext = "Next tournament:";
-		voiceName = "Party voice";
 		voiceJoin = "Join voice";
-		voiceAlone = "Voice opens when someone else is in the party";
 		voiceLeave = "Leave voice";
 		voiceMute = "Mute microphone";
 		voiceUnmute = "Unmute microphone";
@@ -1223,10 +1282,8 @@ function init_en_US() {
 		unknownPhaseHint = "The client entered a new step. This screen switches on its own when the step changes; the side menu keeps working.";
 		pvNoVideo = "This ability's video isn't available yet.";
 		voiceInChannel = "In voice";
-		voiceYou = "you";
 		voiceMuted = "Mic muted";
 		voiceSpeaking = "speaking";
-		voiceEmpty = "No one in the channel yet.";
 		friendMove = "Move to folder";
 		friendMoveTitle = "Move to folder";
 		friendNewFolder = "New folder";
@@ -1339,7 +1396,6 @@ function init_en_US() {
 		csViewLabel = "Stage view";
 		csViewChampion = "Champion";
 		csViewMap = "Map";
-		csSwapYouGet = "You get";
 		spectate = "Spectate";
 		watchChecking = "Checking the game";
 		watchWaiting = "Not ready to watch yet, trying again";
@@ -1391,12 +1447,37 @@ function init_en_US() {
 		healthConnectingText = "Riot's client is still logging in. Profile, collection, friends and lobbies fill in by themselves once it connects.";
 		healthPartialText = "Some services are not ready yet; everything else works.";
 		healthStuckText = "This start is not moving forward and Riot's client does not retry it by itself. Close it and open it again from the Riot Client.";
+		healthMissed = "League missed this account's settings";
+		healthMissedText = "League asked for them before the Riot Client had them (it happens right after switching accounts) and it never asks again. Close League and press Play in the Riot Client: the next start connects.";
 		healthShowRiot = "Show Riot's screen";
 		healthRiotHint = "Ctrl+Shift+L brings this interface back";
 		healthClose = "Close client";
 		healthCloseSure = "Click again to close";
 		healthBack = "Connected";
 		healthReloading = "Reloading the interface so everything loads";
+		voiceButton = "Voice";
+		voiceOpen = "Voice channels";
+		voiceParty = "Party";
+		voiceTeam = "Team";
+		voiceConnected = "Connected";
+		voiceDisconnected = "Disconnected";
+		voiceConnecting = "Connecting...";
+		voiceUnavailable = "Unavailable";
+		voicePartyLocked = "Party Voice needs a party of two or more players.";
+		voicePartyEmpty = "Party members show up here when they connect.";
+		voiceTeamEmpty = "Teammates show up here when they connect.";
+		voiceTeamPhase = "Team Voice opens in champion select and stays on in game.";
+		voiceTeamQueue = "This mode does not support Team Voice.";
+		voiceTeamOff = "Riot has Team Voice turned off for now.";
+		voiceTeamHonor = "Speaking in Team Voice needs Honor level 3 and no active voice restrictions.";
+		voiceTeamAgreement = "Accept the voice communications agreement to use Team Voice.";
+		voiceTeamAgree = "Review agreement";
+		voiceTeamUnavailable = "Team Voice is not available right now.";
+		voiceInParty = "Already in your party voice";
+		voiceMic = "Input volume";
+		voiceVolume = "Volume";
+		voiceTeammate = "Teammate";
+		voiceParental = "Voice is disabled on this account by parental controls.";
 		en_US_default = {
 			storeFeatured,
 			storeChampions,
@@ -1728,6 +1809,43 @@ function init_en_US() {
 			stReadyStyle,
 			stReadyStyleDesc,
 			stReadyPreview,
+			stRankNotice,
+			stRankNoticeDesc,
+			stRankCeremony,
+			stRankToast,
+			rkPromoted,
+			rkPromotedTo,
+			rkPlaced,
+			rkRanked,
+			rkUpdate,
+			stCeremonies,
+			stCeremoniesDesc,
+			stCeMastery,
+			stCeHonor,
+			stCeChallenge,
+			ceNotice,
+			stCase,
+			stCaseDesc,
+			stCaseChest,
+			stCaseReroll,
+			csPreview,
+			csPreviewPrize,
+			csOpening,
+			csRerolling,
+			csReroll,
+			csContinue,
+			csSkip,
+			ceMastery,
+			ceMasteryTitle,
+			ceMasteryWord,
+			ceHonorUp,
+			ceHonorUnlock,
+			ceHonorCheckpoint,
+			ceHonorTitle,
+			ceHonorWord,
+			ceCheckpointOf,
+			ceChallenge,
+			ceChallengeDetail,
 			rcIris,
 			rcCurtain,
 			rcWave,
@@ -2127,6 +2245,43 @@ function init_en_US() {
 			swapOrderIncoming,
 			swapPositionIncoming,
 			swapWaiting,
+			swapKindChampion,
+			swapKindOrder,
+			swapKindPosition,
+			swapNow: "Now",
+			swapAfter,
+			swapYou: "You",
+			swapPick,
+			swapIfAccept,
+			swapIfTheyAccept,
+			swapYouPlay,
+			swapYouGet,
+			swapMoveUp,
+			swapMoveDown,
+			csReport,
+			csReportDone,
+			csReportSent,
+			csReportFor,
+			csReportVoice,
+			csReportComms,
+			csReportGriefing,
+			csReportName,
+			csReportNotice,
+			csMute,
+			csUnmute,
+			csMutedNotice,
+			csUnmutedNotice,
+			csStartingSoon,
+			sysJoined,
+			sysLeft,
+			sysBlocked,
+			sysDropped,
+			sysRestricted,
+			sysConnecting,
+			sysDisconnected,
+			sysRichContent,
+			sysVoiceOffender,
+			sysVoiceParticipant,
 			reroll,
 			quitSelect,
 			groupPlaying,
@@ -2482,23 +2637,10 @@ function init_en_US() {
 			pgHonorEnemy,
 			spName,
 			spDesc,
+			spSetupWhere,
 			spStatus,
 			spStatusDesc,
 			spConnected,
-			spDisconnect,
-			spStep1,
-			spStep2,
-			spStep3,
-			spRedirect,
-			spCopy,
-			spCopied,
-			spClientId,
-			spConnect,
-			spInBrowser,
-			spPaste,
-			spPasteGo,
-			spPasteBad,
-			spFailed,
 			spPremium,
 			spNowPlaying,
 			spMore,
@@ -2518,9 +2660,7 @@ function init_en_US() {
 			lootRevealEmpty,
 			navClash,
 			evClashNext,
-			voiceName,
 			voiceJoin,
-			voiceAlone,
 			voiceLeave,
 			voiceMute,
 			voiceUnmute,
@@ -2619,10 +2759,8 @@ function init_en_US() {
 			unknownPhaseHint,
 			pvNoVideo,
 			voiceInChannel,
-			voiceYou: "you",
 			voiceMuted,
 			voiceSpeaking,
-			voiceEmpty,
 			friendMove,
 			friendMoveTitle,
 			friendNewFolder,
@@ -2735,7 +2873,6 @@ function init_en_US() {
 			csViewLabel,
 			csViewChampion,
 			csViewMap: "Map",
-			csSwapYouGet,
 			spectate,
 			watchChecking,
 			watchWaiting,
@@ -2787,12 +2924,37 @@ function init_en_US() {
 			healthConnectingText,
 			healthPartialText,
 			healthStuckText,
+			healthMissed,
+			healthMissedText,
 			healthShowRiot,
 			healthRiotHint,
 			healthClose,
 			healthCloseSure,
 			healthBack,
-			healthReloading
+			healthReloading,
+			voiceButton,
+			voiceOpen,
+			voiceParty,
+			voiceTeam,
+			voiceConnected,
+			voiceDisconnected,
+			voiceConnecting,
+			voiceUnavailable,
+			voicePartyLocked,
+			voicePartyEmpty,
+			voiceTeamEmpty,
+			voiceTeamPhase,
+			voiceTeamQueue,
+			voiceTeamOff,
+			voiceTeamHonor,
+			voiceTeamAgreement,
+			voiceTeamAgree,
+			voiceTeamUnavailable,
+			voiceInParty,
+			voiceMic,
+			voiceVolume,
+			voiceTeammate,
+			voiceParental
 		};
 	})))();
 }

@@ -1,9 +1,386 @@
-import { t as __esmMin } from "./rolldown-runtime.js";
+import { n as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n } from "./i18n.js";
 import { S as init_preact, c as y, h as init_hooks, l as A, m as d, n as u, o as init_signals_core_module, r as init_signals_module, s as j, t as init_jsxRuntime, w as x } from "./vendor.js";
-import { l as init_request, u as request } from "./lcu.js";
-import { at as init_storage, it as setPrefs, nt as init_prefs, ot as readSetting, rt as prefs, st as writeSetting } from "./shell.js";
+import { d as request, u as init_request } from "./lcu.js";
+import { Ct as writeSetting, St as readSetting, bt as setPrefs, vt as init_prefs, xt as init_storage, yt as prefs } from "./shell.js";
 import { l as init_controls, o as Switch, r as Row } from "./screens-settings.js";
+
+async function protectedAudio(nav = navigator) {
+	try {
+		if (typeof nav.requestMediaKeySystemAccess !== "function") return false;
+		await nav.requestMediaKeySystemAccess("com.widevine.alpha", [{
+			initDataTypes: ["cenc"],
+			audioCapabilities: [{ contentType: "audio/mp4; codecs=\"mp4a.40.2\"" }]
+		}]);
+		return true;
+	} catch {
+		return false;
+	}
+}
+async function challengeOf(verifier) {
+	return b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
+}
+function redirectFor(registered, origin = location.origin) {
+	try {
+		const u = new URL(registered);
+		const page = new URL(origin);
+		if ((u.hostname === "127.0.0.1" || u.hostname === "[::1]") && !u.port && u.protocol === page.protocol) u.port = page.port;
+		return u.href;
+	} catch {
+		return registered;
+	}
+}
+function readCallback(href, state) {
+	let u;
+	try {
+		u = new URL(href.trim());
+	} catch {
+		return null;
+	}
+	const q = u.searchParams;
+	if (q.get("state") !== state) return null;
+	const error = q.get("error");
+	if (error) return { error };
+	const code = q.get("code");
+	return code ? { code } : null;
+}
+async function tokenRequest(body) {
+	const r = await fetch(`${ACCOUNTS}/api/token`, {
+		method: "POST",
+		headers: { "Content-Type": "application/x-www-form-urlencoded" },
+		body: new URLSearchParams({
+			client_id: spotifyConfig.peek().clientId ?? "",
+			...body
+		})
+	});
+	const json = await r.json().catch(() => ({}));
+	if (!r.ok || !json.access_token) {
+		if (json.error === "invalid_grant" || json.error === "invalid_client") disconnectSpotify();
+		spotifyError.value = json.error ?? `HTTP ${r.status}`;
+		return false;
+	}
+	access = {
+		token: json.access_token,
+		until: Date.now() + (json.expires_in ?? 3600) * 1e3 - 6e4
+	};
+	if (json.refresh_token) save({ refresh: json.refresh_token });
+	spotifyError.value = null;
+	return true;
+}
+async function accessToken(force = false) {
+	if (!force && access && access.until > Date.now()) return access.token;
+	const refresh = spotifyConfig.peek().refresh;
+	if (!refresh) return null;
+	return await tokenRequest({
+		grant_type: "refresh_token",
+		refresh_token: refresh
+	}) ? access.token : null;
+}
+async function api(method, path, now = Date.now, body) {
+	if (now() < backoffUntil) return null;
+	for (let attempt = 0; attempt < 2; attempt++) {
+		const token = await accessToken(attempt > 0);
+		if (!token) return null;
+		const auth = { Authorization: `Bearer ${token}` };
+		const r = await fetch(`${API$1}${path}`, body === void 0 ? {
+			method,
+			headers: auth
+		} : {
+			method,
+			headers: {
+				...auth,
+				"Content-Type": "application/json"
+			},
+			body: JSON.stringify(body)
+		});
+		if (r.status === 401) continue;
+		if (r.status === 429) {
+			backoffUntil = now() + (Number(r.headers.get("Retry-After")) || 5) * 1e3;
+			return null;
+		}
+		return r;
+	}
+	return null;
+}
+async function authorizeUrl() {
+	const { clientId, redirect } = spotifyConfig.peek();
+	if (!clientId) return null;
+	const verifier = randomString();
+	pending = {
+		verifier,
+		state: randomString(16),
+		redirect: redirectFor(redirect || "http://127.0.0.1:8000/rlc-spotify")
+	};
+	const q = new URLSearchParams({
+		client_id: clientId,
+		response_type: "code",
+		redirect_uri: pending.redirect,
+		code_challenge_method: "S256",
+		code_challenge: await challengeOf(verifier),
+		scope: SCOPES,
+		state: pending.state
+	});
+	return `${ACCOUNTS}/authorize?${q}`;
+}
+async function finishSpotifyLogin(href) {
+	if (!pending) return false;
+	const got = readCallback(href, pending.state);
+	if (!got) return false;
+	if ("error" in got) {
+		spotifyError.value = got.error;
+		return false;
+	}
+	const { verifier, redirect } = pending;
+	pending = null;
+	const ok = await tokenRequest({
+		grant_type: "authorization_code",
+		code: got.code,
+		redirect_uri: redirect,
+		code_verifier: verifier
+	});
+	if (ok) kick();
+	return ok;
+}
+async function connectSpotifyInBrowser() {
+	const url = await authorizeUrl();
+	if (url) request("POST", "/riotclient/open-url-in-browser", url).catch(() => {});
+}
+function disconnectSpotify() {
+	access = null;
+	save({ refresh: void 0 });
+	spotifyTrack.value = null;
+}
+function trackOf(j, at = Date.now()) {
+	const item = j.item;
+	if (!item?.name) return null;
+	const images = item.album?.images ?? item.images ?? item.show?.images ?? [];
+	const art = images.filter((i) => (i.width ?? 300) >= 64).pop()?.url ?? images[0]?.url ?? null;
+	return {
+		name: item.name,
+		artists: (item.artists ?? []).map((a) => a.name).filter(Boolean).join(", ") || item.show?.name || "",
+		album: item.album?.name ?? item.show?.name ?? "",
+		art,
+		playing: !!j.is_playing,
+		progressMs: j.progress_ms ?? 0,
+		durationMs: item.duration_ms ?? 0,
+		volume: j.device?.supports_volume === false ? null : j.device?.volume_percent ?? null,
+		at,
+		...typeof j.shuffle_state === "boolean" ? { shuffle: j.shuffle_state } : {},
+		...j.device?.name ? { device: j.device.name } : {}
+	};
+}
+async function poll() {
+	timer$1 = null;
+	if (!running) return;
+	try {
+		const r = await api("GET", "/me/player?additional_types=episode");
+		if (r?.status === 204) spotifyTrack.value = null;
+		else if (r?.ok) spotifyTrack.value = trackOf(await r.json());
+	} catch {}
+	if (!running) return;
+	if (!spotifyConfig.peek().refresh) spotifyTrack.value = null;
+	timer$1 = setTimeout(poll, Math.max(slow() ? SLOW_MS : FAST_MS, backoffUntil - Date.now()));
+}
+function kick(delay = 0) {
+	if (!running) return;
+	if (timer$1) clearTimeout(timer$1);
+	timer$1 = setTimeout(poll, delay);
+}
+async function spotifyControl(action, value) {
+	const path = action === "shuffle" ? `/me/player/shuffle?state=${value ? "true" : "false"}` : action === "volume" ? `/me/player/volume?volume_percent=${Math.round(value ?? 0)}` : action === "seek" ? `/me/player/seek?position_ms=${Math.round(value ?? 0)}` : `/me/player/${action}`;
+	const t = spotifyTrack.peek();
+	if (t && (action === "play" || action === "pause")) spotifyTrack.value = {
+		...t,
+		playing: action === "play",
+		progressMs: t.progressMs + (t.playing ? Date.now() - t.at : 0),
+		at: Date.now()
+	};
+	if (t && action === "seek") spotifyTrack.value = {
+		...t,
+		progressMs: value ?? 0,
+		at: Date.now()
+	};
+	if (t && action === "volume") spotifyTrack.value = {
+		...t,
+		volume: value ?? 0
+	};
+	if (t && action === "shuffle") spotifyTrack.value = {
+		...t,
+		shuffle: !!value
+	};
+	const r = await api(action === "next" || action === "previous" ? "POST" : "PUT", path).catch(() => null);
+	if (r?.status === 403) spotifyCanControl.value = false;
+	else if (r?.ok) spotifyCanControl.value = true;
+	kick(400);
+}
+function picksOf(kind, page) {
+	const out = [];
+	for (const it of page?.items ?? []) {
+		if (!it?.name || !it.uri) continue;
+		const total = it.items?.total ?? it.tracks?.total;
+		const sub = kind === "playlist" ? [it.owner?.display_name, typeof total === "number" ? `${total} tracks` : ""].filter(Boolean).join(" · ") : names(it.artists);
+		out.push({
+			kind,
+			name: it.name,
+			sub,
+			uri: it.uri,
+			art: thumb(kind === "track" ? it.album?.images : it.images)
+		});
+	}
+	return out;
+}
+async function read(path) {
+	const r = await api("GET", path).catch(() => null);
+	return r?.ok ? await r.json().catch(() => null) : null;
+}
+async function spotifyPlaylists() {
+	const page = await read(`/me/playlists?limit=${50}`);
+	return page ? picksOf("playlist", page) : null;
+}
+async function spotifySearch(query) {
+	const found = await read(`/search?q=${encodeURIComponent(query.trim().slice(0, 250))}&type=track,playlist,album&limit=${5}`);
+	return found ? [
+		...picksOf("track", found.tracks),
+		...picksOf("playlist", found.playlists),
+		...picksOf("album", found.albums)
+	] : null;
+}
+async function spotifyDevices() {
+	return ((await read("/me/player/devices"))?.devices ?? []).filter((d) => d.id && !d.is_restricted).map((d) => ({
+		id: d.id,
+		name: d.name || "Device",
+		type: d.type ?? "",
+		active: !!d.is_active
+	}));
+}
+async function spotifyPlay(uri, deviceId) {
+	const body = !uri ? void 0 : /^spotify:(track|episode):/.test(uri) ? { uris: [uri] } : { context_uri: uri };
+	const send = (id) => api("PUT", `/me/player/play${id ? `?device_id=${encodeURIComponent(id)}` : ""}`, Date.now, body).catch(() => null);
+	let r = await send(deviceId);
+	if (r?.status === 404 && !deviceId) {
+		const devices = await spotifyDevices();
+		const target = devices.find((d) => d.active) ?? devices[0];
+		if (!target) return "no-device";
+		r = await send(target.id);
+	}
+	if (r?.ok) {
+		spotifyCanControl.value = true;
+		kick(700);
+		return "ok";
+	}
+	if (r?.status === 404) return "no-device";
+	if (r?.status === 403) {
+		if ((await r.json().catch(() => null))?.error?.reason === "PREMIUM_REQUIRED") {
+			spotifyCanControl.value = false;
+			return "premium";
+		}
+	}
+	return "failed";
+}
+async function spotifyTransfer(deviceId) {
+	const r = await api("PUT", "/me/player", Date.now, {
+		device_ids: [deviceId],
+		play: true
+	}).catch(() => null);
+	kick(700);
+	return !!r?.ok;
+}
+function syncStatus(lcu, want) {
+	const current = lcu.chatMe.peek().data?.statusMessage ?? "";
+	const prev = spotifyConfig.peek().prevStatus;
+	if (want === null) {
+		if (prev === void 0) return;
+		save({ prevStatus: void 0 });
+		sent = null;
+		if (current !== prev) request("PUT", "/lol-chat/v1/me", { statusMessage: prev }).catch(() => {});
+		return;
+	}
+	if (!lcu.chatMe.peek().data) return;
+	if (prev === void 0) save({ prevStatus: current });
+	if (current === want || sent === want) return;
+	sent = want;
+	request("PUT", "/lol-chat/v1/me", { statusMessage: want }).catch(() => {});
+}
+function startSpotify(lcu) {
+	loadSpotify();
+	slow = () => document.hidden || lcu.gameflowPhase.peek().data === "InProgress";
+	const onVisible = () => !document.hidden && kick();
+	document.addEventListener("visibilitychange", onVisible);
+	const stopPoll = j(() => {
+		const on = prefs.value.spotify && !!spotifyConfig.value.refresh;
+		if (on === running) return;
+		running = on;
+		if (on) kick();
+		else {
+			if (timer$1) clearTimeout(timer$1);
+			timer$1 = null;
+			spotifyTrack.value = null;
+		}
+	});
+	const stopStatus = j(() => {
+		const t = spotifyTrack.value;
+		const on = prefs.value.spotify && prefs.value.spotifyStatus;
+		lcu.chatMe.value;
+		syncStatus(lcu, on && t?.playing ? statusText(t) : null);
+	});
+	return () => {
+		document.removeEventListener("visibilitychange", onVisible);
+		stopPoll();
+		stopStatus();
+		running = false;
+		if (timer$1) clearTimeout(timer$1);
+		timer$1 = null;
+	};
+}
+var KEY$1, ACCOUNTS, API$1, SCOPES, SEARCH_LIMIT, PLAYLIST_LIMIT, DEFAULT_REDIRECT, FAST_MS, SLOW_MS, spotifyConfig, spotifyTrack, spotifyCanControl, spotifyError, spotifyOnAir, save, loadSpotify, setSpotifyClient, b64url, randomString, access, pending, backoffUntil, timer$1, running, slow, thumb, names, statusText, sent;
+function init_spotify() {
+	return (init_spotify = __esmMin((() => {
+		init_signals_module();
+		init_request();
+		init_prefs();
+		KEY$1 = "rlc.spotify";
+		ACCOUNTS = "https://accounts.spotify.com";
+		API$1 = "https://api.spotify.com/v1";
+		SCOPES = "user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private";
+		SEARCH_LIMIT = 5;
+		PLAYLIST_LIMIT = 50;
+		DEFAULT_REDIRECT = "http://127.0.0.1:8000/rlc-spotify";
+		FAST_MS = 5e3;
+		SLOW_MS = 3e4;
+		spotifyConfig = y({});
+		spotifyTrack = y(null);
+		spotifyCanControl = y(true);
+		spotifyError = y(null);
+		spotifyOnAir = () => prefs.value.spotify && spotifyTrack.value?.playing === true;
+		save = (patch) => {
+			spotifyConfig.value = {
+				...spotifyConfig.value,
+				...patch
+			};
+			writeSetting(KEY$1, spotifyConfig.value);
+		};
+		loadSpotify = () => spotifyConfig.value = readSetting(KEY$1, {}) ?? {};
+		setSpotifyClient = (clientId, redirect) => save({
+			clientId: clientId.trim(),
+			redirect: redirect?.trim() || void 0
+		});
+		b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+		randomString = (n = 48) => b64url(crypto.getRandomValues(new Uint8Array(n)));
+		access = null;
+		pending = null;
+		backoffUntil = 0;
+		timer$1 = null;
+		running = false;
+		slow = () => false;
+		thumb = (images) => {
+			const all = images ?? [];
+			return all.filter((i) => (i.width ?? 300) >= 64).pop()?.url ?? all[0]?.url ?? null;
+		};
+		names = (list) => (list ?? []).map((a) => a.name).filter(Boolean).join(", ");
+		statusText = (t) => `♪ ${t.name}${t.artists ? ` — ${t.artists}` : ""}`.slice(0, 120);
+		sent = null;
+	})))();
+}
 
 async function findPort() {
 	const ask = async (port) => {
@@ -67,9 +444,9 @@ function receive(data) {
 	}
 }
 function schedule() {
-	if (!wanted || timer$1) return;
-	timer$1 = setTimeout(() => {
-		timer$1 = null;
+	if (!wanted || timer) return;
+	timer = setTimeout(() => {
+		timer = null;
 		connect();
 	}, retry);
 	retry = Math.min(retry * 2, RETRY_MAX);
@@ -115,8 +492,8 @@ function startRose() {
 }
 function stopRose() {
 	wanted = false;
-	if (timer$1) clearTimeout(timer$1);
-	timer$1 = null;
+	if (timer) clearTimeout(timer);
+	timer = null;
 	retry = RETRY_MIN;
 	const socket = ws;
 	ws = null;
@@ -183,7 +560,7 @@ function selectRoseMod(championId, skinId, mod) {
 		requestId
 	});
 }
-var roseStatus, roseChoice, roseMods, roseModSelected, FIRST_PORT, LAST_PORT, PORT_KEY, RETRY_MIN, RETRY_MAX, ws, timer$1, retry, wanted, connecting, cachedPort, sendChroma, modOf;
+var roseStatus, roseChoice, roseMods, roseModSelected, FIRST_PORT, LAST_PORT, PORT_KEY, RETRY_MIN, RETRY_MAX, ws, timer, retry, wanted, connecting, cachedPort, sendChroma, modOf;
 function init_rose() {
 	return (init_rose = __esmMin((() => {
 		init_signals_module();
@@ -199,7 +576,7 @@ function init_rose() {
 		RETRY_MIN = 1e3;
 		RETRY_MAX = 3e4;
 		ws = null;
-		timer$1 = null;
+		timer = null;
 		retry = RETRY_MIN;
 		wanted = false;
 		connecting = false;
@@ -278,297 +655,6 @@ function init_appearOffline() {
 		SETTLE_MS = 1500;
 		MIN_GAP_MS = 5e3;
 		restoreTo = "chat";
-	})))();
-}
-
-async function challengeOf(verifier) {
-	return b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
-}
-function redirectFor(registered, origin = location.origin) {
-	try {
-		const u = new URL(registered);
-		const page = new URL(origin);
-		if ((u.hostname === "127.0.0.1" || u.hostname === "[::1]") && !u.port && u.protocol === page.protocol) u.port = page.port;
-		return u.href;
-	} catch {
-		return registered;
-	}
-}
-function readCallback(href, state) {
-	let u;
-	try {
-		u = new URL(href.trim());
-	} catch {
-		return null;
-	}
-	const q = u.searchParams;
-	if (q.get("state") !== state) return null;
-	const error = q.get("error");
-	if (error) return { error };
-	const code = q.get("code");
-	return code ? { code } : null;
-}
-async function tokenRequest(body) {
-	const r = await fetch(`${ACCOUNTS}/api/token`, {
-		method: "POST",
-		headers: { "Content-Type": "application/x-www-form-urlencoded" },
-		body: new URLSearchParams({
-			client_id: spotifyConfig.peek().clientId ?? "",
-			...body
-		})
-	});
-	const json = await r.json().catch(() => ({}));
-	if (!r.ok || !json.access_token) {
-		if (json.error === "invalid_grant" || json.error === "invalid_client") disconnectSpotify();
-		spotifyError.value = json.error ?? `HTTP ${r.status}`;
-		return false;
-	}
-	access = {
-		token: json.access_token,
-		until: Date.now() + (json.expires_in ?? 3600) * 1e3 - 6e4
-	};
-	if (json.refresh_token) save({ refresh: json.refresh_token });
-	spotifyError.value = null;
-	return true;
-}
-async function accessToken(force = false) {
-	if (!force && access && access.until > Date.now()) return access.token;
-	const refresh = spotifyConfig.peek().refresh;
-	if (!refresh) return null;
-	return await tokenRequest({
-		grant_type: "refresh_token",
-		refresh_token: refresh
-	}) ? access.token : null;
-}
-async function api(method, path, now = Date.now) {
-	if (now() < backoffUntil) return null;
-	for (let attempt = 0; attempt < 2; attempt++) {
-		const token = await accessToken(attempt > 0);
-		if (!token) return null;
-		const r = await fetch(`${API$1}${path}`, {
-			method,
-			headers: { Authorization: `Bearer ${token}` }
-		});
-		if (r.status === 401) continue;
-		if (r.status === 429) {
-			backoffUntil = now() + (Number(r.headers.get("Retry-After")) || 5) * 1e3;
-			return null;
-		}
-		return r;
-	}
-	return null;
-}
-async function authorizeUrl() {
-	const { clientId, redirect } = spotifyConfig.peek();
-	if (!clientId) return null;
-	const verifier = randomString();
-	pending = {
-		verifier,
-		state: randomString(16),
-		redirect: redirectFor(redirect || "https://127.0.0.1/rlc-spotify")
-	};
-	const q = new URLSearchParams({
-		client_id: clientId,
-		response_type: "code",
-		redirect_uri: pending.redirect,
-		code_challenge_method: "S256",
-		code_challenge: await challengeOf(verifier),
-		scope: SCOPES,
-		state: pending.state
-	});
-	return `${ACCOUNTS}/authorize?${q}`;
-}
-async function finishSpotifyLogin(href) {
-	if (!pending) return false;
-	const got = readCallback(href, pending.state);
-	if (!got) return false;
-	if ("error" in got) {
-		spotifyError.value = got.error;
-		return false;
-	}
-	const { verifier, redirect } = pending;
-	pending = null;
-	const ok = await tokenRequest({
-		grant_type: "authorization_code",
-		code: got.code,
-		redirect_uri: redirect,
-		code_verifier: verifier
-	});
-	if (ok) kick();
-	return ok;
-}
-async function connectSpotify() {
-	const url = await authorizeUrl();
-	if (!url) return;
-	const popup = window.open(url, "rlc-spotify", "width=480,height=720");
-	if (!popup) return;
-	const target = pending.redirect.split("?")[0];
-	const watch = setInterval(() => {
-		if (popup.closed) return clearInterval(watch);
-		let href = "";
-		try {
-			href = popup.location.href;
-		} catch {
-			return;
-		}
-		if (!href.startsWith(target)) return;
-		clearInterval(watch);
-		popup.close();
-		finishSpotifyLogin(href);
-	}, 500);
-}
-async function connectSpotifyInBrowser() {
-	const url = await authorizeUrl();
-	if (url) request("POST", "/riotclient/open-url-in-browser", url).catch(() => {});
-}
-function disconnectSpotify() {
-	access = null;
-	save({ refresh: void 0 });
-	spotifyTrack.value = null;
-}
-function trackOf(j, at = Date.now()) {
-	const item = j.item;
-	if (!item?.name) return null;
-	const images = item.album?.images ?? item.images ?? item.show?.images ?? [];
-	const art = images.filter((i) => (i.width ?? 300) >= 64).pop()?.url ?? images[0]?.url ?? null;
-	return {
-		name: item.name,
-		artists: (item.artists ?? []).map((a) => a.name).filter(Boolean).join(", ") || item.show?.name || "",
-		album: item.album?.name ?? item.show?.name ?? "",
-		art,
-		playing: !!j.is_playing,
-		progressMs: j.progress_ms ?? 0,
-		durationMs: item.duration_ms ?? 0,
-		volume: j.device?.supports_volume === false ? null : j.device?.volume_percent ?? null,
-		at
-	};
-}
-async function poll() {
-	timer = null;
-	if (!running) return;
-	try {
-		const r = await api("GET", "/me/player?additional_types=episode");
-		if (r?.status === 204) spotifyTrack.value = null;
-		else if (r?.ok) spotifyTrack.value = trackOf(await r.json());
-	} catch {}
-	if (!running) return;
-	if (!spotifyConfig.peek().refresh) spotifyTrack.value = null;
-	timer = setTimeout(poll, Math.max(slow() ? SLOW_MS : FAST_MS, backoffUntil - Date.now()));
-}
-function kick(delay = 0) {
-	if (!running) return;
-	if (timer) clearTimeout(timer);
-	timer = setTimeout(poll, delay);
-}
-async function spotifyControl(action, value) {
-	const path = action === "volume" ? `/me/player/volume?volume_percent=${Math.round(value ?? 0)}` : action === "seek" ? `/me/player/seek?position_ms=${Math.round(value ?? 0)}` : `/me/player/${action}`;
-	const t = spotifyTrack.peek();
-	if (t && (action === "play" || action === "pause")) spotifyTrack.value = {
-		...t,
-		playing: action === "play",
-		progressMs: t.progressMs + (t.playing ? Date.now() - t.at : 0),
-		at: Date.now()
-	};
-	if (t && action === "seek") spotifyTrack.value = {
-		...t,
-		progressMs: value ?? 0,
-		at: Date.now()
-	};
-	if (t && action === "volume") spotifyTrack.value = {
-		...t,
-		volume: value ?? 0
-	};
-	const r = await api(action === "next" || action === "previous" ? "POST" : "PUT", path).catch(() => null);
-	if (r?.status === 403) spotifyCanControl.value = false;
-	else if (r?.ok) spotifyCanControl.value = true;
-	kick(400);
-}
-function syncStatus(lcu, want) {
-	const current = lcu.chatMe.peek().data?.statusMessage ?? "";
-	const prev = spotifyConfig.peek().prevStatus;
-	if (want === null) {
-		if (prev === void 0) return;
-		save({ prevStatus: void 0 });
-		sent = null;
-		if (current !== prev) request("PUT", "/lol-chat/v1/me", { statusMessage: prev }).catch(() => {});
-		return;
-	}
-	if (!lcu.chatMe.peek().data) return;
-	if (prev === void 0) save({ prevStatus: current });
-	if (current === want || sent === want) return;
-	sent = want;
-	request("PUT", "/lol-chat/v1/me", { statusMessage: want }).catch(() => {});
-}
-function startSpotify(lcu) {
-	loadSpotify();
-	slow = () => document.hidden || lcu.gameflowPhase.peek().data === "InProgress";
-	const onVisible = () => !document.hidden && kick();
-	document.addEventListener("visibilitychange", onVisible);
-	const stopPoll = j(() => {
-		const on = prefs.value.spotify && !!spotifyConfig.value.refresh;
-		if (on === running) return;
-		running = on;
-		if (on) kick();
-		else {
-			if (timer) clearTimeout(timer);
-			timer = null;
-			spotifyTrack.value = null;
-		}
-	});
-	const stopStatus = j(() => {
-		const t = spotifyTrack.value;
-		const on = prefs.value.spotify && prefs.value.spotifyStatus;
-		lcu.chatMe.value;
-		syncStatus(lcu, on && t?.playing ? statusText(t) : null);
-	});
-	return () => {
-		document.removeEventListener("visibilitychange", onVisible);
-		stopPoll();
-		stopStatus();
-		running = false;
-		if (timer) clearTimeout(timer);
-		timer = null;
-	};
-}
-var KEY$1, ACCOUNTS, API$1, SCOPES, DEFAULT_REDIRECT, FAST_MS, SLOW_MS, spotifyConfig, spotifyTrack, spotifyCanControl, spotifyError, save, loadSpotify, setSpotifyClient, b64url, randomString, access, pending, backoffUntil, timer, running, slow, statusText, sent;
-function init_spotify() {
-	return (init_spotify = __esmMin((() => {
-		init_signals_module();
-		init_request();
-		init_prefs();
-		KEY$1 = "rlc.spotify";
-		ACCOUNTS = "https://accounts.spotify.com";
-		API$1 = "https://api.spotify.com/v1";
-		SCOPES = "user-read-playback-state user-modify-playback-state user-read-currently-playing";
-		DEFAULT_REDIRECT = "https://127.0.0.1/rlc-spotify";
-		FAST_MS = 5e3;
-		SLOW_MS = 3e4;
-		spotifyConfig = y({});
-		spotifyTrack = y(null);
-		spotifyCanControl = y(true);
-		spotifyError = y(null);
-		save = (patch) => {
-			spotifyConfig.value = {
-				...spotifyConfig.value,
-				...patch
-			};
-			writeSetting(KEY$1, spotifyConfig.value);
-		};
-		loadSpotify = () => spotifyConfig.value = readSetting(KEY$1, {}) ?? {};
-		setSpotifyClient = (clientId, redirect) => save({
-			clientId: clientId.trim(),
-			redirect: redirect?.trim() || void 0
-		});
-		b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-		randomString = (n = 48) => b64url(crypto.getRandomValues(new Uint8Array(n)));
-		access = null;
-		pending = null;
-		backoffUntil = 0;
-		timer = null;
-		running = false;
-		slow = () => false;
-		statusText = (t) => `♪ ${t.name}${t.artists ? ` — ${t.artists}` : ""}`.slice(0, 120);
-		sent = null;
 	})))();
 }
 
@@ -680,13 +766,6 @@ function SpotifyWidget() {
 }
 function SpotifySettings() {
 	const p = prefs.value;
-	const cfg = spotifyConfig.value;
-	const [clientId, setClientId] = d(cfg.clientId ?? "");
-	const [redirect, setRedirect] = d(cfg.redirect ?? "https://127.0.0.1/rlc-spotify");
-	const [pasted, setPasted] = d("");
-	const connected = !!cfg.refresh;
-	const keep = () => setSpotifyClient(clientId, redirect === "https://127.0.0.1/rlc-spotify" ? void 0 : redirect);
-	const copy = () => void navigator.clipboard?.writeText(redirect).then(() => window.Toast?.success(t("spCopied")), () => {});
 	return u(x, { children: [
 		u(Row, {
 			name: t("spName"),
@@ -697,122 +776,10 @@ function SpotifySettings() {
 				onChange: (spotify) => setPrefs({ spotify })
 			})
 		}),
-		p.spotify ? u("div", {
-			class: "rlc-sp-setup",
-			children: connected ? u("div", {
-				class: "rlc-sp-setup-line",
-				children: [u("span", {
-					role: "status",
-					children: t("spConnected")
-				}), u("button", {
-					type: "button",
-					class: "rlc-button",
-					"data-variant": "pill",
-					onClick: disconnectSpotify,
-					children: t("spDisconnect")
-				})]
-			}) : u(x, { children: [
-				u("ol", {
-					class: "rlc-sp-steps",
-					children: [
-						u("li", { children: [
-							t("spStep1"),
-							" ",
-							u("button", {
-								type: "button",
-								class: "rlc-mk-link",
-								onClick: () => void request("POST", "/riotclient/open-url-in-browser", DASHBOARD).catch(() => {}),
-								children: "developer.spotify.com/dashboard"
-							})
-						] }),
-						u("li", { children: t("spStep2") }),
-						u("li", { children: t("spStep3") })
-					]
-				}),
-				u("label", {
-					class: "rlc-sp-field",
-					children: [u("span", { children: t("spRedirect") }), u("span", {
-						class: "rlc-sp-setup-line",
-						children: [u("input", {
-							class: "rlc-input",
-							value: redirect,
-							spellcheck: false,
-							"aria-label": t("spRedirect"),
-							onInput: (e) => setRedirect(e.currentTarget.value),
-							onBlur: keep
-						}), u("button", {
-							type: "button",
-							class: "rlc-button",
-							"data-variant": "pill",
-							onClick: copy,
-							children: t("spCopy")
-						})]
-					})]
-				}),
-				u("label", {
-					class: "rlc-sp-field",
-					children: [u("span", { children: t("spClientId") }), u("input", {
-						class: "rlc-input",
-						value: clientId,
-						spellcheck: false,
-						"aria-label": t("spClientId"),
-						onInput: (e) => setClientId(e.currentTarget.value),
-						onBlur: keep
-					})]
-				}),
-				u("div", {
-					class: "rlc-sp-setup-line",
-					children: [u("button", {
-						type: "button",
-						class: "rlc-button",
-						"data-variant": "primary",
-						disabled: !clientId.trim(),
-						onClick: () => {
-							keep();
-							connectSpotify();
-						},
-						children: t("spConnect")
-					}), u("button", {
-						type: "button",
-						class: "rlc-mk-link",
-						disabled: !clientId.trim(),
-						onClick: () => {
-							keep();
-							connectSpotifyInBrowser();
-						},
-						children: t("spInBrowser")
-					})]
-				}),
-				u("label", {
-					class: "rlc-sp-field",
-					children: [u("span", { children: t("spPaste") }), u("span", {
-						class: "rlc-sp-setup-line",
-						children: [u("input", {
-							class: "rlc-input",
-							value: pasted,
-							spellcheck: false,
-							placeholder: "https://127.0.0.1…?code=…",
-							"aria-label": t("spPaste"),
-							onInput: (e) => setPasted(e.currentTarget.value)
-						}), u("button", {
-							type: "button",
-							class: "rlc-button",
-							"data-variant": "pill",
-							disabled: !pasted.trim(),
-							onClick: () => void finishSpotifyLogin(pasted).then((ok) => {
-								if (ok) setPasted("");
-								else window.Toast?.error(t("spPasteBad"));
-							}),
-							children: t("spPasteGo")
-						})]
-					})]
-				}),
-				spotifyError.value ? u("p", {
-					class: "rlc-sp-hint",
-					role: "alert",
-					children: `${t("spFailed")} (${spotifyError.value})`
-				}) : null
-			] })
+		p.spotify ? u("p", {
+			class: "rlc-sp-hint",
+			role: "status",
+			children: spotifyConfig.value.refresh ? t("spConnected") : t("spSetupWhere")
 		}) : null,
 		p.spotify ? u(Row, {
 			name: t("spStatus"),
@@ -825,17 +792,15 @@ function SpotifySettings() {
 		}) : null
 	] });
 }
-var DASHBOARD, mmss, Svg, PLAY, PAUSE, NEXT, PREV;
+var mmss, Svg, PLAY, PAUSE, NEXT, PREV;
 function init_SpotifyWidget() {
 	return (init_SpotifyWidget = __esmMin((() => {
 		init_hooks();
 		init_i18n();
-		init_request();
 		init_prefs();
 		init_controls();
 		init_spotify();
 		init_jsxRuntime();
-		DASHBOARD = "https://developer.spotify.com/dashboard";
 		mmss = (ms) => {
 			const s = Math.max(0, Math.floor(ms / 1e3));
 			return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -1112,4 +1077,4 @@ function init_market() {
 	})))();
 }
 
-export { roseStatus as A, chooseRoseSkin as C, roseFindMatchHover as D, roseChoice as E, startRose as M, useRose as N, roseModSelected as O, chooseRoseChroma as S, requestRoseMods as T, init_spotify as _, installed as a, init_appearOffline as b, loadCatalog as c, saveInstalled as d, init_autoAccept as f, init_SpotifyWidget as g, SpotifyWidget as h, init_market as i, selectRoseMod as j, roseMods as k, loadInstalled as l, SpotifySettings as m, changed as n, key as o, startAutoAccept as p, folderPlugins as r, latestSha as s, EntryNotFound as t, resolveInstall as u, startSpotify as v, init_rose as w, startAppearOffline as x, chooseAvailability as y };
+export { startRose as A, spotifyConfig as B, requestRoseMods as C, roseMods as D, roseModSelected as E, finishSpotifyLogin as F, spotifyPlay as G, spotifyDevices as H, init_spotify as I, spotifyTrack as J, spotifyPlaylists as K, protectedAudio as L, DEFAULT_REDIRECT as M, connectSpotifyInBrowser as N, roseStatus as O, disconnectSpotify as P, setSpotifyClient as R, init_rose as S, roseFindMatchHover as T, spotifyError as U, spotifyControl as V, spotifyOnAir as W, startSpotify as X, spotifyTransfer as Y, chooseAvailability as _, installed as a, chooseRoseChroma as b, loadCatalog as c, saveInstalled as d, init_autoAccept as f, init_SpotifyWidget as g, SpotifyWidget as h, init_market as i, useRose as j, selectRoseMod as k, loadInstalled as l, SpotifySettings as m, changed as n, key as o, startAutoAccept as p, spotifySearch as q, folderPlugins as r, latestSha as s, EntryNotFound as t, resolveInstall as u, init_appearOffline as v, roseChoice as w, chooseRoseSkin as x, startAppearOffline as y, spotifyCanControl as z };

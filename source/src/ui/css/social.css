@@ -165,6 +165,7 @@
 #rlc-root .rlc-chat-body[data-compact='true'] .rlc-chat-msg:hover { background: var(--rlc-color-surface); }
 #rlc-root .rlc-chat-body[data-compact='true'] .rlc-chat-msg[data-first='true']:not(:first-child) { margin-top: 0; }
 #rlc-root .rlc-chat-body[data-compact='true'] .rlc-chat-author { display: inline; margin: 0 6px 0 0; font-size: 12px; }
+#rlc-root .rlc-chat-author .rlc-role { width: 1.1em; height: 1.1em; margin-right: 3px; vertical-align: -0.18em; }
 #rlc-root .rlc-chat-body[data-compact='true'] .rlc-chat-msg[data-mine='true'] .rlc-chat-author { color: var(--rlc-color-accent); opacity: 1; text-align: left; }
 #rlc-root .rlc-chat-body[data-compact='true'] .rlc-chat-msg small { top: 2px; right: 4px; left: auto; padding: 1px 6px; border-radius: var(--rlc-radius-sm); background: var(--rlc-color-bar, rgba(10, 12, 20, 0.94)); line-height: 1.5; transform: none; }
 #rlc-root .rlc-chat-body[data-compact='true'] .rlc-chat-msg[data-system='true'] { color: var(--rlc-color-textMuted); font-size: 11px; text-align: center; }

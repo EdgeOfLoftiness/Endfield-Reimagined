@@ -13,7 +13,9 @@ import { PROFILE_PREFS_KEY, resetProfilePrefs } from '../profile/prefs';
 import { LP_SETTLE_MS, useLpWatch } from '../home/lpWatch';
 import { LP_LOG_KEY, operations, type LpMark } from '../home/deckData';
 import { resetAudioView } from '../lobby/MusicTool';
-import { currentTrack, nextTrackId, playTrack, radioClock, radioNow, skip, trackById, TRACKS } from '../radio';
+import { currentTrack, isOn, nextTrackId, onAir, playTrack, radioClock, radioNow, setTrackOn, skip, trackById, TRACKS } from '../radio';
+import * as vaults from '../musicVault';
+import { resetLibrary } from '../radioLibrary';
 import { Ops } from './Ops';
 import { clientLine, opggLine } from './Squad';
 import { dayName } from './Session';
@@ -59,6 +61,7 @@ beforeEach(() => {
   prefs.value = DEFAULT_PREFS;
   radioNow.value = null;
   radioClock.read = () => null;
+  resetLibrary();
   resetAudioView();
   forgetDeckNames();
   forgetOpgg();
@@ -185,6 +188,36 @@ test('radio: nine tracks; playlist wraps, shuffle never repeats the current one,
 test('prefs: radio track, mode and the open ops tab are kept and checked', () => {
   expect(sanitizePrefs({ radioTrack: 'acid-fog', radioMode: 'shuffle', opsTab: 'radio' })).toMatchObject({ radioTrack: 'acid-fog', radioMode: 'shuffle', opsTab: 'radio' });
   expect(sanitizePrefs({ radioTrack: '../x', radioMode: 'loud', opsTab: 'admin' })).toMatchObject({ radioTrack: 'planters-trace', radioMode: 'repeat', opsTab: 'session' });
+  expect(sanitizePrefs({}).radioOff).toEqual([]);
+  expect(sanitizePrefs({ radioOff: ['acid-fog', '../x', 7, 'acid-fog', 'user-1'] }).radioOff).toEqual(['acid-fog', 'user-1']);
+  expect(sanitizePrefs({ radioOff: 'acid-fog' }).radioOff).toEqual([]);
+});
+
+test('radio marks: unticked tracks are skipped by next, previous, the playlist and shuffle; the last one stays on', () => {
+  setTrackOn('heart-crumbles', false);
+  setTrackOn('growth-gaze-crawl', false);
+  expect(isOn('heart-crumbles')).toBe(false);
+  expect(onAir()).toHaveLength(7);
+  expect(nextTrackId('playlist', 'planters-trace')).toBe('day-for-ourselves');
+  expect(nextTrackId('playlist', 'day-for-ourselves', -1)).toBe('planters-trace');
+  expect(nextTrackId('playlist', 'heart-crumbles')).toBe('day-for-ourselves');
+  for (const r of [0, 0.2, 0.5, 0.99]) expect(['heart-crumbles', 'growth-gaze-crawl', 'planters-trace']).not.toContain(nextTrackId('shuffle', 'planters-trace', 1, () => r));
+  setTrackOn('heart-crumbles', true);
+  expect(nextTrackId('playlist', 'planters-trace')).toBe('heart-crumbles');
+  expect(prefs.value.radioOff).toEqual(['growth-gaze-crawl']);
+
+  playTrack('acid-fog');
+  setTrackOn('acid-fog', false);
+  expect(currentTrack().id).toBe('joyous-now');
+  playTrack('acid-fog');
+  expect(isOn('acid-fog')).toBe(true);
+  expect(currentTrack().id).toBe('acid-fog');
+
+  for (const t of TRACKS) setTrackOn(t.id, false);
+  expect(onAir().map((t) => t.id)).toEqual(['like-starlight']);
+  expect(currentTrack().id).toBe('like-starlight');
+  expect(nextTrackId('playlist', 'like-starlight')).toBe('like-starlight');
+  expect(nextTrackId('shuffle', 'like-starlight', 1, () => 0.5)).toBe('like-starlight');
 });
 
 function stubFetch(routes: Record<string, unknown>) {
@@ -325,6 +358,103 @@ test('ops radio: picking a track or a mode changes what plays; the clock shows t
   expect(host.querySelectorAll('.ef-radio-levels .rlc-st-line')).toHaveLength(2);
   act(() => [...host.querySelectorAll<HTMLButtonElement>('.ef-radio-controls .ef-deck-link')].find((b) => b.textContent === 'NEXT ›')!.click());
   expect(currentTrack().id).toBe('verdant-tubes');
+});
+
+test('ops radio: ADD MUSIC puts the picked audio files in the list and says what it refused; the cross takes a track out', async () => {
+  prefs.value = { ...DEFAULT_PREFS, opsTab: 'radio' };
+  stubFetch(BASE_ROUTES);
+  const vault = vaults.memoryVault();
+  vi.spyOn(vaults, 'openVault').mockResolvedValue(vault);
+  class FakeAudio {
+    preload = '';
+    duration = 187;
+    onloadedmetadata: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    removeAttribute(): void {}
+    set src(_: string) {
+      queueMicrotask(() => this.onloadedmetadata?.());
+    }
+  }
+  vi.stubGlobal('Audio', FakeAudio);
+  const urls = URL as unknown as Record<string, unknown>;
+  const kept = { make: urls.createObjectURL, drop: urls.revokeObjectURL };
+  urls.createObjectURL = () => 'blob:x';
+  urls.revokeObjectURL = () => {};
+  const audioSettings = signal(ready({ schemaVersion: 5, data: { musicVolume: 50, masterVolume: 80 } })) as unknown as Lcu['audioSettings'];
+  act(() => render(<Ops lcu={opsLcu({ audioSettings })} />, host));
+  await settle();
+  const rows = () => [...host.querySelectorAll<HTMLButtonElement>('.ef-radio-list .ef-radio-row')];
+  const head = () => host.querySelector('.ef-radio-list .ef-deck-head span')!.textContent;
+  const report = () => host.querySelector('.ef-radio-report')!.textContent!;
+  expect(head()).toBe('TRACKLIST  //  9 TRACKS');
+  expect(host.querySelector('.ef-radio-add')!.textContent).toBe('+ ADD MUSIC');
+  expect(host.querySelector('.ef-radio-drop')).toBeNull();
+  expect(report()).toBe('Only ticked tracks play. + ADD MUSIC puts your own audio files in the list. They are kept on this PC and stay after a restart.');
+  const input = host.querySelector<HTMLInputElement>('.ef-radio-list input[type="file"]')!;
+  expect(input.multiple).toBe(true);
+  expect(input.hidden).toBe(true);
+  Object.defineProperty(input, 'files', { value: [new File(['a'], 'Lupa - Running.mp3', { type: 'audio/mpeg' }), new File(['b'], 'notes.txt', { type: 'text/plain' })], configurable: true });
+  act(() => void input.dispatchEvent(new Event('change', { bubbles: true })));
+  await settle();
+  await settle();
+  urls.createObjectURL = kept.make;
+  urls.revokeObjectURL = kept.drop;
+  expect(head()).toBe('TRACKLIST  //  10 TRACKS');
+  expect(report()).toBe("Added 1 track.\nnotes.txt: not an audio file.\nThis client can't keep added tracks: they last until it closes.");
+  const mine = rows()[9]!;
+  expect(mine.querySelector('b')!.textContent).toBe('Running');
+  expect(mine.querySelector('em')!.textContent).toBe('My music · Lupa');
+  expect(mine.querySelector('time')!.textContent).toBe('3:07');
+  expect((await vault.list()).map((t) => t.title)).toEqual(['Running']);
+  act(() => mine.click());
+  expect(prefs.value.radioTrack).toMatch(/^user-/);
+  expect(host.querySelector('.ef-radio-title b')!.textContent).toBe('Running');
+  expect(host.querySelector('.ef-radio-title small')!.textContent).toBe('My music · Lupa');
+  const marks = () => [...host.querySelectorAll<HTMLInputElement>('.ef-radio-list .ef-radio-mark')];
+  act(() => marks()[9]!.click());
+  expect(prefs.value.radioOff).toHaveLength(1);
+  expect(currentTrack().id).toBe('planters-trace');
+  expect(head()).toBe('TRACKLIST  //  9 OF 10 ON');
+  const drop = host.querySelector<HTMLButtonElement>('.ef-radio-drop')!;
+  expect(drop.getAttribute('aria-label')).toBe('Remove Running');
+  act(() => drop.click());
+  await settle();
+  expect(rows()).toHaveLength(9);
+  expect(prefs.value.radioOff).toEqual([]);
+  expect(currentTrack().id).toBe('planters-trace');
+  expect(await vault.list()).toEqual([]);
+});
+
+test('ops radio: every track has a tick box; Endfield tracks can only be unticked, never removed; picking an unticked one ticks it', async () => {
+  prefs.value = { ...DEFAULT_PREFS, opsTab: 'radio' };
+  stubFetch(BASE_ROUTES);
+  const audioSettings = signal(ready({ schemaVersion: 5, data: { musicVolume: 50, masterVolume: 80 } })) as unknown as Lcu['audioSettings'];
+  act(() => render(<Ops lcu={opsLcu({ audioSettings })} />, host));
+  await settle();
+  const marks = () => [...host.querySelectorAll<HTMLInputElement>('.ef-radio-list .ef-radio-mark')];
+  const items = () => [...host.querySelectorAll<HTMLLIElement>('.ef-radio-list li')];
+  const head = () => host.querySelector('.ef-radio-list .ef-deck-head span')!.textContent;
+  expect(marks()).toHaveLength(9);
+  expect(marks().every((m) => m.checked && !m.disabled)).toBe(true);
+  expect(marks()[1]!.getAttribute('aria-label')).toBe('Play The Heart Crumbles');
+  expect(host.querySelector('.ef-radio-drop')).toBeNull();
+  act(() => marks()[1]!.click());
+  expect(prefs.value.radioOff).toEqual(['heart-crumbles']);
+  expect(marks()[1]!.checked).toBe(false);
+  expect(items()[1]!.dataset.off).toBe('true');
+  expect(items()[0]!.dataset.off).toBeUndefined();
+  expect(head()).toBe('TRACKLIST  //  8 OF 9 ON');
+  act(() => [...host.querySelectorAll<HTMLButtonElement>('.ef-radio-controls .ef-deck-link')].find((b) => b.textContent === 'NEXT ›')!.click());
+  expect(currentTrack().id).toBe('growth-gaze-crawl');
+  act(() => host.querySelectorAll<HTMLButtonElement>('.ef-radio-list .ef-radio-row')[1]!.click());
+  expect(currentTrack().id).toBe('heart-crumbles');
+  expect(prefs.value.radioOff).toEqual([]);
+  expect(head()).toBe('TRACKLIST  //  9 TRACKS');
+  for (let i = 0; i < 8; i++) act(() => marks()[i]!.click());
+  expect(head()).toBe('TRACKLIST  //  1 OF 9 ON');
+  expect(marks()[8]!.checked).toBe(true);
+  expect(marks()[8]!.disabled).toBe(true);
+  expect(currentTrack().id).toBe('like-starlight');
 });
 
 test('after a game the LP is read again once things settle, so each game gets its own mark', async () => {

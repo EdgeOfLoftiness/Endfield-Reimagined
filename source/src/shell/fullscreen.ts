@@ -9,6 +9,28 @@ let leavingForRiot = false;
 let disarm: (() => void) | null = null;
 
 const want = () => shown.value && prefs.value.fullscreen && prefs.value.fullscreenOn;
+const minimized = (doc: Document) => doc.visibilityState === 'hidden';
+
+type Exit = (this: Document) => unknown;
+
+function keepThroughClientShow(doc: Document): () => void {
+  const host = doc as Document & { webkitExitFullscreen?: Exit };
+  const original = host.webkitExitFullscreen;
+  if (typeof original !== 'function') return () => {};
+  const own = Object.getOwnPropertyDescriptor(doc, 'webkitExitFullscreen');
+  Object.defineProperty(doc, 'webkitExitFullscreen', {
+    configurable: true,
+    writable: true,
+    value: function (this: Document) {
+      if (want() && doc.fullscreenElement === doc.documentElement) return undefined;
+      return original.call(this);
+    },
+  });
+  return () => {
+    if (own) Object.defineProperty(doc, 'webkitExitFullscreen', own);
+    else delete host.webkitExitFullscreen;
+  };
+}
 
 function request(doc: Document, warn: boolean): Promise<void> {
   const r = doc.documentElement.requestFullscreen?.() ?? Promise.reject(new Error('no Fullscreen API'));
@@ -55,7 +77,7 @@ export function startFullscreen(doc: Document = document): () => void {
       full = [view.outerWidth, view.outerHeight];
       return;
     }
-    if (leavingForRiot) {
+    if (leavingForRiot || minimized(doc)) {
       leavingForRiot = false;
       if (want()) arm(doc);
       return;
@@ -63,11 +85,12 @@ export function startFullscreen(doc: Document = document): () => void {
     if (prefs.value.fullscreenOn) setPrefs({ fullscreenOn: false });
   };
   doc.addEventListener('fullscreenchange', onChange);
+  const releaseExit = keepThroughClientShow(doc);
   let check: ReturnType<typeof setTimeout> | undefined;
   const onResize = () => {
     clearTimeout(check);
     check = setTimeout(() => {
-      if (!doc.fullscreenElement) return;
+      if (!doc.fullscreenElement || minimized(doc)) return;
       const w = view.outerWidth;
       const h = view.outerHeight;
       if (w >= full[0] - 8 && h >= full[1] - 8) {
@@ -96,6 +119,7 @@ export function startFullscreen(doc: Document = document): () => void {
     stop();
     disarm?.();
     doc.removeEventListener('fullscreenchange', onChange);
+    releaseExit();
     view.removeEventListener('resize', onResize);
     clearTimeout(check);
   };

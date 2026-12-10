@@ -1,11 +1,11 @@
-import { t as __esmMin } from "./rolldown-runtime.js";
+import { n as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n, r as locale } from "./i18n.js";
 import { S as init_preact, f as T, h as init_hooks, l as A, m as d, n as u, t as init_jsxRuntime, u as F, w as x, x as W } from "./vendor.js";
 import { A as Rank, M as init_Rank, P as statsOf, _ as local, b as viewWidth, d as init_RoleIcon, f as roleOf, h as init_geometry, m as useDecoded, p as init_useDecoded, u as RoleIcon, v as localRect, y as viewHeight } from "./ui.js";
 import { i as getJson, o as init_data } from "./screens-profile.js";
-import { at as init_storage, ot as readSetting, st as writeSetting } from "./shell.js";
-import { d as init_format, f as positionKey } from "./screens-lobby.js";
-import { d as displayedChampion, f as flatActions, p as init_logic, t as NO_BAN_ICON } from "./screens-champselect.js";
+import { Ct as writeSetting, St as readSetting, xt as init_storage } from "./shell.js";
+import { _ as init_format, d as init_Voice, u as VoiceMark, v as positionKey } from "./screens-lobby.js";
+import { b as flatActions, l as NO_BAN_ICON, x as init_logic, y as displayedChampion } from "./screens-champselect.js";
 
 function summarize(games) {
 	let k = 0;
@@ -445,6 +445,7 @@ function Slot({ cell, acting, left, intent, local, champions, spells, name, spla
 								class: "rlc-cs-you",
 								children: t("socYou")
 							}) : null,
+							u(VoiceMark, { ids: voiceIds(cell) }),
 							brave ? u(Badge, { kind: "brave" }) : locked && crowd?.has(cell.championId) ? u(Badge, { kind: "crowd" }) : null
 						]
 					}),
@@ -513,6 +514,16 @@ function Foe({ cell, index, acting, left, champions, splash }) {
 		})]
 	});
 }
+function voiceLabels(cells, champions) {
+	const out = new Map();
+	cells.forEach((cell, i) => {
+		const lane = positionKey((cell.assignedPosition ?? "").toUpperCase());
+		const champ = champions.get(displayedChampion(cell)?.championId ?? 0)?.name;
+		const label = cell.nameVisibilityType === "HIDDEN" ? lane ? t(lane) : champ || `${t("csAlly")} ${i + 1}` : cell.gameName || "";
+		if (label) for (const id of voiceIds(cell)) out.set(id, label);
+	});
+	return out;
+}
 function useCellName(cell, name) {
 	const [found, setFound] = d(null);
 	const direct = cell.gameName || null;
@@ -563,7 +574,7 @@ function PlayerLine({ puuid, queue }) {
 		]
 	});
 }
-var SUBTEAMS, SUBTEAM_NAME, BRAVERY_ICON, BRAVERY_BG, subteamLabel, CARD_FX_MS, stateOf, foeName, pct, dec;
+var SUBTEAMS, SUBTEAM_NAME, BRAVERY_ICON, BRAVERY_BG, subteamLabel, CARD_FX_MS, stateOf, voiceIds, foeName, pct, dec;
 function init_Teams() {
 	return (init_Teams = __esmMin((() => {
 		init_hooks();
@@ -575,6 +586,7 @@ function init_Teams() {
 		init_recent();
 		init_useDecoded();
 		init_fx();
+		init_Voice();
 		init_jsxRuntime();
 		SUBTEAMS = [
 			"Poro",
@@ -604,6 +616,7 @@ function init_Teams() {
 		};
 		CARD_FX_MS = 900;
 		stateOf = (shown, brave = false) => brave || shown?.locked ? "locked" : shown ? "hover" : "empty";
+		voiceIds = (cell) => [cell.puuid, cell.obfuscatedPuuid].filter((id) => !!id);
 		foeName = (cell, index) => cell.nameVisibilityType !== "HIDDEN" && cell.gameName || `${t("csEnemy")} ${index + 1}`;
 		pct = (x) => new Intl.NumberFormat(locale(), {
 			style: "percent",
@@ -1000,4 +1013,4 @@ function init_Drawer() {
 	})))();
 }
 
-export { usePulse as S, init_fx as _, init_Drawer as a, useChangePulse as b, ArenaTeams as c, Badge as d, Team as f, useCellName as g, subteamLabel as h, LANES as i, BRAVERY_BG as l, init_Teams as m, Drawer as n, useGridControls as o, foeName as p, GridControls as r, useMasteryPoints as s, ChampionGrid as t, BRAVERY_ICON as u, useBanReveal as v, useLockEvent as x, useBraveryEvent as y };
+export { useLockEvent as C, useChangePulse as S, voiceIds as _, init_Drawer as a, useBanReveal as b, ArenaTeams as c, Badge as d, Team as f, useCellName as g, subteamLabel as h, LANES as i, BRAVERY_BG as l, init_Teams as m, Drawer as n, useGridControls as o, foeName as p, GridControls as r, useMasteryPoints as s, ChampionGrid as t, BRAVERY_ICON as u, voiceLabels as v, usePulse as w, useBraveryEvent as x, init_fx as y };

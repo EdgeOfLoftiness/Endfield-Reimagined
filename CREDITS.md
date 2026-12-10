@@ -116,6 +116,8 @@ Both under the SIL Open Font License 1.1 (`endfield/fonts/OFL.txt`).
   *Arknights: Endfield — Zeroth Directive Original Soundtrack, Vol. 1*.
 - `endfield/audio/background-loop.ogg`: "The Planter's Trace" by Metal Scar Radio and Hybrid, from the same album, cut to
   loop seamlessly as the client's background music.
+- `endfield/audio/rank-ceremony.ogg` (a local file, not distributed with this project): "Call of Silence" by Hiroyuki
+  Sawano, from the *Attack on Titan Season 2* soundtrack.
 - `endfield/audio/radio/*.webm`, the Radio tracks:
   - "The Heart Crumbles" by Metal Scar Radio, Ceru_ and Christian Wright (*Homecoming Original Soundtrack*)
   - "Growth/Gaze & Crawl" by Metal Scar Radio and Hybrid (*Meeting You in the World o'Shrooms Original Soundtrack*)
@@ -131,7 +133,8 @@ The music belongs to Hypergryph / Gryphline and is not covered by the MIT licens
 
 ## Game assets and trademarks
 
-- The 2019 ranked emblems (`endfield/img/oldranks`) are Riot Games assets. League of Legends is a trademark of Riot Games, Inc.
+- The 2019 ranked emblems (`endfield/img/oldranks`) and the 2019 promotion animation with its sound (`endfield/rankup`) are Riot Games assets. League of Legends is a trademark of Riot Games, Inc.
+- The promotion animation is played with lottie-web by Airbnb (https://github.com/airbnb/lottie-web), under the MIT license.
 - The Endfield logo (`endfield/img/endfield-logo.png`) and the Arknights: Endfield name belong to Hypergryph / Gryphline.
 - Endfield Reimagined is a fan project. It is not endorsed by or affiliated with Riot Games, Hypergryph or Gryphline.
 

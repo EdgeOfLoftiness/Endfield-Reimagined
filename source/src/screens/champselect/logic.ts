@@ -31,6 +31,16 @@ export function myTurn(session: Session): MyTurn | null {
   return action ? { action, kind: action.type as 'ban' | 'pick' } : null;
 }
 
+export function pickIntent(session: Session): MyTurn | null {
+  const phase = session.timer?.phase;
+  if (phase !== 'PLANNING' && phase !== 'BAN_PICK') return null;
+  const mine = flatActions(session).filter((a) => a.actorCellId === session.localPlayerCellId);
+  const pick = mine.find((a) => a.type === 'pick' && !a.completed);
+  if (!pick) return null;
+  if (phase === 'BAN_PICK' && mine.some((a) => a.isInProgress && !a.completed && (a.type === 'ban' || a.type === 'pick'))) return null;
+  return { action: pick, kind: 'intent' };
+}
+
 export function selectPhase(session: Session): SelectPhase {
   switch (session.timer?.phase) {
     case 'FINALIZATION':

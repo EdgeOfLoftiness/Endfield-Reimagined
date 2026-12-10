@@ -140,9 +140,11 @@ test('action asks for confirmation, crafts through the recipe with the items inv
   expect(JSON.parse(call[1].body)).toEqual(['CHEST_generic', 'MATERIAL_key']);
   const menu = fetchMock.mock.calls.find((c) => String(c[0]).endsWith('/CHEST_generic/context-menu'))!;
   expect(menu[1]?.method ?? 'GET').toBe('GET');
-  expect(root.querySelector('.rlc-reveal-chest img')!.getAttribute('src')).toBe('/t/CHEST_generic.png');
-  act(() => root.querySelector<HTMLElement>('.rlc-reveal')!.click());
-  expect(root.querySelector('.rlc-lt-reveal')!.textContent).toContain('Ahri skin');
+  expect(root.querySelector('.ef-case')!.getAttribute('data-phase')).toBe('open');
+  expect(root.querySelector('.ef-cs-crate')!.getAttribute('src')).toBe('/t/CHEST_generic.png');
+  expect(root.querySelector('.ef-cs-reveal')).toBeNull();
+  act(() => root.querySelector<HTMLElement>('.ef-case')!.click());
+  expect(root.querySelector('.ef-cs-reveal')!.textContent).toContain('Ahri skin');
 });
 
 test('cancelling the confirmation crafts nothing', async () => {
@@ -245,7 +247,10 @@ test('reroll: picks 3 pieces (fill automatically), confirms and sends the 3 loot
   expect(crafts()[0]![0]).toBe('/lol-loot/v1/recipes/SKIN_reroll/craft?repeat=1');
   expect(JSON.parse(crafts()[0]![1].body)).toEqual([VIEGO, SHEN, SHEN]);
   expect(root.querySelector('.rlc-lt-reroll')).toBeNull();
-  expect(root.querySelector('.rlc-lt-reveal')!.textContent).toContain('New skin');
+  expect(root.querySelector('.ef-cs-name b')!.textContent).toBe('Skin reroll');
+  expect(root.querySelectorAll('.ef-cs-shard')).toHaveLength(3);
+  act(() => root.querySelector<HTMLElement>('.ef-case')!.click());
+  expect(root.querySelector('.ef-cs-reveal')!.textContent).toContain('New skin');
 });
 
 test('reroll: manual pick respects the quantity; removing from the slot returns the piece', async () => {
@@ -300,8 +305,8 @@ test("chest without an LCU name uses the client's own text; the reveal adds up w
   const pl = (lootId: string, itemDesc: string, rarity = 'DEFAULT') => ({ lootId, itemDesc, localizedName: '', tilePath: `/t/${lootId}.png`, rarity });
   const r = { added: [{ deltaCount: 1, playerLoot: pl('CHAMPION_RENTAL_1', 'Annie') }, { deltaCount: 1, playerLoot: pl('CHAMPION_RENTAL_1', 'Annie') }], removed: [], redeemed: [{ deltaCount: 1, playerLoot: pl('EMOTE_9', 'Poro', 'MYTHIC') }] };
   expect(revealItems(r as never)).toEqual([
-    { name: 'Annie', art: '/t/CHAMPION_RENTAL_1.png', count: 2, chase: false },
-    { name: 'Poro', art: '/t/EMOTE_9.png', count: 1, chase: true },
+    { name: 'Annie', art: '/t/CHAMPION_RENTAL_1.png', count: 2, chase: false, rank: -1 },
+    { name: 'Poro', art: '/t/EMOTE_9.png', count: 1, chase: true, rank: 2 },
   ]);
 });
 

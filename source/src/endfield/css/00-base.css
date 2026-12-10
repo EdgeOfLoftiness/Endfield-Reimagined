@@ -134,7 +134,7 @@ $R ::-webkit-scrollbar-track { background: transparent; }
 $R .rlc-cv-sec, $R .rlc-rc-group-title, $R .rlc-lt-section h3, $R .rlc-sto-sec, $R .rlc-st-group h3,
 $R .rlc-st-card h3, $R .rlc-ev-missions h3, $R .rlc-ev-clash h3, $R .rlc-ev-rows, $R .rlc-clash h3,
 $R .rlc-honor-team h3, $R .rlc-cs-team-title, $R .rlc-cs-bench-label, $R .rlc-cs-rounds-title,
-$R .rlc-cs-flow-label, $R .rlc-cs-stage-sub, $R .rlc-invite-title,
+$R .rlc-cs-stage-sub, $R .rlc-invite-title,
 $R .rlc-rp-section legend, $R .rlc-tabs-text button, $R .rlc-vt-kicker, $R .rlc-cn-kicker, $R .rlc-ctx-toggle,
 $R .rlc-voice-pop-title, $R .rlc-st-bg h3, $R .rlc-arena-head, $R .rlc-lt-rarity {
   font-family: var(--ef-wide);

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { action, arenaSession, cell, session } from '../../test/fixtures';
-import { actingCells, allyWants, arenaBanCells, arenaPickOrder, arenaSubteams, arenaTeamSize, banIntents, banPhase, banSlots, bansByTeam, displayedChampion, flatActions, laneOpponent, myTurn, remainingSeconds, selectPhase, unavailable, watching } from './logic';
+import { actingCells, allyWants, arenaBanCells, arenaPickOrder, arenaSubteams, arenaTeamSize, banIntents, banPhase, banSlots, bansByTeam, displayedChampion, flatActions, laneOpponent, myTurn, pickIntent, remainingSeconds, selectPhase, unavailable, watching } from './logic';
 
 test('flatActions flattens the turn groups', () => {
   const s = session({ actions: [[action({ id: 1 })], [action({ id: 2 }), action({ id: 3 })]] });
@@ -68,6 +68,20 @@ test('planning: the turn is declaring intent on the pick action, even with the b
   expect(myTurn(s)).toEqual({ action: expect.objectContaining({ id: 1 }), kind: 'intent' });
   expect(selectPhase(s)).toBe('planning');
   expect(actingCells(s).size).toBe(0);
+});
+
+test('pick intent like Riot: my pending pick whenever I am not banning or picking right now', () => {
+  const planning = { phase: 'PLANNING', adjustedTimeLeftInPhase: 1, totalTimeInPhase: 1, internalNowInEpochMs: 0, isInfinite: false } as never;
+  const intentOn = (id: number) => ({ action: expect.objectContaining({ id }), kind: 'intent' });
+  const pick = action({ id: 6, type: 'pick' });
+  expect(pickIntent(session({ timer: planning, actions: [[action({ id: 0, type: 'ban', isInProgress: true })], [pick]] }))).toEqual(intentOn(6));
+  expect(pickIntent(session({ actions: [[action({ id: 0, type: 'ban', isInProgress: true })], [pick]] }))).toBeNull();
+  expect(pickIntent(session({ actions: [[action({ id: 0, type: 'ban', isInProgress: true, completed: true }), action({ id: 1, actorCellId: 3, type: 'ban', isInProgress: true })], [pick]] }))).toEqual(intentOn(6));
+  expect(pickIntent(session({ actions: [[action({ id: 2, actorCellId: 3, type: 'pick', isInProgress: true })], [pick]] }))).toEqual(intentOn(6));
+  expect(pickIntent(session({ actions: [[action({ id: 6, type: 'pick', isInProgress: true })]] }))).toBeNull();
+  expect(pickIntent(session({ actions: [[action({ id: 6, type: 'pick', completed: true, championId: 103 })]] }))).toBeNull();
+  expect(pickIntent(session({ actions: [[action({ id: 2, actorCellId: 3, type: 'pick', isInProgress: true })]] }))).toBeNull();
+  expect(pickIntent(session({ timer: { phase: 'FINALIZATION' } as never, actions: [[pick]] }))).toBeNull();
 });
 
 test('acting slots: banning or picking, only in-progress actions', () => {

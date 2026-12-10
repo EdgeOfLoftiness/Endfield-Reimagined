@@ -1,6 +1,8 @@
+import { hidesLosses } from '../../lcu/opgg';
 import { getJson } from '../../screens/profile/data';
-import { opggMeta, opggProfile, type OpggChamp, type OpggMeta, type OpggProfile } from '../opgg';
+import { opggMeta, opggProfile, type OpggChamp, type OpggLeague, type OpggMeta, type OpggProfile } from '../opgg';
 import type { ProfilePrefs, QueueFilter } from './prefs';
+import { divisionNumber } from './rankedData';
 
 const REMAKE_SECONDS = 300;
 const CACHE_MS = 3 * 60 * 1000;
@@ -47,12 +49,44 @@ export interface RecentOperator {
   kda: number;
 }
 export type SeasonOperator = OpggChamp & { name: string };
+export type LeagueSource = 'client' | 'opgg';
+export type SeasonLeague = OpggLeague & { rank: LeagueSource; counts: LeagueSource };
 export interface DossierData {
   record: FieldRecord | null;
   top: TopOperator[];
   recent: RecentOperator[];
-  op: (Omit<OpggProfile, 'champs'> & { champs: SeasonOperator[] }) | null;
+  op: (Omit<OpggProfile, 'champs' | 'solo' | 'flex'> & { champs: SeasonOperator[]; solo: SeasonLeague | null; flex: SeasonLeague | null }) | null;
   meta: OpggMeta | null;
+}
+
+export interface ClientLeague {
+  tier?: string;
+  division?: string;
+  leaguePoints?: number;
+  wins?: number;
+  losses?: number;
+}
+
+export function liveLeague(queue: string, op: OpggLeague | null, client: ClientLeague | null | undefined): SeasonLeague | null {
+  const tier = client?.tier && client.tier !== 'NONE' ? client.tier : null;
+  if (!client || !tier) return op && { ...op, rank: 'opgg', counts: 'opgg' };
+  const own = (client.wins ?? 0) + (client.losses ?? 0) > 0 && !hidesLosses(queue, client);
+  if (!own && !op) return null;
+  const wins = own ? (client.wins ?? 0) : op!.wins;
+  const losses = own ? (client.losses ?? 0) : op!.losses;
+  const games = wins + losses;
+  return {
+    tier,
+    division: divisionNumber(client.division),
+    lp: client.leaguePoints ?? 0,
+    wins,
+    losses,
+    games,
+    rate: games ? Math.round((wins / games) * 100) : null,
+    hot: op?.hot ?? false,
+    rank: 'client',
+    counts: own ? 'client' : 'opgg',
+  };
 }
 
 const cache = new Map<string, { at: number; promise: Promise<unknown> }>();
@@ -86,12 +120,13 @@ const kda = (k: number, d: number, a: number) => (k + a) / Math.max(1, d);
 
 export async function dossier(puuid: string, prefs: ProfilePrefs, lite = false): Promise<DossierData> {
   const enc = encodeURIComponent(puuid);
-  const [history, mastery, names, op, meta] = await Promise.all([
+  const [history, mastery, names, op, meta, ranked] = await Promise.all([
     cached<{ games?: { games?: Match[] } }>('history', puuid, `/lol-match-history/v1/products/lol/${enc}/matches`),
     lite ? null : cached<Mastery[]>('mastery', puuid, `/lol-champion-mastery/v1/${enc}/champion-mastery`),
     champions(),
     prefs.opgg ? opggProfile(puuid).catch(() => null) : null,
     prefs.opgg && !lite ? opggMeta().catch(() => null) : null,
+    prefs.opgg ? getJson<{ queueMap?: Record<string, ClientLeague> }>(`/lol-ranked/v1/ranked-stats/${enc}`) : null,
   ]);
   const allowed = QUEUES[prefs.queue] ?? null;
   const games = (history?.games?.games ?? []).filter((g) => (g.gameDuration ?? 0) >= REMAKE_SECONDS && (!allowed || allowed.includes(g.queueId ?? -1))).slice(0, prefs.games);
@@ -141,7 +176,12 @@ export async function dossier(puuid: string, prefs: ProfilePrefs, lite = false):
       .sort((x, y) => y.games - x.games || y.wins - x.wins)
       .slice(0, 3)
       .map((c) => ({ id: c.id, name: nameOf(c.id), games: c.games, wins: c.wins, rate: Math.round((c.wins / c.games) * 100), kda: kda(c.k, c.d, c.a) })),
-    op: op && { ...op, champs: op.champs.slice(0, 3).map((c) => ({ ...c, name: nameOf(c.id) })) },
+    op: op && {
+      ...op,
+      solo: liveLeague('RANKED_SOLO_5x5', op.solo, ranked?.queueMap?.RANKED_SOLO_5x5),
+      flex: liveLeague('RANKED_FLEX_SR', op.flex, ranked?.queueMap?.RANKED_FLEX_SR),
+      champs: op.champs.slice(0, 3).map((c) => ({ ...c, name: nameOf(c.id) })),
+    },
     meta,
   };
 }

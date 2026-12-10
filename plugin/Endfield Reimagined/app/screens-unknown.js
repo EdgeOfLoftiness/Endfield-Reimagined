@@ -1,4 +1,4 @@
-import { t as __esmMin } from "./rolldown-runtime.js";
+import { n as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n } from "./i18n.js";
 import { n as u, t as init_jsxRuntime } from "./vendor.js";
 

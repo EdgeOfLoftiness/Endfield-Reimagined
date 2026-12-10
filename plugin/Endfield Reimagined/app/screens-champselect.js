@@ -1,4 +1,8 @@
-import { t as __esmMin } from "./rolldown-runtime.js";
+import { n as __esmMin } from "./rolldown-runtime.js";
+import { a as t, n as init_i18n } from "./i18n.js";
+import { c as y, h as init_hooks, i as useComputed, l as A, m as d, o as init_signals_core_module, p as b, r as init_signals_module } from "./vendor.js";
+import { d as request, u as init_request } from "./lcu.js";
+import { _ as init_format, v as positionKey } from "./screens-lobby.js";
 
 function myTurn(session) {
 	if (session.timer?.phase === "PLANNING") {
@@ -13,6 +17,18 @@ function myTurn(session) {
 		action,
 		kind: action.type
 	} : null;
+}
+function pickIntent(session) {
+	const phase = session.timer?.phase;
+	if (phase !== "PLANNING" && phase !== "BAN_PICK") return null;
+	const mine = flatActions(session).filter((a) => a.actorCellId === session.localPlayerCellId);
+	const pick = mine.find((a) => a.type === "pick" && !a.completed);
+	if (!pick) return null;
+	if (phase === "BAN_PICK" && mine.some((a) => a.isInProgress && !a.completed && (a.type === "ban" || a.type === "pick"))) return null;
+	return {
+		action: pick,
+		kind: "intent"
+	};
 }
 function selectPhase(session) {
 	switch (session.timer?.phase) {
@@ -225,4 +241,131 @@ function init_logic() {
 	})))();
 }
 
-export { selectPhase as _, arenaPickOrder as a, banIntents as c, displayedChampion as d, flatActions as f, remainingSeconds as g, myTurn as h, arenaBanCells as i, banPhase as l, laneOpponent as m, actingCells as n, arenaSubteams as o, init_logic as p, allyWants as r, arenaTeamSize as s, NO_BAN_ICON as t, banSlots as u, unavailable as v, watching as y };
+function chatSeats(team) {
+	return (team ?? []).map((c) => {
+		const role = (c.assignedPosition ?? "").toUpperCase();
+		return {
+			ids: idsOf$1(c.puuid, c.obfuscatedPuuid, c.summonerId, c.obfuscatedSummonerId),
+			role,
+			champion: laneKey(role) ? 0 : c.championId || c.championPickIntent || 0,
+			name: c.gameName ? c.tagLine ? `${c.gameName}#${c.tagLine}` : c.gameName : ""
+		};
+	}).filter((s) => s.ids.length > 0);
+}
+function speakerOf(seats, m, champions) {
+	const from = new Set(idsOf$1(m.fromPuuid, m.fromObfuscatedPuuid, m.fromSummonerId, m.fromObfuscatedSummonerId));
+	if (!from.size) return null;
+	const seat = seats.find((s) => s.ids.some((id) => from.has(id)));
+	if (!seat) return null;
+	const lane = laneKey(seat.role);
+	const label = lane ? t(lane) : champions.get(seat.champion)?.name ?? "";
+	if (!label) return null;
+	return {
+		label,
+		role: lane ? seat.role : void 0,
+		title: seat.name || void 0
+	};
+}
+function useSpeakers(lcu, on) {
+	const key = useComputed(() => JSON.stringify(chatSeats(lcu.champSelect.value.data?.myTeam)));
+	const seats = b(() => on ? JSON.parse(key.value) : [], [on, key.value]);
+	const [champions, setChampions] = d(NO_CHAMPIONS);
+	const needChampions = seats.some((s) => s.champion > 0);
+	A(() => {
+		if (!needChampions || champions.size) return;
+		let live = true;
+		lcu.game.champions().then((map) => live && setChampions(map)).catch(() => {});
+		return () => void (live = false);
+	}, [needChampions]);
+	return b(() => seats.length ? (m) => speakerOf(seats, m, champions) : void 0, [seats, champions]);
+}
+var idsOf$1, laneKey, NO_CHAMPIONS;
+function init_chatSeats() {
+	return (init_chatSeats = __esmMin((() => {
+		init_signals_module();
+		init_hooks();
+		init_i18n();
+		init_format();
+		idsOf$1 = (...values) => values.filter((v) => v !== void 0 && v !== null && v !== "" && v !== 0).map(String);
+		laneKey = (role) => role === "FILL" ? null : positionKey(role);
+		NO_CHAMPIONS = new Map();
+	})))();
+}
+
+async function load() {
+	try {
+		const r = await fetch(MUTED_PLAYERS);
+		const list = r.ok ? await r.json() : null;
+		if (Array.isArray(list)) mutedPlayers.value = list;
+	} catch {
+		return;
+	}
+}
+function watchMuted(lcu) {
+	load();
+	const off = lcu.events.onPrefix(MUTED_PLAYERS, (_uri, eventType, data) => {
+		if (eventType === "Delete") mutedPlayers.value = [];
+		else if (Array.isArray(data)) mutedPlayers.value = data;
+	});
+	return () => {
+		off();
+		mutedPlayers.value = [];
+		since.clear();
+	};
+}
+async function toggleMuted(who) {
+	const was = isMuted(who, mutedPlayers.peek());
+	await request("POST", TOGGLE_MUTED, {
+		summonerId: who.summonerId ?? 0,
+		puuid: who.puuid ?? "",
+		obfuscatedSummonerId: who.obfuscatedSummonerId ?? 0,
+		obfuscatedPuuid: who.obfuscatedPuuid ?? ""
+	});
+	const rest = mutedPlayers.peek().filter((p) => !same(p, who));
+	mutedPlayers.value = was ? rest : [...rest, {
+		puuid: who.puuid,
+		summonerId: who.summonerId,
+		obfuscatedPuuid: who.obfuscatedPuuid,
+		obfuscatedSummonerId: who.obfuscatedSummonerId
+	}];
+	for (const id of idsOf(who)) if (was) since.delete(id);
+	else since.set(id, Date.now());
+	load();
+	return !was;
+}
+function mutedMessage(m) {
+	const from = {
+		puuid: m.fromPuuid,
+		obfuscatedPuuid: m.fromObfuscatedPuuid,
+		summonerId: m.fromSummonerId,
+		obfuscatedSummonerId: m.fromObfuscatedSummonerId
+	};
+	if (!isMuted(from)) return false;
+	const at = idsOf(from).map((id) => since.get(id)).find((v) => v !== void 0);
+	const sent = m.timestamp ? new Date(m.timestamp).getTime() : NaN;
+	return at === void 0 || Number.isNaN(sent) || sent >= at;
+}
+var MUTED_PLAYERS, TOGGLE_MUTED, idsOf, same, mutedPlayers, since, isMuted;
+function init_muted() {
+	return (init_muted = __esmMin((() => {
+		init_signals_module();
+		init_request();
+		MUTED_PLAYERS = "/lol-champ-select/v1/muted-players";
+		TOGGLE_MUTED = "/lol-champ-select/v1/toggle-player-muted";
+		idsOf = (p) => [
+			p.puuid,
+			p.obfuscatedPuuid,
+			p.summonerId,
+			p.obfuscatedSummonerId
+		].filter((v) => v !== void 0 && v !== null && v !== "" && v !== 0).map(String);
+		same = (a, b) => {
+			const ids = new Set(idsOf(a));
+			return idsOf(b).some((id) => ids.has(id));
+		};
+		mutedPlayers = y([]);
+		since = new Map();
+		isMuted = (who, list = mutedPlayers.value) => idsOf(who).length > 0 && list.some((p) => same(p, who));
+	})))();
+}
+
+export { myTurn as C, unavailable as D, selectPhase as E, watching as O, laneOpponent as S, remainingSeconds as T, banPhase as _, toggleMuted as a, flatActions as b, useSpeakers as c, allyWants as d, arenaBanCells as f, banIntents as g, arenaTeamSize as h, mutedPlayers as i, NO_BAN_ICON as l, arenaSubteams as m, isMuted as n, watchMuted as o, arenaPickOrder as p, mutedMessage as r, init_chatSeats as s, init_muted as t, actingCells as u, banSlots as v, pickIntent as w, init_logic as x, displayedChampion as y };

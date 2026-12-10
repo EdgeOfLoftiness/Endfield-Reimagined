@@ -1,4 +1,4 @@
-import { t as __esmMin } from "./rolldown-runtime.js";
+import { n as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n } from "./i18n.js";
 import { a as g, c as y, o as init_signals_core_module, r as init_signals_module } from "./vendor.js";
 import { i as getJson, o as init_data } from "./screens-profile.js";
@@ -401,4 +401,4 @@ function init_lcu() {
 	})))();
 }
 
-export { supports as a, LcuError as c, loadEndpoints as i, init_request as l, init_lcu as n, init_opgg as o, init_capabilities as r, withLosses as s, createLcu as t, request as u };
+export { supports as a, withLosses as c, request as d, loadEndpoints as i, LcuError as l, init_lcu as n, hidesLosses as o, init_capabilities as r, init_opgg as s, createLcu as t, init_request as u };

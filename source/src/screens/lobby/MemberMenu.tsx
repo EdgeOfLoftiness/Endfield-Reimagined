@@ -7,6 +7,7 @@ import { localRect, viewHeight, viewWidth } from '../../ui/geometry';
 export interface MenuItem {
   label: string;
   run: () => void;
+  heading?: boolean;
 }
 
 interface Place {
@@ -82,19 +83,25 @@ function MenuList({ items, close, place }: { items: MenuItem[]; close: () => voi
         }}
       />
       <div class="rlc-menu" role="menu" data-floating={place ? 'true' : undefined} style={style}>
-        {items.map((item) => (
-          <button
-            type="button"
-            role="menuitem"
-            key={item.label}
-            onClick={() => {
-              close();
-              item.run();
-            }}
-          >
-            {item.label}
-          </button>
-        ))}
+        {items.map((item) =>
+          item.heading ? (
+            <p key={item.label} class="rlc-menu-head">
+              {item.label}
+            </p>
+          ) : (
+            <button
+              type="button"
+              role="menuitem"
+              key={item.label}
+              onClick={() => {
+                close();
+                item.run();
+              }}
+            >
+              {item.label}
+            </button>
+          ),
+        )}
       </div>
     </>
   );

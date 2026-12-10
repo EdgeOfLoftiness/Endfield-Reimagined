@@ -219,16 +219,18 @@ test('general: startup choice as buttons', () => {
   expect(prefs.value).toMatchObject({ openOnStart: false });
 });
 
-test('general: the all game modes switch writes the preference', () => {
-  expect(sanitizePrefs({}).allModes).toBe(false);
-  expect(sanitizePrefs({ allModes: 'yes' }).allModes).toBe(false);
+test('general: the all game modes switch is on by default and writes the preference', () => {
+  expect(sanitizePrefs({}).showAllModes).toBe(true);
+  expect(sanitizePrefs({ showAllModes: 'yes' }).showAllModes).toBe(true);
+  expect(sanitizePrefs({ allModes: false }).showAllModes).toBe(true);
+  expect(sanitizePrefs({ showAllModes: false }).showAllModes).toBe(false);
   mount();
   area('general');
-  expect(sw('All game modes').checked).toBe(false);
+  expect(sw('All game modes').checked).toBe(true);
   act(() => sw('All game modes').click());
-  expect(prefs.value.allModes).toBe(true);
+  expect(prefs.value.showAllModes).toBe(false);
   act(() => {
-    prefs.value = { ...prefs.value, allModes: false };
+    prefs.value = { ...prefs.value, showAllModes: true };
   });
 });
 

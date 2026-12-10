@@ -16,8 +16,10 @@ beforeEach(() => {
   root = document.body.appendChild(document.createElement('div'));
   fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
   vi.stubGlobal('fetch', fetchMock);
+  prefs.value = { ...DEFAULT_PREFS, showAllModes: false };
 });
 afterEach(() => {
+  prefs.value = DEFAULT_PREFS;
   render(null, root);
   root.remove();
   vi.unstubAllGlobals();
@@ -139,8 +141,8 @@ test("Classic Rift and Other modes have no card; opening on one of their queues 
   expect(btn('Normal').getAttribute('aria-pressed')).toBe('true');
 });
 
-test('with All game modes on, Classic Rift, Other modes and Co-op vs. AI are back', () => {
-  prefs.value = { ...prefs.value, allModes: true };
+test('by default All game modes is on: Classic Rift, Other modes and Co-op vs. AI are shown', () => {
+  prefs.value = DEFAULT_PREFS;
   mount({
     queues: [queue({ id: 870, name: 'Intro', gameSelectCategory: 'kVersusAI' }), queue({ id: 400, name: 'Normal' }), queue({ id: 3100, name: 'Swiftplay Classic', gameSelectModeGroup: 'kJade' }), queue({ id: 900, name: 'URF', gameSelectModeGroup: 'kOther' })],
     current: 3100,
@@ -150,7 +152,6 @@ test('with All game modes on, Classic Rift, Other modes and Co-op vs. AI are bac
   expect(btn('Swiftplay Classic').getAttribute('aria-pressed')).toBe('true');
   act(() => btn("Summoner's Rift").click());
   expect([...root.querySelectorAll('.rlc-queue-cat')].map((c) => c.textContent)).toEqual(['PvP', 'Co-op vs. AI']);
-  prefs.value = DEFAULT_PREFS;
 });
 
 test('while the sheet is open the app root is marked so the screen below hides', () => {

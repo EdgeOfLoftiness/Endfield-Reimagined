@@ -16,7 +16,7 @@ import { queueGroup } from '../screens/modes/queues';
 import { applyTheme, mediaUrl } from '../theme/apply';
 import type { ThemeEngine } from '../theme/engine';
 import { MediaBackground } from '../ui/MediaBackground';
-import { profileRequest, storeRequest } from './nav';
+import { opsRequest, profileRequest, storeRequest } from './nav';
 import { Rail } from '../ui/Rail';
 import { Boundary, RECOVERY, Safe, ScreenBoundary } from './Boundary';
 import { enabled, hideRiot, shown as layerShown } from './layer';
@@ -27,7 +27,7 @@ import { Rewards } from './overlays/Rewards';
 import { ReadyCheckOverlay, ReadyCheckPreview, readyCheckPreview, showReadyCheck } from './overlays/ReadyCheck';
 import { screenFor, type Screen } from './router';
 import { readSetting } from './storage';
-import { prefs } from './prefs';
+import { prefs, setPrefs } from './prefs';
 import { freezeRiot, isLite, liteAuto } from './perf';
 import { ChatDock } from '../screens/social/Chat';
 import { ContextChat, roomChatOpen, type RoomJoin } from '../screens/social/ContextChat';
@@ -46,6 +46,8 @@ import { useBackground } from './useBackground';
 import { useSound } from './sound';
 import { Ops } from '../endfield/ops/Ops';
 import { useLpWatch } from '../endfield/home/lpWatch';
+import { Notices } from '../endfield/celebrate/Celebrations';
+import { operatorName } from '../endfield/rank/RankNotices';
 import { WindowBar } from './WindowBar';
 import { bootStatus, hideBoot } from './boot';
 import { exposeShell } from './devhook';
@@ -160,6 +162,13 @@ export function App({ root, lcu, themes, base, focused, dom, screens = { home: H
     setStoreChampion(buyChampion);
     setView('store');
   }, [buyChampion]);
+  const opsTab = opsRequest.value;
+  useEffect(() => {
+    if (!opsTab) return;
+    opsRequest.value = null;
+    setPrefs({ opsTab });
+    setView('ops');
+  }, [opsTab]);
   useEffect(() => {
     const next = NEXT[phaseName];
     if (visible && next) idle(next.preload);
@@ -397,7 +406,7 @@ export function App({ root, lcu, themes, base, focused, dom, screens = { home: H
             }}
           />
         </Safe>
-        <Safe reset={roomId}>{roomId && !shownView ? <ContextChat key={roomId} lcu={lcu} roomId={roomId} join={join} hidden={lobbyPanelOpen.value || panel === 'modes' || panel === 'custom'} /> : null}</Safe>
+        <Safe reset={roomId}>{roomId && !shownView ? <ContextChat key={roomId} lcu={lcu} roomId={roomId} join={join} kind={room?.type} hidden={lobbyPanelOpen.value || panel === 'modes' || panel === 'custom'} /> : null}</Safe>
         <Safe>
           <SpectateNotice />
         </Safe>
@@ -436,6 +445,9 @@ export function App({ root, lcu, themes, base, focused, dom, screens = { home: H
         </Safe>
         <Safe reset={phaseName}>
           <Rewards lcu={lcu} />
+        </Safe>
+        <Safe>
+          <Notices audio={lcu.audioSettings.value.data?.data} name={operatorName(lcu.currentSummoner.value.data)} />
         </Safe>
         <Safe reset={phaseName}>
           <InvitationCards invitations={lcu.invitations.value.data ?? []} queues={lcu.queues.value.data ?? []} name={lcu.name} />

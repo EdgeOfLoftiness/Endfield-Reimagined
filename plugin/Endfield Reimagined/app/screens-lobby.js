@@ -1,14 +1,14 @@
-import { t as __esmMin } from "./rolldown-runtime.js";
+import { n as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n } from "./i18n.js";
-import { S as init_preact, c as y, f as T, h as init_hooks, l as A, m as d, n as u, o as init_signals_core_module, r as init_signals_module, t as init_jsxRuntime, w as x, x as W } from "./vendor.js";
-import { l as init_request, u as request } from "./lcu.js";
+import { S as init_preact, c as y, f as T, h as init_hooks, i as useComputed, l as A, m as d, n as u, o as init_signals_core_module, r as init_signals_module, t as init_jsxRuntime, w as x, x as W } from "./vendor.js";
+import { d as request, u as init_request } from "./lcu.js";
 import { A as Rank, F as init_useAction, I as useAction, M as init_Rank, N as rankedQueueOf, O as init_useEscape, _ as local, b as viewWidth, d as init_RoleIcon, h as init_geometry, k as useEscape, m as useDecoded, p as init_useDecoded, u as RoleIcon, v as localRect, y as viewHeight } from "./ui.js";
 import { c as init_Emblems, d as queueLabel, l as init_queues, s as ModeEmblem, u as queueGroup } from "./screens-modes.js";
 import { i as getJson$1, o as init_data } from "./screens-profile.js";
-import { D as init_banners, O as useBanners, _ as MusicTool, b as init_LobbyTools, d as PlatePeek, f as init_PlatePeek, g as init_BannerPicker, h as BannerPicker, k as useNames, l as init_useFlip, u as useFlip, v as init_MusicTool, y as LobbyTools } from "./endfield.js";
-import { H as init_Confirm, I as init_lazy, L as lazyView, R as init_nav, U as Safe, V as Confirm, W as init_Boundary, nt as init_prefs, rt as prefs, z as openProfile } from "./shell.js";
-import { p as init_logic, s as arenaTeamSize } from "./screens-champselect.js";
-import { D as roseFindMatchHover, w as init_rose } from "./plugins.js";
+import { C as BannerPicker, D as LobbyTools, E as init_MusicTool, F as init_banners, I as useBanners, L as useNames$1, O as init_LobbyTools, T as MusicTool, _ as init_useFlip, b as init_PlatePeek, v as useFlip, w as init_BannerPicker, y as PlatePeek } from "./endfield.js";
+import { B as Safe, F as openProfile, M as init_lazy, N as lazyView, P as init_nav, R as Confirm, V as init_Boundary, vt as init_prefs, yt as prefs, z as init_Confirm } from "./shell.js";
+import { S as init_rose, T as roseFindMatchHover } from "./plugins.js";
+import { h as arenaTeamSize, x as init_logic } from "./screens-champselect.js";
 
 function formatClock(seconds) {
 	const s = Math.max(0, Math.floor(seconds));
@@ -116,188 +116,579 @@ function init_leave() {
 	})))();
 }
 
-function useVoice(lcu) {
-	const [state, setState] = d({
-		availability: null,
-		session: null,
-		settings: null,
-		participants: []
-	});
-	A(() => {
-		let live = true;
-		const load = () => void Promise.all([
-			getJson$1(`${VOICE}/availability`),
-			getJson$1(`${VOICE}/session`),
-			getJson$1(`${VOICE}/settings`),
-			getJson$1(`${VOICE}/participants`)
-		]).then(([availability, session, settings, participants]) => live && setState({
-			availability,
-			session,
-			settings,
-			participants: participants ?? []
-		}));
-		load();
-		let timer = null;
-		const off = lcu.events.onPrefix(`${VOICE}/`, () => {
-			if (timer) return;
-			timer = setTimeout(() => {
-				timer = null;
-				load();
-			}, 250);
-		});
-		return () => {
-			live = false;
-			off();
-			if (timer) clearTimeout(timer);
-		};
-	}, [lcu]);
-	return state;
+function setVoiceAgreementApi(api) {
+	const get = api?.getApi_SharedPlayerBehaviorApps;
+	const found = typeof get === "function" ? get.call(api) : null;
+	apps = found && typeof found.showCommunicationsAgreementModal === "function" ? found : null;
 }
-function Voice({ lcu }) {
-	const v = useVoice(lcu);
-	const join = useAction(() => request("POST", `${VOICE}/session`));
-	const leave = useAction(() => request("DELETE", `${VOICE}/session`));
-	const mute = useAction((muted) => request("PUT", `${VOICE}/self/mute`, muted ? 1 : 0));
-	const [hover, setHover] = d(false);
-	const [pinned, setPinned] = d(false);
-	useEscape(() => setPinned(false));
-	const me = lcu.chatMe.value.data?.puuid;
-	if (!v.availability?.enabled || !v.availability.showUI) return null;
-	if (!!!v.session?.id) {
-		const can = v.availability.voiceChannelAvailable;
-		return u("button", {
-			type: "button",
-			class: "rlc-button rlc-voice",
-			"data-variant": "pill",
-			"aria-label": t("voiceJoin"),
-			disabled: !can || join.pending,
-			title: can ? t("voiceJoin") : t("voiceAlone"),
-			onClick: () => join.run(),
-			children: u(MicIcon, {})
-		});
+function openVoiceAgreement() {
+	if (!apps) return false;
+	try {
+		apps.showCommunicationsAgreementModal();
+		return true;
+	} catch (e) {
+		console.error("[rlc] voice agreement", e);
+		return false;
 	}
-	const ptt = v.settings?.inputMode === "pushToTalk";
+}
+var apps;
+function init_voiceAgreement() {
+	return (init_voiceAgreement = __esmMin((() => {
+		apps = null;
+	})))();
+}
+
+function start(lcu) {
+	let live = true;
+	let pending = {};
+	let timer = null;
+	const stale = new Set();
+	const flush = () => {
+		timer = null;
+		if (!live) return;
+		const patch = {};
+		for (const [key, data] of Object.entries(pending)) patch[key] = shape(key, data);
+		pending = {};
+		if (Object.keys(patch).length) voice.value = {
+			...voice.value,
+			...patch
+		};
+		for (const key of stale) load(key);
+		stale.clear();
+	};
+	const later = () => void (timer ??= setTimeout(flush, FLUSH_MS));
+	const load = async (key) => {
+		const url = ROUTES.find((r) => r[1] === key)[0];
+		const data = await getJson$1(url);
+		if (!live) return;
+		pending[key] = data;
+		later();
+	};
+	Promise.all(ROUTES.map(async ([url, key]) => [key, await getJson$1(url)])).then((all) => {
+		if (!live) return;
+		const next = {
+			...voice.value,
+			loaded: true
+		};
+		for (const [key, data] of all) next[key] = shape(key, data);
+		voice.value = next;
+	});
+	const onEvent = (uri, eventType, data) => {
+		const exact = ROUTES.find((r) => r[0] === uri);
+		if (exact && eventType !== "Delete" && data !== void 0) pending[exact[1]] = data;
+		else if (exact) pending[exact[1]] = null;
+		else {
+			const parent = ROUTES.find((r) => uri.startsWith(`${r[0]}/`));
+			if (!parent) return;
+			stale.add(parent[1]);
+		}
+		later();
+	};
+	const offs = [
+		lcu.events.onPrefix(`${PARTY}/`, onEvent),
+		lcu.events.onPrefix(`${TEAM}/`, onEvent),
+		lcu.events.onPrefix(TEAM_ENABLED, onEvent),
+		lcu.events.onPrefix(HONOR, onEvent)
+	];
+	return () => {
+		live = false;
+		for (const off of offs) off();
+		if (timer) clearTimeout(timer);
+		voice.value = EMPTY;
+	};
+}
+function watchVoice(lcu) {
+	if (watchers++ === 0) stop = start(lcu);
+	let done = false;
+	return () => {
+		if (done) return;
+		done = true;
+		if (--watchers === 0) {
+			stop?.();
+			stop = null;
+		}
+	};
+}
+function partyChannel(v) {
+	if (inParty(v)) return "on";
+	return v.availability?.voiceChannelAvailable ? "off" : "locked";
+}
+function teamStatus(v) {
+	const on = inTeam(v);
+	const available = v.teamAvailability?.available === true;
+	const reason = v.teamAvailability?.reason || null;
+	const lowHonor = typeof v.honor?.honorLevel === "number" && v.honor.honorLevel < MIN_HONOR;
+	if (v.teamSession?.isRestricted || available && lowHonor) return {
+		channel: on ? "on" : available ? "off" : "locked",
+		reason: HONOR_LOW,
+		muteOnly: true,
+		agreement: false
+	};
+	if (reason === "VOICE_COMPLIANCE_AGREEMENT_NOT_ACCEPTED" && !on) return {
+		channel: "off",
+		reason,
+		muteOnly: false,
+		agreement: true
+	};
+	if (available || on) return {
+		channel: on ? "on" : "off",
+		reason: null,
+		muteOnly: false,
+		agreement: false
+	};
+	return {
+		channel: "locked",
+		reason,
+		muteOnly: false,
+		agreement: false
+	};
+}
+function markOf(v, ids) {
+	if (!ids.length) return null;
+	const has = (id) => !!id && ids.includes(id);
+	const team = teamPeople(v).find((p) => has(p.puuid));
+	const party = inParty(v) ? v.participants.find((p) => has(p.puuid)) : void 0;
+	if (!team && !party) return null;
+	if (team?.isSpeaking || party?.isSpeaking) return "speaking";
+	if ((team?.isMuted ?? true) && (party?.isMuted ?? true)) return "muted";
+	return "in";
+}
+var PARTY, TEAM, TEAM_ENABLED, HONOR, AGREEMENT, HONOR_LOW, MIN_HONOR, EMPTY, ROUTES, FLUSH_MS, voice, shape, watchers, stop, inParty, teamPeople, inTeam, voiceShown, keyName;
+function init_voiceData() {
+	return (init_voiceData = __esmMin((() => {
+		init_signals_module();
+		init_data();
+		PARTY = "/lol-premade-voice/v1";
+		TEAM = "/lol-team-voice";
+		TEAM_ENABLED = "/lol-client-config/v3/client-config/lol.client_settings.team_voice.enabled";
+		HONOR = "/lol-summoner-profiles/v1/get-honor-view";
+		AGREEMENT = "VOICE_COMPLIANCE_AGREEMENT_NOT_ACCEPTED";
+		HONOR_LOW = "HONOR_LEVEL_TOO_LOW";
+		MIN_HONOR = 3;
+		EMPTY = {
+			loaded: false,
+			availability: null,
+			session: null,
+			settings: null,
+			participants: [],
+			teamEnabled: false,
+			teamAvailability: null,
+			teamSession: null,
+			honor: null,
+			parental: null
+		};
+		ROUTES = [
+			[`${PARTY}/availability`, "availability"],
+			[`${PARTY}/session`, "session"],
+			[`${PARTY}/settings`, "settings"],
+			[`${PARTY}/participants`, "participants"],
+			[`${PARTY}/parental-controls-status`, "parental"],
+			[TEAM_ENABLED, "teamEnabled"],
+			[`${TEAM}/v2/availability`, "teamAvailability"],
+			[`${TEAM}/v1/session`, "teamSession"],
+			[HONOR, "honor"]
+		];
+		FLUSH_MS = 120;
+		voice = y(EMPTY);
+		shape = (key, data) => {
+			if (key === "participants") return Array.isArray(data) ? data : [];
+			if (key === "teamEnabled") return data === true;
+			return data && typeof data === "object" ? data : null;
+		};
+		watchers = 0;
+		stop = null;
+		inParty = (v) => !!v.session?.id;
+		teamPeople = (v) => v.teamEnabled ? v.teamSession?.participants ?? [] : [];
+		inTeam = (v) => teamPeople(v).length > 0;
+		voiceShown = (v) => !!v.availability?.enabled && (v.availability.showUI || v.teamEnabled);
+		keyName = (binding) => {
+			if (!binding || binding === "[<Unbound>]") return "";
+			return binding.split("],[")[0].replace(/^\[|\]$/g, "");
+		};
+	})))();
+}
+
+function Voice({ lcu, names, selfIds }) {
+	A(() => watchVoice(lcu), [lcu]);
+	const v = voice.value;
+	const [open, setOpen] = d(false);
+	const group = T(null);
+	useEscape(() => setOpen(false));
+	A(() => {
+		if (!open) return;
+		const doc = group.current?.ownerDocument ?? document;
+		const away = (e) => {
+			if (!group.current?.contains(e.target)) setOpen(false);
+		};
+		doc.addEventListener("pointerdown", away, true);
+		return () => doc.removeEventListener("pointerdown", away, true);
+	}, [open]);
+	const mute = useAction((muted) => request("PUT", `${PARTY}/self/mute`, muted ? 1 : 0));
+	if (!voiceShown(v)) return null;
+	const live = inParty(v) || inTeam(v);
+	const me = selfOf(lcu, selfIds);
+	const count = new Set([...inParty(v) ? v.participants.map((p) => p.puuid) : [], ...teamPeople(v).map((p) => p.puuid)].filter(Boolean)).size;
+	const speaking = inParty(v) && v.participants.some((p) => p.isSpeaking) || teamPeople(v).some((p) => p.isSpeaking);
 	const muted = v.settings?.localMicMuted ?? v.session?.isMuted ?? false;
-	const speaking = v.participants.filter((p) => p.isSpeaking).map((p) => p.displayName);
-	const open = hover || pinned;
+	const muteOff = !v.teamEnabled && v.settings?.inputMode === PTT;
 	return u("div", {
 		class: "rlc-voice-group",
 		role: "group",
-		"aria-label": t("voiceName"),
-		onMouseLeave: () => setHover(false),
+		"aria-label": t("voiceButton"),
+		ref: group,
+		"data-live": live ? "true" : void 0,
 		children: [
-			open ? u("div", {
-				class: "rlc-voice-pop",
-				role: "list",
-				"aria-label": t("voiceInChannel"),
-				children: [u("p", {
-					class: "rlc-voice-pop-title",
-					children: t("voiceInChannel")
-				}), v.participants.length ? v.participants.map((p) => u("div", {
-					class: "rlc-voice-person",
-					role: "listitem",
-					"aria-label": [
-						p.displayName,
-						p.isSpeaking ? t("voiceSpeaking") : "",
-						p.isMuted ? t("voiceMuted") : ""
-					].filter(Boolean).join(" · "),
-					"data-speaking": p.isSpeaking ? "true" : void 0,
-					"data-muted": p.isMuted ? "true" : void 0,
-					children: [
-						u("i", {
-							class: "rlc-voice-dot",
-							"aria-hidden": "true"
-						}),
-						u("span", {
-							class: "rlc-voice-name",
-							children: [p.displayName, p.puuid && p.puuid === me ? u("small", {
-								class: "rlc-muted",
-								children: [
-									" (",
-									t("voiceYou"),
-									")"
-								]
-							}) : null]
-						}),
-						p.isMuted ? u("span", {
-							class: "rlc-voice-state",
-							role: "img",
-							"aria-label": t("voiceMuted"),
-							title: t("voiceMuted"),
-							children: u(MicIcon, { off: true })
-						}) : null
-					]
-				}, p.puuid || p.participantId)) : u("p", {
-					class: "rlc-muted",
-					children: t("voiceEmpty")
-				})]
+			open ? u(VoicePanel, {
+				v,
+				me,
+				names,
+				lcu,
+				muted,
+				muteOff,
+				onMute: () => mute.run(!muted),
+				onClose: () => setOpen(false)
 			}) : null,
 			u("button", {
 				type: "button",
 				class: "rlc-button rlc-voice",
 				"data-variant": "pill",
-				"data-muted": muted && !ptt ? "true" : void 0,
-				"aria-pressed": !ptt ? muted : void 0,
-				disabled: ptt || mute.pending,
-				title: ptt ? `${t("voicePtt")}: ${(v.settings?.pttKey ?? "").replace(/[[\]]/g, "")}` : muted ? t("voiceUnmute") : t("voiceMute"),
-				onClick: () => mute.run(!muted),
-				children: u(MicIcon, { off: muted && !ptt })
-			}),
-			u("button", {
-				type: "button",
-				class: "rlc-button rlc-voice-people",
-				"data-variant": "pill",
+				"data-live": live ? "true" : void 0,
+				"aria-haspopup": "dialog",
 				"aria-expanded": open,
-				"aria-label": `${t("voiceInChannel")}: ${v.participants.length}`,
-				onMouseEnter: () => setHover(true),
-				onFocus: () => setHover(true),
-				onBlur: () => setHover(false),
-				onClick: () => setPinned(!pinned),
-				children: [u(PeopleIcon, {}), u("span", {
-					class: "rlc-voice-count",
-					"data-speaking": speaking.length ? "true" : void 0,
-					children: v.participants.length
-				})]
+				title: t("voiceOpen"),
+				onClick: () => setOpen(!open),
+				children: [
+					u(MicIcon, {}),
+					u("span", {
+						class: "rlc-voice-label",
+						children: t("voiceButton")
+					}),
+					live ? u("span", {
+						class: "rlc-voice-count",
+						"data-speaking": speaking ? "true" : void 0,
+						"aria-label": `${t("voiceInChannel")}: ${count}`,
+						children: count
+					}) : null
+				]
 			}),
-			u("button", {
+			live ? u("button", {
 				type: "button",
-				class: "rlc-button rlc-voice-leave",
+				class: "rlc-button rlc-voice-self",
 				"data-variant": "pill",
-				"aria-label": t("voiceLeave"),
-				title: t("voiceLeave"),
-				disabled: leave.pending,
-				onClick: () => leave.run(),
-				children: u("svg", {
-					viewBox: "0 0 24 24",
-					width: "16",
-					height: "16",
-					"aria-hidden": "true",
-					children: u("path", {
-						d: "M3 15c5-5 13-5 18 0l-2.5 2.5-3-1.5v-2.5c-2-.7-5-.7-7 0V16l-3 1.5z",
-						fill: "none",
-						stroke: "currentColor",
-						"stroke-width": "1.8",
-						"stroke-linejoin": "round"
-					})
-				})
+				"data-muted": muted && !muteOff ? "true" : void 0,
+				"aria-pressed": muteOff ? void 0 : muted,
+				"aria-label": muted ? t("voiceUnmute") : t("voiceMute"),
+				disabled: muteOff || mute.pending,
+				title: muteOff ? `${t("voicePtt")}: ${keyName(v.settings?.pttKey)}` : muted ? t("voiceUnmute") : t("voiceMute"),
+				onClick: () => mute.run(!muted),
+				children: u(MicIcon, { off: muted && !muteOff })
+			}) : null
+		]
+	});
+}
+function VoicePanel({ v, me, names, lcu, muted, muteOff, onMute, onClose }) {
+	const joinParty = useAction(() => request("POST", `${PARTY}/session`));
+	const leaveParty = useAction(() => request("DELETE", `${PARTY}/session`));
+	const joinTeam = useAction(() => request("POST", `${TEAM}/v1/session`));
+	const leaveTeam = useAction(() => request("DELETE", `${TEAM}/v1/session`));
+	const party = partyChannel(v);
+	const team = teamStatus(v);
+	const partyVoice = inParty(v) ? v.participants : [];
+	const partyIds = new Set(partyVoice.map((p) => p.puuid));
+	const teamAll = teamPeople(v).filter((p) => !me.includes(p.puuid));
+	const teamOnly = teamAll.filter((p) => !partyIds.has(p.puuid));
+	const shared = teamAll.length - teamOnly.length;
+	const found = useNames(lcu, teamOnly.map((p) => p.puuid).filter((id) => !names?.(id)));
+	const partyRows = partyVoice.filter((p) => !me.includes(p.puuid)).map((p) => ({
+		puuid: p.puuid,
+		name: names?.(p.puuid) ?? p.displayName,
+		speaking: p.isSpeaking,
+		muted: p.isMuted,
+		volume: p.volume
+	}));
+	const teamRows = teamOnly.map((p, i) => ({
+		puuid: p.puuid,
+		name: names?.(p.puuid) ?? found.get(p.puuid) ?? `${t("voiceTeammate")} ${i + 1}`,
+		speaking: !!p.isSpeaking,
+		muted: !!p.isMuted,
+		volume: p.volume ?? 50
+	}));
+	const partyKey = v.settings?.inputMode === PTT ? keyName(v.settings.pttKey) : "";
+	const teamKey = keyName(v.settings?.pushToTalkTeamKey);
+	const teamNote = team.reason && TEAM_REASON[team.reason] || (team.channel === "locked" ? "voiceTeamUnavailable" : null);
+	if (v.parental?.enabled && v.parental.isVoiceChatRestricted) return u("div", {
+		class: "rlc-voice-pop",
+		role: "dialog",
+		"aria-label": t("voiceOpen"),
+		children: [u(PanelHead, { onClose }), u("p", {
+			class: "rlc-voice-note",
+			children: t("voiceParental")
+		})]
+	});
+	return u("div", {
+		class: "rlc-voice-pop",
+		role: "dialog",
+		"aria-label": t("voiceOpen"),
+		children: [
+			u(PanelHead, { onClose }),
+			u(Section, {
+				name: t("voiceParty"),
+				channel: party,
+				busy: joinParty.pending || leaveParty.pending,
+				hotkey: partyKey,
+				note: party === "locked" ? t("voicePartyLocked") : party === "on" && !partyRows.length ? t("voicePartyEmpty") : null,
+				onToggle: (on) => on ? joinParty.run() : leaveParty.run(),
+				children: partyRows.map((p) => u(PersonRow, {
+					person: p,
+					onMute: (m) => request("PUT", `${PARTY}/participants/${p.puuid}/mute`, m ? 1 : 0),
+					onVolume: (n) => request("PUT", `${PARTY}/participants/${p.puuid}/volume`, n)
+				}, p.puuid))
+			}),
+			v.teamEnabled ? u(Section, {
+				name: t("voiceTeam"),
+				channel: team.channel,
+				busy: joinTeam.pending || leaveTeam.pending,
+				hotkey: teamKey,
+				note: teamNote ? t(teamNote) : team.channel === "on" && !teamRows.length && !shared ? t("voiceTeamEmpty") : null,
+				action: team.agreement ? {
+					label: t("voiceTeamAgree"),
+					run: openVoiceAgreement
+				} : void 0,
+				onToggle: (on) => team.agreement ? void openVoiceAgreement() : on ? joinTeam.run() : leaveTeam.run(),
+				children: [teamRows.map((p) => u(PersonRow, {
+					person: p,
+					onMute: (m) => request("PUT", `${TEAM}/v1/participants/${p.puuid}/mute/${m}`),
+					onVolume: (n) => request("PUT", `${TEAM}/v1/participants/${p.puuid}/volume/${n}`)
+				}, p.puuid)), shared ? u("p", {
+					class: "rlc-voice-shared",
+					children: [
+						t("voiceInParty"),
+						": ",
+						shared
+					]
+				}) : null]
+			}) : null,
+			u("footer", {
+				class: "rlc-voice-me",
+				children: [u("button", {
+					type: "button",
+					class: "rlc-voice-mic",
+					"data-muted": muted && !muteOff ? "true" : void 0,
+					"aria-pressed": muteOff ? void 0 : muted,
+					"aria-label": muted ? t("voiceUnmute") : t("voiceMute"),
+					title: muteOff ? t("voicePtt") : muted ? t("voiceUnmute") : t("voiceMute"),
+					disabled: muteOff,
+					onClick: onMute,
+					children: u(MicIcon, { off: muted && !muteOff })
+				}), u(Level, {
+					label: t("voiceMic"),
+					value: v.settings?.micLevel ?? 50,
+					onSet: (n) => request("PUT", `${PARTY}/self/micLevel`, n)
+				})]
 			})
 		]
 	});
 }
-function PeopleIcon() {
+function PanelHead({ onClose }) {
+	return u("header", {
+		class: "rlc-voice-head",
+		children: [u("p", {
+			class: "rlc-voice-pop-title",
+			children: t("voiceOpen")
+		}), u("button", {
+			type: "button",
+			class: "rlc-voice-close",
+			"aria-label": t("close"),
+			title: t("close"),
+			onClick: onClose,
+			children: u("svg", {
+				viewBox: "0 0 24 24",
+				width: "14",
+				height: "14",
+				"aria-hidden": "true",
+				children: u("path", {
+					d: "M5 5l14 14M19 5L5 19",
+					fill: "none",
+					stroke: "currentColor",
+					"stroke-width": "2",
+					"stroke-linecap": "round"
+				})
+			})
+		})]
+	});
+}
+function Section({ name, channel, busy, hotkey, note, action, onToggle, children }) {
+	const state = busy ? t("voiceConnecting") : channel === "on" ? t("voiceConnected") : channel === "off" ? t("voiceDisconnected") : t("voiceUnavailable");
+	return u("section", {
+		class: "rlc-voice-sec",
+		"data-channel": channel,
+		"aria-label": name,
+		children: [
+			u("div", {
+				class: "rlc-voice-sec-head",
+				children: [
+					u("h3", { children: name }),
+					hotkey ? u("kbd", {
+						class: "rlc-voice-key",
+						title: t("voicePtt"),
+						children: hotkey
+					}) : null,
+					u("small", {
+						class: "rlc-voice-sec-state",
+						children: state
+					}),
+					u("input", {
+						type: "checkbox",
+						role: "switch",
+						class: "rlc-st-switch",
+						"aria-label": `${name}: ${channel === "on" ? t("voiceLeave") : t("voiceJoin")}`,
+						checked: channel === "on",
+						disabled: channel === "locked" || busy,
+						onChange: (e) => {
+							const on = e.currentTarget.checked;
+							e.currentTarget.checked = channel === "on";
+							onToggle(on);
+						}
+					})
+				]
+			}),
+			note ? u("p", {
+				class: "rlc-voice-note",
+				children: note
+			}) : null,
+			action ? u("button", {
+				type: "button",
+				class: "rlc-button rlc-voice-act",
+				"data-variant": "pill",
+				onClick: action.run,
+				children: action.label
+			}) : null,
+			children
+		]
+	});
+}
+function PersonRow({ person, onMute, onVolume }) {
+	const mute = useAction(onMute);
+	const label = person.muted ? t("stUnmute") : t("stMute");
+	return u("div", {
+		class: "rlc-voice-person",
+		role: "group",
+		"aria-label": [
+			person.name,
+			person.speaking ? t("voiceSpeaking") : "",
+			person.muted ? t("voiceMuted") : ""
+		].filter(Boolean).join(" · "),
+		"data-speaking": person.speaking ? "true" : void 0,
+		"data-muted": person.muted ? "true" : void 0,
+		children: [
+			u("i", {
+				class: "rlc-voice-dot",
+				"aria-hidden": "true"
+			}),
+			u("span", {
+				class: "rlc-voice-name",
+				title: person.name,
+				children: person.name
+			}),
+			u(Level, {
+				label: `${t("voiceVolume")}: ${person.name}`,
+				value: person.volume,
+				onSet: onVolume
+			}),
+			u("button", {
+				type: "button",
+				class: "rlc-voice-mic",
+				"data-muted": person.muted ? "true" : void 0,
+				"aria-pressed": person.muted,
+				"aria-label": `${label}: ${person.name}`,
+				title: label,
+				disabled: mute.pending,
+				onClick: () => mute.run(!person.muted),
+				children: u(SpeakerIcon, { off: person.muted })
+			})
+		]
+	});
+}
+function Level({ label, value, onSet }) {
+	const [drag, setDrag] = d(null);
+	const sent = T(0);
+	const send = (n, force) => {
+		const now = Date.now();
+		if (!force && now - sent.current < SLIDE_MS) return;
+		sent.current = now;
+		onSet(n).catch(() => {});
+	};
+	const shown = drag ?? value;
+	return u("span", {
+		class: "rlc-voice-level",
+		children: [u("input", {
+			type: "range",
+			min: 0,
+			max: 100,
+			step: 1,
+			"aria-label": label,
+			title: `${label}: ${shown}%`,
+			value: shown,
+			onInput: (e) => {
+				const n = Number(e.currentTarget.value);
+				setDrag(n);
+				send(n, false);
+			},
+			onChange: (e) => {
+				send(Number(e.currentTarget.value), true);
+				setDrag(null);
+			}
+		}), u("output", { children: shown })]
+	});
+}
+function useNames(lcu, puuids) {
+	const [found, setFound] = d(() => new Map());
+	const key = puuids.join(",");
+	A(() => {
+		if (!key) return;
+		let live = true;
+		for (const puuid of key.split(",")) lcu.name(puuid).then((n) => {
+			if (live && n) setFound((m) => m.get(puuid) === n ? m : new Map(m).set(puuid, n));
+		}).catch(() => {});
+		return () => void (live = false);
+	}, [key, lcu]);
+	return found;
+}
+function VoiceMark({ ids }) {
+	const key = ids.join(",");
+	const state = useComputed(() => markOf(voice.value, key ? key.split(",") : [])).value;
+	if (!state) return null;
+	const label = state === "speaking" ? t("voiceSpeaking") : state === "muted" ? t("voiceMuted") : t("voiceInChannel");
+	return u("span", {
+		class: "rlc-voice-mark",
+		"data-state": state,
+		role: "img",
+		"aria-label": label,
+		title: label,
+		children: u(MicIcon, { off: state === "muted" })
+	});
+}
+function SpeakerIcon({ off = false }) {
 	return u("svg", {
 		viewBox: "0 0 24 24",
 		width: "16",
 		height: "16",
 		"aria-hidden": "true",
-		children: u("path", {
-			d: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19c0-3 2.7-5 6-5s6 2 6 5M16 5.5a3 3 0 0 1 0 5.5M18 14c2 .6 3 2.3 3 5",
+		children: [u("path", {
+			d: "M4 9h4l5-4v14l-5-4H4z",
 			fill: "none",
 			stroke: "currentColor",
 			"stroke-width": "1.8",
 			"stroke-linecap": "round",
 			"stroke-linejoin": "round"
-		})
+		}), u("path", {
+			d: off ? "M16 9.5l5 5M21 9.5l-5 5" : "M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11",
+			fill: "none",
+			stroke: "currentColor",
+			"stroke-width": "1.8",
+			"stroke-linecap": "round",
+			"stroke-linejoin": "round"
+		})]
 	});
 }
 function MicIcon({ off = false }) {
@@ -321,17 +712,28 @@ function MicIcon({ off = false }) {
 		}) : null]
 	});
 }
-var VOICE;
+var PTT, SLIDE_MS, TEAM_REASON, selfOf;
 function init_Voice() {
 	return (init_Voice = __esmMin((() => {
+		init_signals_module();
 		init_hooks();
 		init_i18n();
 		init_request();
 		init_useAction();
 		init_useEscape();
-		init_data();
+		init_voiceAgreement();
+		init_voiceData();
 		init_jsxRuntime();
-		VOICE = "/lol-premade-voice/v1";
+		PTT = "pushToTalk";
+		SLIDE_MS = 200;
+		TEAM_REASON = {
+			[HONOR_LOW]: "voiceTeamHonor",
+			PLUGIN_DISABLED: "voiceTeamOff",
+			QUEUE_NOT_ENABLED: "voiceTeamQueue",
+			NOT_IN_ACTIVE_GAME_PHASE: "voiceTeamPhase",
+			[AGREEMENT]: "voiceTeamAgreement"
+		};
+		selfOf = (lcu, selfIds) => [lcu.chatMe.value.data?.puuid, ...selfIds ?? []].filter((id) => !!id);
 	})))();
 }
 
@@ -965,7 +1367,10 @@ function MenuList({ items, close, place }) {
 		role: "menu",
 		"data-floating": place ? "true" : void 0,
 		style,
-		children: items.map((item) => u("button", {
+		children: items.map((item) => item.heading ? u("p", {
+			class: "rlc-menu-head",
+			children: item.label
+		}, item.label) : u("button", {
 			type: "button",
 			role: "menuitem",
 			onClick: () => {
@@ -1107,15 +1512,19 @@ function Column({ member, profile, name, splash: splashOf, isLocal = false, show
 	const body = u(x, { children: [
 		u("span", {
 			class: "rlc-col-name",
-			children: [u("span", {
-				class: "rlc-col-nick",
-				children: label ?? resolved
-			}), member.isLeader ? u("span", {
-				class: "rlc-col-leader",
-				title: t("leaderMark"),
-				"aria-label": t("leaderMark"),
-				children: " ★"
-			}) : null]
+			children: [
+				u("span", {
+					class: "rlc-col-nick",
+					children: label ?? resolved
+				}),
+				member.isLeader ? u("span", {
+					class: "rlc-col-leader",
+					title: t("leaderMark"),
+					"aria-label": t("leaderMark"),
+					children: " ★"
+				}) : null,
+				member.isBot ? null : u(VoiceMark, { ids: [member.puuid] })
+			]
 		}),
 		showPositions ? u(PositionIcons, {
 			first: member.firstPositionPreference,
@@ -1239,6 +1648,7 @@ function init_Stage() {
 		init_Invites();
 		init_MemberMenu();
 		init_Positions();
+		init_Voice();
 		init_jsxRuntime();
 	})))();
 }
@@ -1673,7 +2083,7 @@ function Lobby({ lcu, onModes }) {
 	const data = lcu.lobby.value.data;
 	const section = T(null);
 	const botName = (m) => bots.find((b) => b.id === m.botChampionId)?.name ?? t("bot");
-	const names = useNames(data ? data.members.filter((m) => !m.isBot && !m.summonerName).map((m) => m.puuid) : [], lcu.name);
+	const names = useNames$1(data ? data.members.filter((m) => !m.isBot && !m.summonerName).map((m) => m.puuid) : [], lcu.name);
 	const banners = useBanners(seatsOf(data, botName, names));
 	useFlip(section);
 	if (!data) return u("section", {
@@ -2097,4 +2507,4 @@ function init_Lobby() {
 	})))();
 }
 
-export { init_MemberMenu as a, init_leave as c, init_format as d, positionKey as f, MemberMenu as i, leaveLobby as l, init_Lobby as n, friendDrag as o, useClock as p, lobbyPanelOpen as r, init_InviteFriends as s, Lobby as t, formatClock as u };
+export { init_format as _, MemberMenu as a, init_InviteFriends as c, init_Voice as d, init_voiceAgreement as f, formatClock as g, leaveLobby as h, ContextMenu as i, Voice as l, init_leave as m, init_Lobby as n, init_MemberMenu as o, setVoiceAgreementApi as p, lobbyPanelOpen as r, friendDrag as s, Lobby as t, VoiceMark as u, positionKey as v, useClock as y };

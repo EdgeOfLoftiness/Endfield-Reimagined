@@ -21,15 +21,16 @@ export interface Entry {
   losses?: number;
 }
 
-const cache = new Map<string, Promise<Record<string, Entry> | null>>();
+export const RANK_FRESH_MS = 60 * 1000;
+const cache = new Map<string, { at: number; promise: Promise<Record<string, Entry> | null> }>();
 export const statsOf = (puuid: string) => {
-  let p = cache.get(puuid);
-  if (!p) {
-    p = getJson<{ queueMap?: Record<string, Entry> }>(`/lol-ranked/v1/ranked-stats/${puuid}`).then((r) => withLosses(puuid, r?.queueMap));
-    cache.set(puuid, p);
-  }
-  return p;
+  const hit = cache.get(puuid);
+  if (hit && Date.now() - hit.at < RANK_FRESH_MS) return hit.promise;
+  const promise = getJson<{ queueMap?: Record<string, Entry> }>(`/lol-ranked/v1/ranked-stats/${puuid}`).then((r) => withLosses(puuid, r?.queueMap));
+  cache.set(puuid, { at: Date.now(), promise });
+  return promise;
 };
+export const forgetRanks = (): void => cache.clear();
 
 export function Rank({ puuid, queue }: { puuid: string | undefined; queue: string | null }) {
   const [e, setE] = useState<Entry | null>(null);

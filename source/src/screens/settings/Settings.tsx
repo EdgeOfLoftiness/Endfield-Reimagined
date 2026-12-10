@@ -1,8 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t, type TextKey } from '../../i18n';
 import type { Lcu } from '../../lcu';
 import { prefs, setPrefs, type Prefs, type ReadyStyle } from '../../shell/prefs';
 import { READY_STYLES, readyCheckPreview } from '../../shell/overlays/ReadyCheck';
+import { CaseOpening, previewPlay } from '../../endfield/loot/CaseOpening';
+import { HEXTECH_ODDS, SKIN_ODDS, loadCaseContents, sampleContents } from '../../endfield/loot/contents';
+import { previewCelebration } from '../../shell/celebrations';
+import { previewRankNotice } from '../../shell/rankNotices';
+import { queueText } from '../../endfield/rank/RankNotices';
 import { isLite, liteAuto, readPotato, writePotato } from '../../shell/perf';
 import type { ThemeEngine } from '../../theme/engine';
 import { background, BG_SCREENS, deleteMedia, MAX_MEDIA_BYTES, MEDIA, putMedia, setBackground, type BgScreen, type BgSource } from '../../theme/background';
@@ -14,8 +19,8 @@ import { roseStatus, startRose, useRose } from '../../plugins/rose';
 import { dodgeAvailable } from '../../plugins/dodge';
 import { SpotifySettings } from '../../plugins/SpotifyWidget';
 import { request } from '../../lcu/request';
-import { getJson } from '../profile/data';
-import { musicMuted, muteMusic, saveClientAudio, type AudioDoc, type ClientAudio as ClientAudioSettings } from '../../shell/sound';
+import { getJson, tierLabel } from '../profile/data';
+import { musicMuted, muteMusic, saveClientAudio, sfxVolume, type AudioDoc, type ClientAudio as ClientAudioSettings } from '../../shell/sound';
 import { Card, fold, pct, Range, Row, SearchContext, Seg, Switch, VolumeRow } from './controls';
 import { ChatRows, GameFields, KeysArea, useGameData, type GameArea, type GameData } from './game';
 import { AboutRows, BlockListArea, ChampionVoiceRows, ClientGeneralRows, MoreUnreadsRow, NotificationRows, PrivacyArea, ReplaysArea, VoiceArea } from './client';
@@ -98,7 +103,7 @@ function AreaBody({ area, lcu, themes, data, setData }: { area: Area; lcu: Lcu; 
     case 'look':
       return <Appearance lcu={lcu} />;
     case 'anim':
-      return <Animations />;
+      return <Animations lcu={lcu} />;
     case 'notif':
       return (
         <>
@@ -267,8 +272,13 @@ export function Settings({ lcu, themes, initialArea = null }: { lcu: Lcu; themes
   );
 }
 
-function Animations() {
+const previewRank = (kind: 'ceremony' | 'toast') => previewRankNotice(kind, (tier, division) => t('rkPromotedTo').replace('{rank}', tierLabel(tier, division)), queueText);
+
+function Animations({ lcu }: { lcu: Lcu }) {
   const p = prefs.value;
+  const [roll, setRoll] = useState<{ reroll: boolean; seed: number } | null>(null);
+  useEffect(loadCaseContents, []);
+  const play = useMemo(() => (roll ? previewPlay(roll.seed, roll.reroll, sampleContents(roll.reroll ? SKIN_ODDS : HEXTECH_ODDS)) : null), [roll]);
   return (
     <section class="rlc-st-card">
       <Row name={t('stMotion')} desc={t('stMotionDesc')}>
@@ -292,6 +302,34 @@ function Animations() {
           {t('stReadyPreview')}
         </button>
       </Row>
+      <Row name={t('stRankNotice')} desc={t('stRankNoticeDesc')}>
+        <button type="button" class="rlc-button" data-variant="pill" onClick={() => void previewRank('ceremony')}>
+          {t('stRankCeremony')}
+        </button>
+        <button type="button" class="rlc-button" data-variant="pill" onClick={() => void previewRank('toast')}>
+          {t('stRankToast')}
+        </button>
+      </Row>
+      <Row name={t('stCeremonies')} desc={t('stCeremoniesDesc')}>
+        <button type="button" class="rlc-button" data-variant="pill" onClick={() => void previewCelebration('mastery')}>
+          {t('stCeMastery')}
+        </button>
+        <button type="button" class="rlc-button" data-variant="pill" onClick={() => void previewCelebration('honor')}>
+          {t('stCeHonor')}
+        </button>
+        <button type="button" class="rlc-button" data-variant="pill" onClick={() => void previewCelebration('challenge')}>
+          {t('stCeChallenge')}
+        </button>
+      </Row>
+      <Row name={t('stCase')} desc={t('stCaseDesc')}>
+        <button type="button" class="rlc-button" data-variant="pill" onClick={() => setRoll({ reroll: false, seed: Date.now() })}>
+          {t('stCaseChest')}
+        </button>
+        <button type="button" class="rlc-button" data-variant="pill" onClick={() => setRoll({ reroll: true, seed: Date.now() })}>
+          {t('stCaseReroll')}
+        </button>
+      </Row>
+      {roll && play ? <CaseOpening key={roll.seed} title={t('lootReceived')} name={t(roll.reroll ? 'csReroll' : 'stCaseChest')} note={t('csPreview')} {...play} volume={sfxVolume(lcu.audioSettings.value.data?.data)} seed={roll.seed} onClose={() => setRoll(null)} /> : null}
       <Row name={t('stLobbyAnim')} desc={t('stLobbyAnimDesc')}>
         <Switch label={t('stLobbyAnim')} checked={p.lobbyAnim} onChange={(lobbyAnim) => setPrefs({ lobbyAnim })} />
       </Row>
@@ -575,7 +613,7 @@ function General({ lcu, themes }: { lcu: Lcu; themes: ThemeEngine }) {
         <Seg label={t('stOpenOnStart')} value={openKey(p.openOnStart)} options={OPEN.map(([o, k]) => [o, t(k)])} onPick={(v) => setPrefs({ openOnStart: v === 'last' ? null : v === 'true' })} />
       </Row>
       <Row name={t('stAllModes')} desc={t('stAllModesDesc')}>
-        <Switch label={t('stAllModes')} checked={p.allModes} onChange={(allModes) => setPrefs({ allModes })} />
+        <Switch label={t('stAllModes')} checked={p.showAllModes} onChange={(showAllModes) => setPrefs({ showAllModes })} />
       </Row>
       <Row name={t('stFullscreen')} desc={t('stFullscreenDesc')}>
         <Switch label={t('stFullscreen')} checked={p.fullscreen} onChange={(fullscreen) => setPrefs({ fullscreen })} />

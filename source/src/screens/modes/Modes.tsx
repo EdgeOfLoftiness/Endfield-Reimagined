@@ -38,8 +38,8 @@ export function useDrawerClose(sheet: { current: HTMLElement | null }, onClose: 
 }
 
 export function Modes({ queues, current, onClose, onCustom, onDone = onClose }: { queues: LolGameQueuesQueue[]; current: number | null; onClose: () => void; onCustom: () => void; onDone?: () => void }) {
-  const allModes = prefs.value.allModes;
-  const hidden = allModes ? NONE_HIDDEN : HIDDEN_GROUPS;
+  const showAllModes = prefs.value.showAllModes;
+  const hidden = showAllModes ? NONE_HIDDEN : HIDDEN_GROUPS;
   const all = groupQueues(queues);
   const groups = all.filter((g) => !hidden.has(g.id));
   const found = all.find((g) => g.queues.some((q) => q.id === current))?.id ?? all[0]?.id ?? null;
@@ -89,7 +89,7 @@ export function Modes({ queues, current, onClose, onCustom, onDone = onClose }: 
   const summary = chosen ? (chosenGroup ? `${t(LABEL[chosenGroup.id])} · ${queueLabel(chosen)}` : queueLabel(chosen)) : t('pickQueue');
   const allCategories = (['pvp', 'ai', 'training'] as Category[]).map((c) => [c, visibleQueues.filter((q) => categoryOf(q) === c)] as const).filter(([, list]) => list.length);
   const labelled = allCategories.length > 1;
-  const categories = labelled && !allModes ? allCategories.filter(([c]) => c !== HIDDEN_CATEGORY) : allCategories;
+  const categories = labelled && !showAllModes ? allCategories.filter(([c]) => c !== HIDDEN_CATEGORY) : allCategories;
 
   return (
     <div class="rlc-veil rlc-modes" role="dialog" aria-modal="true" aria-label={t('chooseMode')} aria-busy={sent || undefined} inert={sent || undefined} ref={sheet}>

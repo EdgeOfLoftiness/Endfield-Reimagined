@@ -1,3 +1,4 @@
+import { HEXTECH_ODDS, SKIN_ODDS, caseOdds, loadCaseContents, sampleContents, type Odds } from '../../endfield/loot/contents';
 import { Fragment } from 'preact';
 import { signal } from '@preact/signals';
 import { useEffect, useMemo, useState } from 'preact/hooks';
@@ -9,7 +10,8 @@ import { Confirm } from '../../shell/overlays/Confirm';
 import { useAction } from '../../ui/useAction';
 import { useEscape } from '../../ui/useEscape';
 import { openStoreChampion } from '../../shell/nav';
-import { Reveal, type RevealItem } from '../../ui/Reveal';
+import { sfxVolume } from '../../shell/sound';
+import { Reveal, type RevealGame, type RevealItem } from '../../ui/Reveal';
 import { MythicShop } from './MythicShop';
 import { fill, Sanctum } from './Sanctum';
 
@@ -132,9 +134,10 @@ function Craft({ lcu }: { lcu: Lcu }) {
   const [focusId, setFocusId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ menu: LolLootContextMenu; loot: LolLootPlayerLoot; repeat: number; ids: string[] } | null>(null);
   const [reroll, setReroll] = useState<{ menu: LolLootContextMenu; loot: LolLootPlayerLoot; pool: string[] } | null>(null);
-  const [reveal, setReveal] = useState<{ items: RevealItem[]; chest?: string } | null>(null);
+  const [reveal, setReveal] = useState<{ items: RevealItem[]; chest?: string; play?: RevealGame } | null>(null);
   const [bulk, setBulk] = useState(false);
   useEffect(loadLootStrings, []);
+  useEffect(loadCaseContents, []);
   const menus = useMemo<MenuCache>(() => new Map(), [lcu.loot.value]);
   const raw = lcu.loot.value.data ?? [];
   const all = raw.filter((l) => l.lootId && l.type !== 'CURRENCY' && l.count > 0);
@@ -146,8 +149,8 @@ function Craft({ lcu }: { lcu: Lcu }) {
   const count = (g: Group | 'all') => all.filter((l) => g === 'all' || lootGroup(l) === g).length;
 
   const craft = useAction(async (menu: LolLootContextMenu, ids: string[], repeat = 1, from?: LolLootPlayerLoot) => {
-    const result = await request<LolLootPlayerLootUpdate>('POST', `/lol-loot/v1/recipes/${encodeURIComponent(menu.name)}/craft?repeat=${repeat}`, ids);
-    if (menu.actionType === 'OPEN' || result?.added?.length || result?.redeemed?.length) setReveal({ items: revealItems(result), chest: menu.actionType === 'OPEN' ? from?.tilePath : undefined });
+    const [result, odds] = await Promise.all([request<LolLootPlayerLootUpdate>('POST', `/lol-loot/v1/recipes/${encodeURIComponent(menu.name)}/craft?repeat=${repeat}`, ids), menu.actionType === 'OPEN' ? caseOdds(menu.name) : null]);
+    if (menu.actionType === 'OPEN' || result?.added?.length || result?.redeemed?.length) setReveal({ items: revealItems(result), chest: menu.actionType === 'OPEN' ? from?.tilePath : undefined, play: revealGame(menu.actionType, ids, raw, sfxVolume(lcu.audioSettings.value.data?.data), from ? lootName(from) : undefined, odds) });
     await Promise.all([lcu.loot.refresh(), lcu.orangeEssence.refresh(), lcu.wallet.refresh()]).catch(() => {});
   });
 
@@ -275,7 +278,7 @@ function Craft({ lcu }: { lcu: Lcu }) {
           onCancel={() => setBulk(false)}
         />
       ) : null}
-      {reveal ? <Reveal title={t('lootReceived')} chest={reveal.chest} items={reveal.items} onClose={() => setReveal(null)} /> : null}
+      {reveal ? <Reveal title={t('lootReceived')} chest={reveal.chest} items={reveal.items} play={reveal.play} onClose={() => setReveal(null)} /> : null}
     </div>
   );
 }
@@ -465,6 +468,23 @@ function Reroll({ menu, loot, pool, all, onCraft, onCancel }: { menu: LolLootCon
   );
 }
 
+const DECOYS = 36;
+
+export function revealGame(action: string, ids: string[], loot: LolLootPlayerLoot[], volume: number, name?: string, odds?: Odds | null): RevealGame | undefined {
+  if (action !== 'OPEN' && action !== 'REROLL') return undefined;
+  const tiles = (list: LolLootPlayerLoot[]) => [...new Set(list.map((l) => l.tilePath).filter(Boolean))].slice(0, DECOYS);
+  if (action === 'OPEN') {
+    const inside = loot.filter((l) => l.tilePath && l.type !== 'CHEST' && l.type !== 'MATERIAL');
+    const ranks = new Map(inside.map((l) => [l.tilePath, rarityRank(l.rarity)]));
+    const real = sampleContents(odds ?? HEXTECH_ODDS);
+    return { name, decoys: real.length ? real : tiles(inside).map((art) => ({ art, rank: ranks.get(art) })), volume };
+  }
+  const skins = loot.filter((l) => lootGroup(l) === 'skins' && l.tilePath);
+  const ranks = new Map(skins.map((l) => [l.tilePath, rarityRank(l.rarity)]));
+  const real = sampleContents(SKIN_ODDS);
+  return { name: t('csReroll'), stake: ids.map((id) => loot.find((l) => l.lootId === id)?.tilePath ?? ''), decoys: real.length ? real : tiles(skins).map((art) => ({ art, rank: ranks.get(art) })), volume };
+}
+
 export function revealItems(r: LolLootPlayerLootUpdate | null): RevealItem[] {
   const byId = new Map<string, RevealItem>();
   for (const d of [...(r?.added ?? []), ...(r?.redeemed ?? [])]) {
@@ -473,7 +493,7 @@ export function revealItems(r: LolLootPlayerLootUpdate | null): RevealItem[] {
     const prev = byId.get(l.lootId);
     const count = Math.max(1, d.deltaCount || 1);
     if (prev) prev.count = (prev.count ?? 1) + count;
-    else byId.set(l.lootId, { name: lootName(l), art: l.tilePath || undefined, count, chase: rarityRank(l.rarity) >= 2 });
+    else byId.set(l.lootId, { name: lootName(l), art: l.tilePath || undefined, count, chase: rarityRank(l.rarity) >= 2, rank: rarityRank(l.rarity) });
   }
   return [...byId.values()];
 }

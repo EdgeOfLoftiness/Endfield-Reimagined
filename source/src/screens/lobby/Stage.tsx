@@ -9,6 +9,7 @@ import { local } from '../../ui/geometry';
 import { useInviteName } from './Invites';
 import { ContextMenu, type MenuItem } from './MemberMenu';
 import { PositionIcons } from './Positions';
+import { VoiceMark } from './Voice';
 
 export type Participant = LolLobbyLobbyParticipantDto;
 
@@ -58,6 +59,7 @@ export function Column({ member, profile, name, splash: splashOf, isLocal = fals
       <span class="rlc-col-name">
         <span class="rlc-col-nick">{label ?? resolved}</span>
         {member.isLeader ? <span class="rlc-col-leader" title={t('leaderMark')} aria-label={t('leaderMark')}> ★</span> : null}
+        {member.isBot ? null : <VoiceMark ids={[member.puuid]} />}
       </span>
       {showPositions ? <PositionIcons first={member.firstPositionPreference} second={member.secondPositionPreference} editable={editPositions} scarce={scarce} force={forceScarce} primaryOnly={primaryOnly} /> : null}
       {member.isBot ? null : <Rank puuid={member.puuid} queue={rankQueue} />}

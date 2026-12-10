@@ -24,6 +24,7 @@ import { watchRiotNotices } from './riotNotices';
 import { startReadyCheckSound } from './readyCheckSound';
 import { setAssetBase } from '../endfield/assets';
 import { mountSkin } from '../endfield/skin';
+import { loadLibrary } from '../endfield/radioLibrary';
 import { appBase } from './base';
 
 const base = appBase;
@@ -38,6 +39,7 @@ export async function start(): Promise<void> {
   document.head.append(style);
   setAssetBase(base);
   const skin = mountSkin();
+  void loadLibrary();
 
   const root = document.createElement('div');
   root.id = 'rlc-root';

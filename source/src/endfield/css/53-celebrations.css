@@ -1,0 +1,154 @@
+$R .ef-cele-splash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--ef-ce-img) center 24% / cover no-repeat;
+  opacity: 0;
+  filter: saturate(.7) brightness(.78);
+  -webkit-mask-image: radial-gradient(ellipse 60% 66% at 50% 47%, #000 0%, rgba(0, 0, 0, .55) 48%, rgba(0, 0, 0, .16) 78%, transparent 100%);
+  animation: ef-ce-splash 2.2s cubic-bezier(.2, .7, .2, 1) var(--ef-rk-hit) forwards;
+}
+$R .ef-cele[data-leaving] .ef-cele-splash { transition: opacity .25s ease; opacity: 0 !important; }
+@keyframes ef-ce-splash {
+  0% { opacity: 0; scale: 1.14; }
+  12% { opacity: .5; }
+  100% { opacity: .2; scale: 1; }
+}
+
+$R .ef-cele-media {
+  position: absolute;
+  left: 50%;
+  top: 53%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+$R .ef-rankup[data-original=wait] .ef-cele-media { opacity: 0; }
+$R .ef-cele-media[data-of=checkpoint] { top: 45%; }
+$R .ef-cele[data-of=checkpoint] .ef-rankup-stage { margin-bottom: 34px; }
+$R .ef-cele-media[data-reveal] { animation: ef-ce-pop .7s cubic-bezier(.2, .8, .2, 1) var(--ef-rk-hit) both; }
+$R .ef-cele-media video {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: auto;
+  max-width: none;
+}
+$R .ef-cele-media video[data-fit=crest] {
+  height: calc(var(--ef-rk-h) * 2.62);
+  translate: -50% -47%;
+  -webkit-mask-image: radial-gradient(ellipse 33% 46% at 50% 47%, #000 52%, rgba(0, 0, 0, .7) 70%, rgba(0, 0, 0, .25) 87%, transparent 100%);
+}
+$R .ef-cele-media video[data-fit=emblem] {
+  height: calc(var(--ef-rk-h) * 1.6 * var(--ef-ce-scale, 1));
+  translate: -50% -50%;
+  -webkit-mask-image: radial-gradient(closest-side, #000 74%, rgba(0, 0, 0, .5) 88%, transparent 100%);
+}
+$R .ef-cele-media video[data-fit=checkpoint] {
+  height: calc(var(--ef-rk-h) * 2.482);
+  translate: -50% calc(-50% + var(--ef-rk-h) * .122);
+  -webkit-mask-image: radial-gradient(closest-side, #000 76%, rgba(0, 0, 0, .5) 89%, transparent 100%);
+}
+$R .ef-cele-media video[data-part=loop] { opacity: 0; }
+$R .ef-cele-media[data-looping] video[data-part=loop] { opacity: 1; }
+$R .ef-cele-media[data-looping] video[data-part=intro] { opacity: 0; }
+$R .ef-cele-media video[data-part=under] { animation: ef-rk-fade .5s ease both; }
+
+$R .ef-cele-plate {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 4em;
+  color: #fff;
+  font: 800 calc(var(--ef-rk-h) * .15) / 1 var(--ef-wide);
+  font-stretch: 112%;
+  text-align: center;
+  text-shadow: 0 2px 18px rgba(247, 126, 255, .95);
+  translate: -50% calc(var(--ef-rk-h) * -.325 - 50%);
+}
+$R .ef-cele-plate[data-at=before] { animation: ef-rk-out .5s ease 2.9s forwards; }
+$R .ef-cele-plate[data-at=after] { opacity: 0; animation: ef-ce-plate .5s ease var(--ef-ce-plate, 6.25s) forwards; }
+@keyframes ef-ce-plate { to { opacity: 1; } }
+
+$R .ef-cele-emblem {
+  position: absolute;
+  left: 50%;
+  top: 53%;
+  height: calc(var(--ef-rk-h) * .98);
+  translate: -50% -50%;
+  pointer-events: none;
+  animation: ef-ce-pop .75s cubic-bezier(.2, .8, .2, 1) var(--ef-rk-hit) both;
+}
+$R .ef-cele-emblem[data-of=crystal] { height: calc(var(--ef-rk-h) * 1.12); }
+$R .ef-cele-emblem[data-of=checkpoint] { height: calc(var(--ef-rk-h) * 1.3); }
+$R .ef-cele-emblem::before {
+  content: "";
+  position: absolute;
+  inset: -22%;
+  background: radial-gradient(closest-side, var(--ef-rk-tint), transparent 72%);
+  opacity: .34;
+  animation: ef-ce-glow 3.2s ease-in-out calc(var(--ef-rk-hit) + .7s) infinite;
+}
+$R .ef-cele-emblem img {
+  position: relative;
+  display: block;
+  width: auto;
+  max-width: none;
+  height: 100%;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .55));
+}
+@keyframes ef-ce-pop {
+  0% { opacity: 0; scale: 2.1; filter: brightness(4) blur(6px); }
+  38% { opacity: 1; scale: .94; filter: brightness(1.9) blur(0); }
+  62% { scale: 1.03; filter: brightness(1.25); }
+  100% { opacity: 1; scale: 1; filter: none; }
+}
+@keyframes ef-ce-glow {
+  0%, 100% { opacity: .26; scale: .96; }
+  50% { opacity: .44; scale: 1.05; }
+}
+
+$R .ef-cele-pips {
+  display: flex;
+  gap: 7px;
+  margin: 2px 0 0;
+  animation: ef-rk-rise .45s ease calc(var(--ef-rk-t) + .82s) both;
+}
+$R .ef-cele-pips i {
+  width: 20px;
+  height: 6px;
+  border: 1px solid var(--ef-border-strong);
+  background: rgba(8, 12, 26, .7);
+  transform: skewX(-26deg);
+}
+$R .ef-cele-pips i[data-on] {
+  border-color: var(--ef-rk-tint);
+  background: var(--ef-rk-tint);
+  box-shadow: 0 0 10px var(--ef-rk-tint);
+  animation: ef-ce-pip .4s cubic-bezier(.2, .8, .2, 1) calc(var(--ef-rk-t) + .95s + var(--ef-ce-n) * 70ms) backwards;
+}
+@keyframes ef-ce-pip {
+  0% { background: transparent; box-shadow: none; border-color: var(--ef-border-strong); transform: skewX(-26deg) scaleY(.2); }
+  60% { background: #fff; box-shadow: 0 0 16px #fff; transform: skewX(-26deg) scaleY(1.8); }
+}
+$R .ef-cele-detail {
+  max-width: min(560px, 62cqw);
+  white-space: normal;
+  line-height: 1.45;
+}
+
+$R .ef-ranktoast[data-of=notice] img { width: 54px; height: 54px; object-fit: contain; }
+$R .ef-ranktoast-glyph {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin: 7px;
+  border: 1px solid var(--ef-accent);
+  background:
+    linear-gradient(var(--ef-accent), var(--ef-accent)) center / 12px 12px no-repeat,
+    var(--ef-hatch-light);
+  transform: rotate(45deg);
+}
+
+$R[data-motion=off] .ef-cele :is(.ef-cele-splash, .ef-cele-emblem, .ef-cele-emblem::before, .ef-cele-pips, .ef-cele-pips i) { animation: none; }
+$R[data-motion=off] .ef-cele .ef-cele-splash { opacity: .2; }

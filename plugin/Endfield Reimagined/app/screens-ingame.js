@@ -1,9 +1,9 @@
-import { t as __esmMin } from "./rolldown-runtime.js";
+import { n as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n } from "./i18n.js";
 import { n as u, t as init_jsxRuntime } from "./vendor.js";
-import { l as init_request, u as request } from "./lcu.js";
+import { d as request, u as init_request } from "./lcu.js";
 import { F as init_useAction, I as useAction, L as Loader, R as init_Loader } from "./ui.js";
-import { _ as init_spectate, g as cancelWatch } from "./screens-social.js";
+import { _ as cancelWatch, v as init_spectate } from "./screens-social.js";
 
 function isSpectating(lcu) {
 	if (lcu.spectating.value.data === true) return true;

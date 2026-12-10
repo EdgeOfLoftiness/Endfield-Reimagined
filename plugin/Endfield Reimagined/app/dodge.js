@@ -1,5 +1,5 @@
-import { t as __esmMin } from "./rolldown-runtime.js";
-import { a as supports, l as init_request, r as init_capabilities, u as request } from "./lcu.js";
+import { n as __esmMin } from "./rolldown-runtime.js";
+import { a as supports, d as request, r as init_capabilities, u as init_request } from "./lcu.js";
 
 var DODGE_PATH, dodge, dodgeAvailable;
 function init_dodge() {

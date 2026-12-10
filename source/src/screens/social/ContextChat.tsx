@@ -3,6 +3,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import type { Lcu } from '../../lcu';
 import { request } from '../../lcu/request';
+import { useSpeakers } from '../champselect/chatSeats';
+import { mutedMessage, mutedPlayers } from '../champselect/muted';
 import { ChatBody } from './Chat';
 
 export interface RoomJoin {
@@ -15,7 +17,7 @@ const collapsed = new Set<string>();
 export const roomChatOpen = signal(false);
 const CLOSE_MS = 340;
 
-export function ContextChat({ lcu, roomId, join, hidden = false }: { lcu: Lcu; roomId: string | null | undefined; join?: RoomJoin; hidden?: boolean }) {
+export function ContextChat({ lcu, roomId, join, kind, hidden = false }: { lcu: Lcu; roomId: string | null | undefined; join?: RoomJoin; kind?: RoomJoin['type']; hidden?: boolean }) {
   const [open, setOpen] = useState(() => !roomId || !collapsed.has(roomId));
   const [closing, setClosing] = useState(false);
   useEffect(() => {
@@ -37,6 +39,9 @@ export function ContextChat({ lcu, roomId, join, hidden = false }: { lcu: Lcu; r
       .then(() => lcu.conversations.refresh())
       .catch(() => {});
   }, [missing, roomId]);
+  const inSelect = (kind ?? join?.type) === 'championSelect';
+  const speaker = useSpeakers(lcu, inSelect);
+  const muted = inSelect && mutedPlayers.value.length > 0;
   const shown = !!conversation && open && !hidden;
   useEffect(() => {
     roomChatOpen.value = shown;
@@ -51,7 +56,7 @@ export function ContextChat({ lcu, roomId, join, hidden = false }: { lcu: Lcu; r
         {!open && unread > 0 ? <span class="rlc-ctx-count">{unread}</span> : null}
         <span class="rlc-ctx-caret" aria-hidden="true" />
       </button>
-      {open || closing ? <ChatBody lcu={lcu} conversationId={conversation.id} compact /> : null}
+      {open || closing ? <ChatBody lcu={lcu} conversationId={conversation.id} compact speaker={speaker} hide={muted ? mutedMessage : undefined} /> : null}
     </section>
   );
 }

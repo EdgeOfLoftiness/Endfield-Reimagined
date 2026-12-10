@@ -211,3 +211,13 @@ $R .rlc-spec-lane small { font-family: var(--ef-wide); font-stretch: 112%; }
 $R .rlc-spec-note { color: var(--ef-gold); }
 $R .rlc-spec-leave { border-radius: 0; border-color: var(--ef-border-strong); font-family: var(--ef-wide); font-stretch: 112%; }
 $R .rlc-spec-leave:hover { background: var(--ef-signal); color: var(--ef-fg); }
+
+$R .rlc-cs-swaps .rlc-cs-swap { border-radius: 0; border-color: var(--ef-border-strong); border-left: 3px solid var(--ef-signal); background: var(--ef-panel); }
+$R .rlc-cs-swap-kind, $R .rlc-cs-swap-table > small, $R .rlc-cs-swap-who[data-you] { font-family: var(--ef-wide); font-stretch: 118%; }
+$R .rlc-cs-swap-kind { color: var(--ef-accent); }
+$R .rlc-cs-swap-item { border-radius: 0; background: rgba(10, 10, 26, .6); }
+$R .rlc-cs-swap-who[data-you] + .rlc-cs-swap-item + .rlc-cs-swap-arrow + .rlc-cs-swap-item { background: rgba(216, 178, 106, .1); }
+$R .rlc-cs-swap-num { border-radius: 0; }
+$R .rlc-cs-act { border-color: var(--ef-border-strong); background: rgba(10, 10, 26, .82); }
+$R .rlc-cs-act[data-tip]::after { font-family: var(--ef-wide); font-stretch: 118%; text-transform: uppercase; background: var(--ef-panel); border-color: var(--ef-border-strong); }
+$R .rlc-menu-head { font-family: var(--ef-wide); font-stretch: 118%; }

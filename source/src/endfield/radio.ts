@@ -3,12 +3,14 @@ import { prefs, setPrefs, type Prefs } from '../shell/prefs';
 import { DEFAULT_TRACK, type MusicTrack } from './backgroundMusic';
 
 export const RADIO_ARTIST = 'Metal Scar Radio';
+export const USER_ALBUM = 'My music';
 
 export interface RadioTrack extends MusicTrack {
   title: string;
   album: string;
   artists: string;
   seconds: number;
+  user?: true;
 }
 
 const radio = (id: string, title: string, album: string, artists: string, seconds: number): RadioTrack => ({ id, title, album, artists, seconds, file: `audio/radio/${id}.webm`, loop: null });
@@ -32,26 +34,52 @@ export const RADIO_MODES: Array<[RadioMode, string]> = [
   ['shuffle', 'SHUFFLE'],
 ];
 
-export const trackById = (id: string | null | undefined): RadioTrack => TRACKS.find((t) => t.id === id) ?? TRACKS[0]!;
+export const userTracks = signal<RadioTrack[]>([]);
+export const playlist = (): RadioTrack[] => [...TRACKS, ...userTracks.value];
+
+export const trackById = (id: string | null | undefined): RadioTrack => playlist().find((t) => t.id === id) ?? TRACKS[0]!;
 
 export const radioNow = signal<string | null>(null);
 export const radioClock: { read: () => { at: number; duration: number } | null } = { read: () => null };
 
 export const currentTrack = (): RadioTrack => trackById(radioNow.value ?? prefs.value.radioTrack);
 
+export const isOn = (id: string): boolean => !prefs.value.radioOff.includes(id);
+
+export function onAir(): RadioTrack[] {
+  const all = playlist();
+  const on = all.filter((t) => isOn(t.id));
+  return on.length ? on : all;
+}
+
 export function playTrack(id: string): void {
   const track = trackById(id);
   radioNow.value = track.id;
-  setPrefs({ radioTrack: track.id });
+  const off = prefs.value.radioOff;
+  setPrefs(off.includes(track.id) ? { radioTrack: track.id, radioOff: off.filter((x) => x !== track.id) } : { radioTrack: track.id });
+}
+
+export function setTrackOn(id: string, on: boolean): void {
+  const off = prefs.value.radioOff.filter((x) => x !== id);
+  if (on) return setPrefs({ radioOff: off });
+  if (!playlist().some((t) => t.id !== id && !off.includes(t.id))) return;
+  setPrefs({ radioOff: [...off, id] });
+  if (currentTrack().id === id) playTrack(nextTrackId('playlist', id));
 }
 
 export function nextTrackId(mode: RadioMode, current: string, step = 1, random: () => number = Math.random): string {
-  const i = Math.max(0, TRACKS.findIndex((t) => t.id === current));
-  if (mode === 'shuffle' && TRACKS.length > 1) {
-    const pick = Math.floor(random() * (TRACKS.length - 1));
-    return TRACKS[pick >= i ? pick + 1 : pick]!.id;
+  const all = playlist();
+  const on = onAir();
+  if (mode === 'shuffle') {
+    const others = on.filter((t) => t.id !== current);
+    if (others.length) return others[Math.floor(random() * others.length)]!.id;
   }
-  return TRACKS[(i + step + TRACKS.length) % TRACKS.length]!.id;
+  let i = Math.max(0, all.findIndex((t) => t.id === current));
+  for (let n = 0; n < all.length; n++) {
+    i = (i + step + all.length) % all.length;
+    if (on.includes(all[i]!)) break;
+  }
+  return all[i]!.id;
 }
 
 export function skip(step: 1 | -1): void {

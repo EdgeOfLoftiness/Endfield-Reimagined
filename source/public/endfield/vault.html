@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Endfield radio vault</title>
+</head>
+<body>
+<script>
+(() => {
+  const CLIENT = /^https?:\/\/(127\.0\.0\.1|localhost|riot)(:\d+)?$/;
+  const DB = 'endfield-radio';
+  const TRACKS = 'tracks';
+  const AUDIO = 'audio';
+  let db = null;
+
+  const open = () =>
+    (db ??= new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB, 1);
+      req.onupgradeneeded = () => {
+        req.result.createObjectStore(TRACKS, { keyPath: 'id' });
+        req.result.createObjectStore(AUDIO);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+      req.onblocked = () => reject(new Error('blocked'));
+    }));
+
+  const run = async (stores, mode, work) => {
+    const d = await open();
+    return new Promise((resolve, reject) => {
+      const tx = d.transaction(stores, mode);
+      let out;
+      tx.oncomplete = () => resolve(out);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error ?? new Error('aborted'));
+      work(tx, (v) => (out = v));
+    });
+  };
+
+  const ops = {
+    list: () =>
+      run([TRACKS], 'readonly', (tx, done) => {
+        const req = tx.objectStore(TRACKS).getAll();
+        req.onsuccess = () => done(req.result);
+      }),
+    get: ({ id }) =>
+      run([AUDIO], 'readonly', (tx, done) => {
+        const req = tx.objectStore(AUDIO).get(id);
+        req.onsuccess = () => done(req.result instanceof Blob ? req.result : null);
+      }),
+    put: ({ meta, data }) => {
+      if (!meta || typeof meta.id !== 'string' || !(data instanceof Blob)) throw new Error('bad track');
+      return run([TRACKS, AUDIO], 'readwrite', (tx) => {
+        tx.objectStore(TRACKS).put(meta);
+        tx.objectStore(AUDIO).put(data, meta.id);
+      });
+    },
+    remove: ({ id }) =>
+      run([TRACKS, AUDIO], 'readwrite', (tx) => {
+        tx.objectStore(TRACKS).delete(id);
+        tx.objectStore(AUDIO).delete(id);
+      }),
+  };
+
+  addEventListener('message', async (e) => {
+    if (e.source !== parent || !CLIENT.test(e.origin)) return;
+    const { vault: id, op, args } = e.data ?? {};
+    if (typeof id !== 'number' || !Object.hasOwn(ops, op)) return;
+    try {
+      const result = await ops[op](args ?? {});
+      parent.postMessage({ vault: id, ok: true, result }, e.origin);
+    } catch (err) {
+      parent.postMessage({ vault: id, ok: false, error: String(err?.message ?? err) }, e.origin);
+    }
+  });
+
+  if (parent === window) return;
+  open().then(
+    () => parent.postMessage({ vault: 'ready' }, '*'),
+    () => parent.postMessage({ vault: 'unavailable' }, '*'),
+  );
+})();
+</script>
+</body>
+</html>

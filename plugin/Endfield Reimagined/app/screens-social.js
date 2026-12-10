@@ -1,12 +1,13 @@
-import { t as __esmMin } from "./rolldown-runtime.js";
+import { n as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n, r as locale } from "./i18n.js";
 import { S as init_preact, c as y, f as T, h as init_hooks, l as A, m as d, n as u, o as init_signals_core_module, r as init_signals_module, t as init_jsxRuntime, w as x } from "./vendor.js";
-import { l as init_request, u as request } from "./lcu.js";
-import { A as Rank, F as init_useAction, I as useAction, M as init_Rank, N as rankedQueueOf, j as crestUrl, m as useDecoded, p as init_useDecoded } from "./ui.js";
+import { d as request, u as init_request } from "./lcu.js";
+import { A as Rank, F as init_useAction, I as useAction, M as init_Rank, N as rankedQueueOf, d as init_RoleIcon, j as crestUrl, m as useDecoded, p as init_useDecoded, u as RoleIcon } from "./ui.js";
 import { g as tierLabel, i as getJson, o as init_data } from "./screens-profile.js";
-import { $ as playChatSound, X as init_sound, at as init_storage, ot as readSetting, st as writeSetting } from "./shell.js";
-import { c as init_leave, d as init_format, l as leaveLobby, u as formatClock } from "./screens-lobby.js";
-import { b as init_appearOffline, y as chooseAvailability } from "./plugins.js";
+import { Ct as writeSetting, St as readSetting, X as playChatSound, q as init_sound, xt as init_storage } from "./shell.js";
+import { _ as chooseAvailability, v as init_appearOffline } from "./plugins.js";
+import { _ as init_format, g as formatClock, h as leaveLobby, m as init_leave } from "./screens-lobby.js";
+import { c as useSpeakers, i as mutedPlayers, r as mutedMessage, s as init_chatSeats, t as init_muted } from "./screens-champselect.js";
 
 function presenceOf(f) {
 	if (f.availability === "dnd") return "playing";
@@ -529,7 +530,7 @@ function useAuthors(lcu, conversationId, messages) {
 	A(() => {
 		for (const m of messages) {
 			const puuid = m.fromPuuid;
-			if (!puuid || m.type === "system" || asked.current.has(puuid) || known(m)) continue;
+			if (!puuid || asked.current.has(puuid) || known(m)) continue;
 			asked.current.add(puuid);
 			lcu.name(puuid).then((n) => put(puuid, n));
 		}
@@ -569,13 +570,27 @@ function useActiveConversation(id) {
 		};
 	}, [id]);
 }
-function ChatBody({ lcu, conversationId, compact = false }) {
+function roomNotice(lcu, roomId, body) {
+	const room = roomId ? lcu.conversations.peek().data?.find((c) => c.id.startsWith(roomId)) : void 0;
+	if (!room) return false;
+	fetch(base(room.id), {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({
+			body,
+			type: "celebration"
+		})
+	}).catch(() => {});
+	return true;
+}
+function ChatBody({ lcu, conversationId, compact = false, speaker, hide }) {
 	const messages = useConversation(lcu, conversationId);
 	useActiveConversation(conversationId);
 	const me = lcu.chatMe.value.data?.puuid;
 	const author = useAuthors(lcu, conversationId, messages);
-	const shown = messages.filter((m) => !(m.type === "system" && ROOM_NOISE.has(m.body)));
 	const isChat = (m) => m?.type === "chat" || m?.type === "groupchat";
+	const ownEntry = (m) => m.type === "system" && m.body === "joined_room" && !!me && m.fromPuuid === me;
+	const shown = messages.filter((m) => !ownEntry(m) && !(hide && isChat(m) && m.fromPuuid !== me && hide(m)));
 	const [draft, setDraft] = d("");
 	const list = T(null);
 	const stick = T(true);
@@ -628,19 +643,23 @@ function ChatBody({ lcu, conversationId, compact = false }) {
 				children: shown.map((m, i) => {
 					const mine = !!me && m.fromPuuid === me;
 					const first = isChat(m) && (compact || !(isChat(shown[i - 1]) && authorKey(shown[i - 1]) === authorKey(m)));
+					const seat = first && !mine && speaker ? speaker(m) : null;
 					return u("div", {
 						class: "rlc-chat-msg",
 						"data-mine": mine ? "true" : void 0,
 						"data-system": isChat(m) ? void 0 : "true",
+						"data-event": m.type === "system" ? m.body : void 0,
 						"data-first": first ? "true" : void 0,
 						children: [
 							first ? u("span", {
 								class: "rlc-chat-author",
-								children: mine ? t("socYou") : author(m)
+								"data-seat": seat ? "true" : void 0,
+								title: seat?.title,
+								children: mine ? t("socYou") : seat ? u(x, { children: [seat.role ? u(RoleIcon, { role: seat.role }) : null, seat.label] }) : author(m)
 							}) : null,
 							u("span", {
 								class: "rlc-chat-text",
-								children: m.body
+								children: m.type === "system" ? systemText(m.body, (speaker && !mine ? speaker(m)?.label : "") || author(m)) : m.body
 							}),
 							u("small", { children: messageTime(m.timestamp) })
 						]
@@ -782,13 +801,14 @@ function ChatDock({ lcu, open, active, onActivate, onClose }) {
 		})]
 	});
 }
-var base, authorKey, sent, SENT_ECHO_MS, opened, ACTIVE, setActive, ROOM_NOISE, STICK_PX, conversationTitle, removeConversation;
+var base, authorKey, sent, SENT_ECHO_MS, opened, ACTIVE, setActive, SYSTEM_TEXT, systemText, STICK_PX, conversationTitle, removeConversation;
 function init_Chat() {
 	return (init_Chat = __esmMin((() => {
 		init_hooks();
 		init_i18n();
 		init_request();
 		init_sound();
+		init_RoleIcon();
 		init_useAction();
 		init_data();
 		init_FriendCard();
@@ -804,7 +824,19 @@ function init_Chat() {
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ id })
 		} : { method: "DELETE" }).catch(() => {});
-		ROOM_NOISE = new Set(["joined_room", "left_room"]);
+		SYSTEM_TEXT = {
+			joined_room: "sysJoined",
+			left_room: "sysLeft",
+			is_blocked: "sysBlocked",
+			dropped_message: "sysDropped",
+			chat_restriction_muted: "sysRestricted",
+			connecting: "sysConnecting",
+			disconnected: "sysDisconnected",
+			rich_content_replaced: "sysRichContent",
+			in_session_voice_voice_chat_muted_offender: "sysVoiceOffender",
+			in_session_voice_voice_chat_muted_participant: "sysVoiceParticipant"
+		};
+		systemText = (body, actor) => SYSTEM_TEXT[body] ? t(SYSTEM_TEXT[body]).replace("{actor}", actor) : body;
 		STICK_PX = 32;
 		conversationTitle = (lcu, id) => {
 			const c = lcu.conversations.value.data?.find((x) => x.id === id);
@@ -815,7 +847,7 @@ function init_Chat() {
 	})))();
 }
 
-function ContextChat({ lcu, roomId, join, hidden = false }) {
+function ContextChat({ lcu, roomId, join, kind, hidden = false }) {
 	const [open, setOpen] = d(() => !roomId || !collapsed.has(roomId));
 	const [closing, setClosing] = d(false);
 	A(() => {
@@ -841,6 +873,9 @@ function ContextChat({ lcu, roomId, join, hidden = false }) {
 			targetRegion: join.mucJwtDto.targetRegion
 		}).then(() => lcu.conversations.refresh()).catch(() => {});
 	}, [missing, roomId]);
+	const inSelect = (kind ?? join?.type) === "championSelect";
+	const speaker = useSpeakers(lcu, inSelect);
+	const muted = inSelect && mutedPlayers.value.length > 0;
 	const shown = !!conversation && open && !hidden;
 	A(() => {
 		roomChatOpen.value = shown;
@@ -872,7 +907,9 @@ function ContextChat({ lcu, roomId, join, hidden = false }) {
 		}), open || closing ? u(ChatBody, {
 			lcu,
 			conversationId: conversation.id,
-			compact: true
+			compact: true,
+			speaker,
+			hide: muted ? mutedMessage : void 0
 		}) : null]
 	});
 }
@@ -883,6 +920,8 @@ function init_ContextChat() {
 		init_hooks();
 		init_i18n();
 		init_request();
+		init_chatSeats();
+		init_muted();
 		init_Chat();
 		init_jsxRuntime();
 		collapsed = new Set();
@@ -1202,4 +1241,4 @@ function init_FriendTools() {
 	})))();
 }
 
-export { presenceOf as A, FriendCard as C, init_FriendCard as D, friendName as E, useBanner as M, isActive as O, watchSpectateEntry as S, activityLine as T, init_spectate as _, init_FriendTools as a, watchFriend as b, init_SpectateNotice as c, roomChatOpen as d, ChatDock as f, cancelWatch as g, canWatch as h, StatusEditor as i, profileIcon as j, openParty as k, ContextChat as l, SPECTATE as m, Folder as n, EyeIcon as o, init_Chat as p, FriendRequests as r, SpectateNotice as s, AddFriend as t, init_ContextChat as u, leaveSpectate as v, PRESENCE_ORDER as w, watchJob as x, spectatorSession as y };
+export { openParty as A, watchSpectateEntry as C, friendName as D, activityLine as E, profileIcon as M, useBanner as N, init_FriendCard as O, watchJob as S, PRESENCE_ORDER as T, cancelWatch as _, init_FriendTools as a, spectatorSession as b, init_SpectateNotice as c, roomChatOpen as d, ChatDock as f, canWatch as g, SPECTATE as h, StatusEditor as i, presenceOf as j, isActive as k, ContextChat as l, roomNotice as m, Folder as n, EyeIcon as o, init_Chat as p, FriendRequests as r, SpectateNotice as s, AddFriend as t, init_ContextChat as u, init_spectate as v, FriendCard as w, watchFriend as x, leaveSpectate as y };

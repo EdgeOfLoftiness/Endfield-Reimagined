@@ -1,7 +1,7 @@
-import { t as __esmMin } from "./rolldown-runtime.js";
+import { n as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n, r as locale } from "./i18n.js";
 import { S as init_preact, f as T, h as init_hooks, l as A, m as d, n as u, p as b, t as init_jsxRuntime, w as x } from "./vendor.js";
-import { a as supports, l as init_request, r as init_capabilities, u as request } from "./lcu.js";
+import { a as supports, d as request, r as init_capabilities, u as init_request } from "./lcu.js";
 import { D as init_SkinPreview, F as init_useAction, I as useAction, O as init_useEscape, S as init_Crossfade, T as SkinPreview, k as useEscape, x as Crossfade } from "./ui.js";
 import { i as getJson, o as init_data$1 } from "./screens-profile.js";
 import { i as openRiotRpPurchase, r as openRiotPurchase, t as init_purchase } from "./screens-store.js";

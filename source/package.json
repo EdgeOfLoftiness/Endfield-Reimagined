@@ -31,6 +31,7 @@
   },
   "dependencies": {
     "@preact/signals": "^2.11.3",
+    "lottie-web": "5.12.2",
     "preact": "^11.0.0"
   }
 }

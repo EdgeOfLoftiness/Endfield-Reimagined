@@ -9,9 +9,11 @@ import { useDecoded } from '../../ui/useDecoded';
 import { ChampionGrid, Drawer, GridControls, LANES, useGridControls, useMasteryPoints, type Lane } from './Drawer';
 import { Loadout, SkinCarousel, skinOf } from './Loadout';
 import { RuneEditor, useApplyOnLock, type RecoContext } from './RuneEditor';
-import { Bench, SubsetCards, SwapCards, swapMenu } from './Swaps';
-import { actingCells, allyWants, arenaBanCells, arenaPickOrder, arenaSubteams, arenaTeamSize, banIntents, banPhase, banSlots, BRAVERY, displayedChampion, NO_BAN, flatActions, laneOpponent, myTurn, remainingSeconds, selectPhase, unavailable, watching, type Cell, type SelectPhase, type Session } from './logic';
-import { ArenaTeams, BRAVERY_BG, foeName, subteamLabel, Team } from './Teams';
+import { Bench, SubsetCards, SwapCards, CellActions } from './Swaps';
+import { watchMuted } from './muted';
+import { roomNotice } from '../social/Chat';
+import { actingCells, allyWants, arenaBanCells, arenaPickOrder, arenaSubteams, arenaTeamSize, banIntents, banPhase, banSlots, BRAVERY, displayedChampion, NO_BAN, flatActions, laneOpponent, myTurn, pickIntent, remainingSeconds, selectPhase, unavailable, watching, type Cell, type SelectPhase, type Session } from './logic';
+import { ArenaTeams, BRAVERY_BG, foeName, subteamLabel, Team, voiceIds, voiceLabels } from './Teams';
 import { ArenaOrder, BraveReel, CrowdFavs, CrowdIntro, FAV_MS } from './Arena';
 import { BanReveal, BanStrip, type RevealGroup } from './Bans';
 import { useBanReveal, useBraveryEvent, useChangePulse, useLockEvent, usePulse } from './fx';
@@ -19,6 +21,7 @@ import { Flights, type FlightSnapshot } from './aramFx';
 import { ABYSS_MAP_ID } from './scene/abyss';
 import { ARENA_MAP_ID } from './scene/arena';
 import { positionKey } from '../lobby/format';
+import { Voice } from '../lobby/Voice';
 import { MapSide, retryWebgl, sceneOnly, useMapArt, useMapRules } from './MapSide';
 import { rankedQueueOf } from '../../ui/Rank';
 import { useEscape } from '../../ui/useEscape';
@@ -50,6 +53,7 @@ export function ChampSelect({ lcu }: { lcu: Lcu }) {
   const local = session?.myTeam.find((c) => c.cellId === session.localPlayerCellId) ?? null;
   const shown = local ? displayedChampion(local) : null;
   const turn = session ? myTurn(session) : null;
+  const aim = turn ?? (session ? pickIntent(session) : null);
   const locked = shown?.locked === true;
   const cards = session?.allowSubsetChampionPicks === true;
   const gridless = !!session && (cards || session.benchEnabled || session.allowRerolling);
@@ -150,6 +154,16 @@ export function ChampSelect({ lcu }: { lcu: Lcu }) {
   const runesOpen = runesTab !== null;
   const setRunesOpen = (open: false) => setRunesTab(open || null);
   const gameStarting = session?.timer?.phase === 'GAME_STARTING';
+  const chatRoom = session?.chatDetails?.multiUserChatId;
+  const notify = (text: string) => roomNotice(lcu, chatRoom, text);
+  useEffect(() => watchMuted(lcu), [lcu]);
+  useEffect(() => {
+    if (!gameStarting || !chatRoom || startNoticeRoom === chatRoom) return;
+    const id = setTimeout(() => {
+      if (roomNotice(lcu, chatRoom, t('csStartingSoon'))) startNoticeRoom = chatRoom;
+    }, START_NOTICE_MS);
+    return () => clearTimeout(id);
+  }, [gameStarting, chatRoom]);
   useEffect(() => {
     if (gameStarting) setRunesOpen(false);
   }, [gameStarting]);
@@ -178,6 +192,8 @@ export function ChampSelect({ lcu }: { lcu: Lcu }) {
 
   if (!session) return <section class="rlc-champselect" />;
   if (spectatorSession(lcu, session)) return <SpectateWait lcu={lcu} session={session} champions={champions} spells={spells} />;
+  const voiceSeats = voiceLabels(session.myTeam, champions);
+  const voiceNames = (id: string) => voiceSeats.get(id);
 
   const phase = selectPhase(session);
   const arenaSize = arenaTeamSize(flow?.gameData?.queue?.id);
@@ -196,7 +212,8 @@ export function ChampSelect({ lcu }: { lcu: Lcu }) {
   const blocked = unavailable(session);
   const braveryOn = arenaMode && turn?.kind === 'pick';
   const noBan = turn?.kind === 'ban' && noBanFor === turn.action.id;
-  const highlighted = noBan ? NO_BAN : turn && ((allowed.includes(turn.action.championId) && !blocked.has(turn.action.championId)) || (braveryOn && turn.action.championId === BRAVERY)) ? turn.action.championId : 0;
+  const aimChamp = !aim ? 0 : aim.kind !== 'intent' || aim.action.championId > 0 ? aim.action.championId : Math.max(0, local?.championPickIntent ?? 0);
+  const highlighted = noBan ? NO_BAN : aim && ((allowed.includes(aimChamp) && !blocked.has(aimChamp)) || (braveryOn && aimChamp === BRAVERY)) ? aimChamp : 0;
   const wants = allyWants(session);
   const owned = new Set((lcu.gridChampions.value.data ?? []).filter((c) => c.owned || c.rented || c.freeToPlayForQueue).map((c) => c.id));
   const gridIds = [...new Set([...(turn ? allowed : (lcu.pickable.value.data ?? [])), ...[...blocked.keys()].filter((id) => turn?.kind === 'ban' || !owned.size || owned.has(id))])];
@@ -283,8 +300,6 @@ export function ChampSelect({ lcu }: { lcu: Lcu }) {
   const skins = lcu.skins.value.data ?? [];
   const chosen = locked && local ? skinOf(skins, pick ?? local.selectedSkinId) : undefined;
   const skin = previewing || justLocked ? undefined : chosen;
-  const skinFlow = phase === 'finalization' && locked && !gridOpen && !(gridless && lockFx);
-  const stageMode = skinFlow && stage.mode === 'full' && !justLocked ? 'skin' : stage.mode;
   const solo = gridless && !arenaMode && session.theirTeam.length === 0;
   const flightSnap: FlightSnapshot | null = gridless
     ? { me: session.localPlayerCellId, cells: session.myTeam.map((c) => [c.cellId, c.championId]), bench: ((session.benchChampions ?? []) as Array<{ championId: number }>).map((b) => b.championId), cards: dealt ? subset : [] }
@@ -300,7 +315,7 @@ export function ChampSelect({ lcu }: { lcu: Lcu }) {
       data-ban={banning || reveal ? 'true' : undefined}
       data-reveal={reveal ? 'true' : undefined}
       data-turn={turn && turn.kind !== 'intent' ? 'true' : undefined}
-      data-stage={stageMode}
+      data-stage={stage.mode}
       data-lockfx={lockFx ? (hasMap ? 'dive' : 'now') : undefined}
       data-arena={arenaMode ? 'true' : undefined}
       data-favintro={favIntro ? 'true' : undefined}
@@ -326,7 +341,7 @@ export function ChampSelect({ lcu }: { lcu: Lcu }) {
         </span>
       ) : null}
       <Safe reset={phase}>
-        <Team cells={myCells} side="mine" title={arenaMode ? `${t('csYourTeam')} · ${subteamLabel(myTeamIndex)}` : undefined} crowd={crowd} footer={arenaMode ? <ArenaOrder rounds={rounds} mine={myTeamIndex} /> : null} active={active} left={left} intents={intents} localCellId={session.localPlayerCellId} champions={champions} spells={spells} name={lcu.name} splash={lcu.game.splash} rankQueue={rankedQueueOf(lcu.gameflowSession.value.data?.gameData?.queue?.id) ?? 'RANKED_SOLO_5x5'} menuFor={(c) => (c.cellId === session.localPlayerCellId ? null : swapMenu(session, c))} icons={gridless} />
+        <Team cells={myCells} side="mine" title={arenaMode ? `${t('csYourTeam')} · ${subteamLabel(myTeamIndex)}` : undefined} crowd={crowd} footer={arenaMode ? <ArenaOrder rounds={rounds} mine={myTeamIndex} /> : null} active={active} left={left} intents={intents} localCellId={session.localPlayerCellId} champions={champions} spells={spells} name={lcu.name} splash={lcu.game.splash} rankQueue={rankedQueueOf(lcu.gameflowSession.value.data?.gameData?.queue?.id) ?? 'RANKED_SOLO_5x5'} menuFor={(c) => (c.cellId === session.localPlayerCellId ? null : <CellActions key={c.cellId} session={session} cell={c} champions={champions} queueId={lcu.gameflowSession.value.data?.gameData?.queue?.id} notify={notify} />)} icons={gridless} />
       </Safe>
       <div class="rlc-cs-center">
         {hasMap ? (
@@ -396,18 +411,18 @@ export function ChampSelect({ lcu }: { lcu: Lcu }) {
               onHover={setPreview}
               onPick={(id) => {
                 setNoBanFor(null);
-                if (turn) hover.run(turn.action.id, id);
+                if (aim) hover.run(aim.action.id, id);
               }}
             />
           </Drawer>
         ) : (
           <>
-            {gridless || skinFlow ? null : (
+            {gridless ? null : (
               <button type="button" class="rlc-button rlc-cs-reopen" data-variant="pill" onClick={() => setDrawerOpen(true)}>
                 {t('csDrawerOpen')}
               </button>
             )}
-            <Safe>{local ? <SkinCarousel skins={skins} me={local} rose={rose} pick={pick} onPick={setRosePick} flow={skinFlow} /> : null}</Safe>
+            <Safe>{local ? <SkinCarousel skins={skins} me={local} rose={rose} pick={pick} onPick={setRosePick} /> : null}</Safe>
           </>
         )}
         <Safe>
@@ -448,6 +463,9 @@ export function ChampSelect({ lcu }: { lcu: Lcu }) {
             {skin ? <small>{skin.name}</small> : null}
           </button>
         ) : null}
+        <Safe>
+          <Voice lcu={lcu} names={voiceNames} selfIds={local ? voiceIds(local) : undefined} />
+        </Safe>
         <div class="rlc-cs-action">
           {banWarn ? (
             <p class="rlc-cs-warn" role="alert">
@@ -530,4 +548,7 @@ export const DIVE_MS = 1500;
 
 export const LOCK_FX_MS = 1000;
 
-type StageMode = 'dim' | 'ban' | 'banned' | 'full' | 'foe' | 'foefull' | 'skin';
+type StageMode = 'dim' | 'ban' | 'banned' | 'full' | 'foe' | 'foefull';
+
+export const START_NOTICE_MS = 4000;
+let startNoticeRoom = '';

@@ -1,9 +1,9 @@
-import { t as __esmMin } from "./rolldown-runtime.js";
+import { n as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n } from "./i18n.js";
 import { f as T, h as init_hooks, l as A, m as d, n as u, t as init_jsxRuntime, u as F } from "./vendor.js";
-import { l as init_request, u as request } from "./lcu.js";
+import { d as request, u as init_request } from "./lcu.js";
 import { C as Button, F as init_useAction, I as useAction, L as Loader, O as init_useEscape, R as init_Loader, k as useEscape, w as init_Button } from "./ui.js";
-import { at as init_storage, nt as init_prefs, rt as prefs, st as writeSetting } from "./shell.js";
+import { Ct as writeSetting, vt as init_prefs, xt as init_storage, yt as prefs } from "./shell.js";
 
 function groupQueues(queues) {
 	const buckets = new Map();
@@ -142,8 +142,8 @@ function useDrawerClose(sheet, onClose) {
 	};
 }
 function Modes({ queues, current, onClose, onCustom, onDone = onClose }) {
-	const allModes = prefs.value.allModes;
-	const hidden = allModes ? NONE_HIDDEN : HIDDEN_GROUPS;
+	const showAllModes = prefs.value.showAllModes;
+	const hidden = showAllModes ? NONE_HIDDEN : HIDDEN_GROUPS;
 	const all = groupQueues(queues);
 	const groups = all.filter((g) => !hidden.has(g.id));
 	const found = all.find((g) => g.queues.some((q) => q.id === current))?.id ?? all[0]?.id ?? null;
@@ -204,7 +204,7 @@ function Modes({ queues, current, onClose, onCustom, onDone = onClose }) {
 		"training"
 	].map((c) => [c, visibleQueues.filter((q) => categoryOf(q) === c)]).filter(([, list]) => list.length);
 	const labelled = allCategories.length > 1;
-	const categories = labelled && !allModes ? allCategories.filter(([c]) => c !== HIDDEN_CATEGORY) : allCategories;
+	const categories = labelled && !showAllModes ? allCategories.filter(([c]) => c !== HIDDEN_CATEGORY) : allCategories;
 	return u("div", {
 		class: "rlc-veil rlc-modes",
 		role: "dialog",

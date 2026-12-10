@@ -1,15 +1,15 @@
-import { t as __esmMin } from "./rolldown-runtime.js";
+import { n as __esmMin } from "./rolldown-runtime.js";
 import { a as t, n as init_i18n, t as clientLocale } from "./i18n.js";
 import { S as init_preact, _ as $, b as S$1, f as T, h as init_hooks, l as A, m as d, n as u, o as init_signals_core_module, p as b, r as init_signals_module, s as j, t as init_jsxRuntime, u as F, w as x } from "./vendor.js";
-import { l as init_request, u as request } from "./lcu.js";
+import { d as request, u as init_request } from "./lcu.js";
 import { D as init_SkinPreview, F as init_useAction, I as useAction, M as init_Rank, N as rankedQueueOf, O as init_useEscape, S as init_Crossfade, T as SkinPreview, d as init_RoleIcon, f as roleOf, g as layoutScale, h as init_geometry, k as useEscape, m as useDecoded, p as init_useDecoded, u as RoleIcon, v as localRect, x as Crossfade } from "./ui.js";
 import { i as getJson, o as init_data } from "./screens-profile.js";
-import { H as init_Confirm, N as init_layer, P as shown, S as liteAuto, U as Safe, V as Confirm, W as init_Boundary, b as init_perf, nt as init_prefs, rt as prefs, x as isLite } from "./shell.js";
-import { a as init_MemberMenu, d as init_format, f as positionKey, i as MemberMenu, u as formatClock } from "./screens-lobby.js";
-import { _ as init_spectate, c as init_SpectateNotice, m as SPECTATE, o as EyeIcon, v as leaveSpectate, x as watchJob, y as spectatorSession } from "./screens-social.js";
-import { _ as selectPhase, a as arenaPickOrder, c as banIntents, d as displayedChampion, f as flatActions, g as remainingSeconds, h as myTurn, i as arenaBanCells, l as banPhase, m as laneOpponent, n as actingCells, o as arenaSubteams, p as init_logic, r as allyWants, s as arenaTeamSize, u as banSlots, v as unavailable, y as watching } from "./screens-champselect.js";
-import { A as roseStatus, C as chooseRoseSkin, E as roseChoice, N as useRose, O as roseModSelected, S as chooseRoseChroma, T as requestRoseMods, j as selectRoseMod, k as roseMods, w as init_rose } from "./plugins.js";
-import { S as usePulse, _ as init_fx, a as init_Drawer, b as useChangePulse, c as ArenaTeams, d as Badge, f as Team, g as useCellName, h as subteamLabel, i as LANES$1, l as BRAVERY_BG, m as init_Teams, n as Drawer, o as useGridControls, p as foeName, r as GridControls, s as useMasteryPoints, t as ChampionGrid, u as BRAVERY_ICON, v as useBanReveal, x as useLockEvent, y as useBraveryEvent } from "./Drawer.js";
+import { B as Safe, R as Confirm, S as liteAuto, V as init_Boundary, b as init_perf, dt as init_layer, ft as shown, vt as init_prefs, x as isLite, yt as prefs, z as init_Confirm } from "./shell.js";
+import { C as requestRoseMods, D as roseMods, E as roseModSelected, O as roseStatus, S as init_rose, b as chooseRoseChroma, j as useRose, k as selectRoseMod, w as roseChoice, x as chooseRoseSkin } from "./plugins.js";
+import { _ as init_format, d as init_Voice, g as formatClock, i as ContextMenu, l as Voice, o as init_MemberMenu, v as positionKey } from "./screens-lobby.js";
+import { S as watchJob, b as spectatorSession, c as init_SpectateNotice, h as SPECTATE, m as roomNotice, o as EyeIcon, p as init_Chat, v as init_spectate, y as leaveSpectate } from "./screens-social.js";
+import { C as myTurn, D as unavailable, E as selectPhase, O as watching, S as laneOpponent, T as remainingSeconds, _ as banPhase, a as toggleMuted, b as flatActions, d as allyWants, f as arenaBanCells, g as banIntents, h as arenaTeamSize, m as arenaSubteams, n as isMuted, o as watchMuted, p as arenaPickOrder, t as init_muted, u as actingCells, v as banSlots, w as pickIntent, x as init_logic, y as displayedChampion } from "./screens-champselect.js";
+import { C as useLockEvent, S as useChangePulse, _ as voiceIds, a as init_Drawer, b as useBanReveal, c as ArenaTeams, d as Badge, f as Team, g as useCellName, h as subteamLabel, i as LANES$1, l as BRAVERY_BG, m as init_Teams, n as Drawer, o as useGridControls, p as foeName, r as GridControls, s as useMasteryPoints, t as ChampionGrid, u as BRAVERY_ICON, v as voiceLabels, w as usePulse, x as useBraveryEvent, y as init_fx } from "./Drawer.js";
 import { a as RecommendIcon, i as useApplyOnLock, o as init_RecommendIcon, r as init_RuneEditor, t as RuneEditor } from "./RuneEditor.js";
 import { n as dodgeAvailable, r as init_dodge, t as dodge } from "./dodge.js";
 
@@ -34,7 +34,7 @@ function init_PickWave() {
 	})))();
 }
 
-function SkinCarousel({ skins, me, rose = false, pick = null, onPick, flow = false }) {
+function SkinCarousel({ skins, me, rose = false, pick = null, onPick }) {
 	const apply = useAction((selectedSkinId) => request("PATCH", MY_SELECTION, { selectedSkinId }));
 	const shown = skins.filter((s) => !s.disabled && (s.unlocked || rose));
 	const parent = skinOf(shown, pick ?? me.selectedSkinId);
@@ -96,17 +96,6 @@ function SkinCarousel({ skins, me, rose = false, pick = null, onPick, flow = fal
 	};
 	const popList = hovered ? chromasOf(hovered.skin, true) : [];
 	const popCurrent = popList.find((c) => c.id === peek) ?? popList.find((c) => c.id === (chroma?.id ?? me.selectedSkinId)) ?? popList[0];
-	const at = Math.max(0, parent ? shown.indexOf(parent) : 0);
-	const flowStyle = (i) => {
-		const o = i - at;
-		const a = Math.abs(o);
-		return {
-			transform: `translateX(calc(-50% + ${o * 62 - Math.sign(o) * a * (a - 1) * 6}%)) scale(${1 - Math.min(a, 3) * .16})`,
-			opacity: a > 2 ? 0 : 1 - a * .38,
-			zIndex: 10 - Math.min(a, 9),
-			pointerEvents: a > 2 ? "none" : void 0
-		};
-	};
 	const modButtons = mods.map((m) => {
 		const on = roseModSelected.value === m.id;
 		return u("button", {
@@ -129,16 +118,11 @@ function SkinCarousel({ skins, me, rose = false, pick = null, onPick, flow = fal
 			})]
 		}, m.id);
 	});
-	const step = (by) => {
-		const next = shown[at + by];
-		if (next) chooseSkin(next);
-	};
 	return u("div", {
 		class: "rlc-cs-carousel",
-		"data-flow": flow ? "true" : void 0,
 		ref: carousel,
 		children: [
-			hovered && !flow ? u("div", {
+			hovered ? u("div", {
 				class: "rlc-cs-chroma-pop",
 				"data-solo": popCurrent ? void 0 : "true",
 				style: { left: `${hovered.x}px` },
@@ -209,74 +193,29 @@ function SkinCarousel({ skins, me, rose = false, pick = null, onPick, flow = fal
 			}) : null,
 			u("div", {
 				class: "rlc-cs-skins",
-				children: [
-					flow ? u("button", {
-						type: "button",
-						class: "rlc-cs-flow-nav",
-						"data-dir": "prev",
-						"aria-label": t("previous"),
-						title: t("previous"),
-						disabled: apply.pending || at <= 0,
-						onClick: () => step(-1),
-						children: "‹"
-					}) : null,
-					shown.map((s, i) => u("button", {
-						type: "button",
-						class: "rlc-cs-skin",
-						"data-rose": s.unlocked ? void 0 : "",
-						"data-chromas": chromasOf(s, true).length ? "true" : void 0,
-						style: flow ? flowStyle(i) : void 0,
-						"aria-label": s.name,
-						title: s.name,
-						"aria-pressed": s === parent,
-						disabled: apply.pending,
-						onMouseEnter: (e) => showChromas(s, e.currentTarget),
-						onMouseLeave: hideSoon,
-						onFocus: (e) => showChromas(s, e.currentTarget),
-						onBlur: hideSoon,
-						onClick: () => chooseSkin(s),
-						children: [s.tilePath ? u("img", {
-							src: s.tilePath,
-							alt: ""
-						}) : null, s.unlocked ? null : u("span", {
-							class: "rlc-cs-rose-badge",
-							children: "ROSE"
-						})]
-					}, s.id)),
-					flow ? u("button", {
-						type: "button",
-						class: "rlc-cs-flow-nav",
-						"data-dir": "next",
-						"aria-label": t("next"),
-						title: t("next"),
-						disabled: apply.pending || at >= shown.length - 1,
-						onClick: () => step(1),
-						children: "›"
-					}) : modButtons
-				]
+				children: [shown.map((s) => u("button", {
+					type: "button",
+					class: "rlc-cs-skin",
+					"data-rose": s.unlocked ? void 0 : "",
+					"data-chromas": chromasOf(s, true).length ? "true" : void 0,
+					"aria-label": s.name,
+					title: s.name,
+					"aria-pressed": s === parent,
+					disabled: apply.pending,
+					onMouseEnter: (e) => showChromas(s, e.currentTarget),
+					onMouseLeave: hideSoon,
+					onFocus: (e) => showChromas(s, e.currentTarget),
+					onBlur: hideSoon,
+					onClick: () => chooseSkin(s),
+					children: [s.tilePath ? u("img", {
+						src: s.tilePath,
+						alt: ""
+					}) : null, s.unlocked ? null : u("span", {
+						class: "rlc-cs-rose-badge",
+						children: "ROSE"
+					})]
+				}, s.id)), modButtons]
 			}),
-			flow ? u("div", {
-				class: "rlc-cs-flow-foot",
-				children: [
-					u("span", {
-						class: "rlc-cs-flow-label",
-						children: t("tabSkins")
-					}),
-					u("b", {
-						class: "rlc-cs-flow-name",
-						children: chroma?.name ?? parent?.name ?? ""
-					}, parent?.id),
-					u("span", {
-						class: "rlc-cs-flow-dots",
-						"aria-hidden": "true",
-						children: shown.map((s, i) => u("i", { "data-on": i === at ? "true" : void 0 }, s.id))
-					}),
-					modButtons.length ? u("div", {
-						class: "rlc-cs-flow-mods",
-						children: modButtons
-					}) : null
-				]
-			}) : null,
 			parent && chromas.length ? u("div", {
 				class: "rlc-cs-chromas",
 				children: chromas.map((c) => u("button", {
@@ -721,15 +660,195 @@ function init_stage() {
 	})))();
 }
 
-function swapMenu(session, cell) {
-	const items = KINDS.flatMap((k) => contracts(session, k.field).filter((c) => c.cellId === cell.cellId && c.state === "AVAILABLE").map((c) => ({
-		label: t(k.offer),
-		run: () => void send(k.route, c.id, "request").catch(() => {})
+function pickSlots(session) {
+	const turn = new Map();
+	(session.actions ?? []).flat().filter((a) => a.type === "pick").forEach((a, i) => void (turn.has(a.actorCellId) || turn.set(a.actorCellId, i)));
+	const team = session.myTeam.map((c) => c.cellId);
+	const ordered = team.every((id) => turn.has(id)) ? [...team].sort((a, b) => turn.get(a) - turn.get(b)) : team;
+	return new Map(ordered.map((id, i) => [id, i + 1]));
+}
+function holding(kind, session, cellId, champions) {
+	const cell = cellOf(session, cellId);
+	if (!cell) return null;
+	if (kind === "position") {
+		const lane = laneOf$1(cell);
+		return lane ? {
+			icon: u(RoleIcon, { role: cell.assignedPosition }),
+			label: t(lane)
+		} : null;
+	}
+	if (kind === "order") {
+		const slot = pickSlots(session).get(cellId);
+		return slot ? {
+			icon: u("b", {
+				class: "rlc-cs-swap-num",
+				children: slot
+			}),
+			label: `${t("swapPick")} ${slot}`,
+			rank: slot
+		} : null;
+	}
+	const champ = champions?.get(cell.championId);
+	return champ ? {
+		icon: champ.icon ? u("img", {
+			src: champ.icon,
+			alt: ""
+		}) : null,
+		label: champ.name
+	} : null;
+}
+function whoOf(session, cellId, champions) {
+	const cell = cellOf(session, cellId);
+	if (cell?.gameName) return cell.gameName;
+	const lane = laneOf$1(cell);
+	const champ = champions?.get(cell?.championId || cell?.championPickIntent || 0)?.name;
+	return [lane ? t(lane) : "", champ ?? ""].filter(Boolean).join(" · ") || "—";
+}
+function outcome(kind, mine, theirs) {
+	if (kind === "position") return `${t("swapYouPlay")} ${theirs.label}`;
+	if (kind === "champion") return `${t("swapYouGet")} ${theirs.label}`;
+	return `${t((theirs.rank ?? 0) < (mine.rank ?? 0) ? "swapMoveUp" : "swapMoveDown")} ${theirs.label}`;
+}
+function useTeamVoice() {
+	const [on, setOn] = d(false);
+	A(() => {
+		let live = true;
+		teamVoice ??= fetch(TEAM_VOICE).then((r) => r.ok ? r.json() : false).then((v) => v === true).catch(() => false);
+		teamVoice.then((v) => live && setOn(v));
+		return () => void (live = false);
+	}, []);
+	return on;
+}
+function CellActions({ session, cell, champions, queueId, notify }) {
+	const [menu, setMenu] = d(null);
+	const [, redraw] = d(0);
+	const teamVoice = useTeamVoice();
+	const offender = cell.puuid || cell.obfuscatedPuuid || "";
+	const key = `${session.gameId ?? 0}:${offender}`;
+	const who = whoOf(session, cell.cellId, champions);
+	const muted = isMuted(cell);
+	const mute = useAction(async () => {
+		const now = await toggleMuted(cell);
+		notify?.(t(now ? "csMutedNotice" : "csUnmutedNotice").replace("{name}", who));
+	});
+	const report = useAction(async (category) => {
+		await request("POST", CHAMP_SELECT_REPORT, {
+			offenderPuuid: cell.puuid ?? "",
+			obfuscatedOffenderPuuid: cell.obfuscatedPuuid ?? "",
+			gameId: session.gameId,
+			categories: [category]
+		});
+		reported.add(key);
+		redraw((n) => n + 1);
+		if (!notify?.(t("csReportNotice").replace("{name}", who))) window.Toast?.success(`${t("csReportSent")}: ${who}`);
+		if (category === "COMMS_ABUSE_TEXT" && !isMuted(cell)) mute.run();
+	});
+	const swaps = KINDS.flatMap((k) => contracts(session, k.field).filter((c) => c.cellId === cell.cellId && c.state === "AVAILABLE").map((c) => ({
+		k,
+		c,
+		get: holding(k.kind, session, cell.cellId, champions)
 	})));
-	return items.length ? u(MemberMenu, {
-		floating: true,
-		items
-	}) : null;
+	if (!swaps.length && !offender) return null;
+	const done = reported.has(key);
+	const reportLabel = t(done ? "csReportDone" : "csReport");
+	const muteLabel = t(muted ? "csUnmute" : "csMute");
+	return u("div", {
+		class: "rlc-cs-acts",
+		role: "group",
+		"aria-label": `${t("memberActions")}: ${who}`,
+		children: [
+			swaps.map(({ k, c, get }) => {
+				const label = get ? `${t(k.offer)} → ${get.label}` : t(k.offer);
+				return u("button", {
+					type: "button",
+					class: "rlc-cs-act",
+					"data-kind": k.kind,
+					"aria-label": label,
+					"data-tip": label,
+					onClick: () => void send(k.route, c.id, "request").catch(() => {}),
+					children: [u("span", {
+						class: "rlc-cs-act-icon",
+						"aria-hidden": "true",
+						children: get?.icon ?? "⇄"
+					}), u("i", {
+						class: "rlc-cs-act-swap",
+						"aria-hidden": "true",
+						children: "⇄"
+					})]
+				}, `${k.route}-${c.id}`);
+			}),
+			offender ? u("button", {
+				type: "button",
+				class: "rlc-cs-act",
+				"data-kind": "mute",
+				"data-on": muted ? "true" : void 0,
+				"aria-label": muteLabel,
+				"data-tip": muteLabel,
+				"aria-pressed": muted,
+				disabled: mute.pending,
+				onClick: () => mute.run(),
+				children: u("svg", {
+					viewBox: "0 0 16 16",
+					width: "13",
+					height: "13",
+					"aria-hidden": "true",
+					children: [u("path", {
+						fill: "currentColor",
+						d: "M2 6h2.6L8 3v10L4.6 10H2z"
+					}), muted ? u("path", {
+						fill: "none",
+						stroke: "currentColor",
+						"stroke-width": "1.5",
+						d: "M10.2 6l3.6 4M13.8 6l-3.6 4"
+					}) : u("path", {
+						fill: "none",
+						stroke: "currentColor",
+						"stroke-width": "1.4",
+						d: "M10.2 5.6a3.4 3.4 0 0 1 0 4.8M12 3.8a6 6 0 0 1 0 8.4"
+					})]
+				})
+			}) : null,
+			offender ? u("button", {
+				type: "button",
+				class: "rlc-cs-act",
+				"data-kind": "report",
+				"data-done": done ? "true" : void 0,
+				"aria-label": reportLabel,
+				"data-tip": reportLabel,
+				"aria-expanded": !!menu,
+				disabled: done || report.pending,
+				onClick: (e) => {
+					const r = localRect(e.currentTarget);
+					setMenu(menu ? null : {
+						x: r.right + 6,
+						y: r.top
+					});
+				},
+				children: u("svg", {
+					viewBox: "0 0 16 16",
+					width: "12",
+					height: "12",
+					"aria-hidden": "true",
+					children: u("path", {
+						fill: "currentColor",
+						d: "M3 1h1.6v1H13l-1.8 3L13 8H4.6v7H3z"
+					})
+				})
+			}) : null,
+			menu ? u(ContextMenu, {
+				at: menu,
+				onClose: () => setMenu(null),
+				items: [{
+					label: `${t("csReportFor")} ${who}`,
+					heading: true,
+					run: () => {}
+				}, ...reportReasons(queueId, teamVoice).map((c) => ({
+					label: t(REASON[c]),
+					run: () => report.run(c)
+				}))]
+			}) : null
+		]
+	});
 }
 function SwapCards({ session, champions }) {
 	const open = KINDS.flatMap((k) => contracts(session, k.field).filter((c) => c.state === "RECEIVED" || c.state === "SENT").map((c) => ({
@@ -737,77 +856,124 @@ function SwapCards({ session, champions }) {
 		c
 	})));
 	if (!open.length) return null;
-	const champOf = (cellId) => champions?.get(session.myTeam.find((c) => c.cellId === cellId)?.championId ?? 0);
 	const row = Math.max(0, session.myTeam.findIndex((c) => c.cellId === open[0].c.cellId));
 	return u("aside", {
 		class: "rlc-cs-swaps",
-		style: { "--at": String(row / Math.max(1, session.myTeam.length)) },
+		style: {
+			"--at": String(row / Math.max(1, session.myTeam.length)),
+			"--n": String(open.length)
+		},
 		children: open.map(({ k, c }) => u(SwapCard, {
-			route: k.route,
-			incoming: k.incoming,
+			kind: k,
 			contract: c,
-			who: nameOf(session, c.cellId),
-			mine: k.field === "trades" ? champOf(session.localPlayerCellId) : void 0,
-			theirs: k.field === "trades" ? champOf(c.cellId) : void 0
+			who: whoOf(session, c.cellId, champions),
+			mine: holding(k.kind, session, session.localPlayerCellId, champions),
+			theirs: holding(k.kind, session, c.cellId, champions)
 		}, `${k.route}-${c.id}`))
 	});
 }
-function SwapCard({ route, incoming, contract, who, mine, theirs }) {
-	const act = useAction((verb) => send(route, contract.id, verb));
-	if (contract.state === "SENT") return u("div", {
-		class: "rlc-cs-swap rlc-invite",
-		children: [u("span", { children: [
-			t("swapWaiting"),
-			" ",
-			who
-		] }), u("div", {
-			class: "rlc-invite-actions",
-			children: u("button", {
-				type: "button",
-				class: "rlc-button",
-				"data-variant": "pill",
-				disabled: act.pending,
-				onClick: () => act.run("cancel"),
-				children: t("cancel")
-			})
+function Held({ item, after = false }) {
+	return u("span", {
+		class: "rlc-cs-swap-item",
+		"data-after": after ? "true" : void 0,
+		title: item.label,
+		children: [u("span", {
+			class: "rlc-cs-swap-icon",
+			"aria-hidden": "true",
+			children: item.icon
+		}), u("span", {
+			class: "rlc-cs-swap-label",
+			children: item.label
 		})]
 	});
+}
+function SwapCard({ kind, contract, who, mine, theirs }) {
+	const act = useAction((verb) => send(kind.route, contract.id, verb));
+	const sent = contract.state === "SENT";
 	return u("div", {
 		class: "rlc-cs-swap rlc-invite",
+		"data-kind": kind.kind,
+		"data-state": sent ? "sent" : "received",
 		children: [
-			u("span", { children: [
-				u("strong", { children: who }),
-				" ",
-				t(incoming)
-			] }),
-			mine?.icon && theirs?.icon ? u("div", {
-				class: "rlc-cs-swap-champs",
+			u("p", {
+				class: "rlc-cs-swap-kind",
+				children: t(kind.title)
+			}),
+			sent ? u("span", {
+				class: "rlc-cs-swap-ask",
 				children: [
-					u("img", {
-						src: mine.icon,
-						alt: mine.name
-					}),
-					u("span", {
-						"aria-hidden": "true",
-						children: "⇄"
-					}),
-					u("img", {
-						src: theirs.icon,
-						alt: theirs.name
-					}),
-					u("small", { children: [
-						t("csSwapYouGet"),
-						" ",
-						theirs.name
-					] })
+					t("swapWaiting"),
+					" ",
+					u("strong", { children: who })
 				]
-			}) : null,
+			}) : u("span", {
+				class: "rlc-cs-swap-ask",
+				children: [
+					u("strong", { children: who }),
+					" ",
+					t(kind.incoming)
+				]
+			}),
+			mine && theirs ? u(x, { children: [u("div", {
+				class: "rlc-cs-swap-table",
+				children: [
+					u("i", {}),
+					u("small", { children: t("swapNow") }),
+					u("i", {}),
+					u("small", { children: t("swapAfter") }),
+					u("b", {
+						class: "rlc-cs-swap-who",
+						"data-you": "true",
+						children: t("swapYou")
+					}),
+					u(Held, { item: mine }),
+					u("i", {
+						class: "rlc-cs-swap-arrow",
+						"aria-hidden": "true",
+						children: "→"
+					}),
+					u(Held, {
+						item: theirs,
+						after: true
+					}),
+					u("b", {
+						class: "rlc-cs-swap-who",
+						title: who,
+						children: who
+					}),
+					u(Held, { item: theirs }),
+					u("i", {
+						class: "rlc-cs-swap-arrow",
+						"aria-hidden": "true",
+						children: "→"
+					}),
+					u(Held, {
+						item: mine,
+						after: true
+					})
+				]
+			}), u("p", {
+				class: "rlc-cs-swap-result",
+				children: [
+					t(sent ? "swapIfTheyAccept" : "swapIfAccept"),
+					" ",
+					u("b", { children: outcome(kind.kind, mine, theirs) })
+				]
+			})] }) : null,
 			u("div", {
 				class: "rlc-invite-actions",
-				children: [u("button", {
+				children: sent ? u("button", {
 					type: "button",
 					class: "rlc-button",
 					"data-variant": "pill",
+					disabled: act.pending,
+					onClick: () => act.run("cancel"),
+					children: t("cancel")
+				}) : u(x, { children: [u("button", {
+					type: "button",
+					class: "rlc-button",
+					"data-variant": "pill",
+					"data-accept": "true",
 					disabled: act.pending,
 					onClick: () => act.run("accept"),
 					children: t("accept")
@@ -818,7 +984,7 @@ function SwapCard({ route, incoming, contract, who, mine, theirs }) {
 					disabled: act.pending,
 					onClick: () => act.run("decline"),
 					children: t("decline")
-				})]
+				})] })
 			})
 		]
 	});
@@ -1010,40 +1176,68 @@ function SubsetCard({ id, index, up, lucky, champ, splash, disabled, onPick, onH
 		})
 	});
 }
-var BASE, KINDS, contracts, nameOf, send, BENCH_COOLDOWN_MS, BENCH_SLOTS, DEAL_MS, FLIP_GAP_MS, LUCK_PAUSE_MS, flipAt, dealtKey;
+var BASE, KINDS, contracts, cellOf, laneOf$1, send, CHAMP_SELECT_REPORT, TEAM_VOICE, RANKED_SOLO, REASON, reportReasons, reported, teamVoice, BENCH_COOLDOWN_MS, BENCH_SLOTS, DEAL_MS, FLIP_GAP_MS, LUCK_PAUSE_MS, flipAt, dealtKey;
 function init_Swaps() {
 	return (init_Swaps = __esmMin((() => {
 		init_i18n();
 		init_request();
+		init_format();
 		init_MemberMenu();
 		init_hooks();
+		init_geometry();
+		init_RoleIcon();
 		init_useAction();
+		init_muted();
 		init_stage();
 		init_jsxRuntime();
 		BASE = "/lol-champ-select/v1/session";
 		KINDS = [
 			{
+				kind: "champion",
 				field: "trades",
 				route: "champion-swaps",
 				offer: "swapChampion",
-				incoming: "swapChampionIncoming"
+				incoming: "swapChampionIncoming",
+				title: "swapKindChampion"
 			},
 			{
+				kind: "order",
 				field: "pickOrderSwaps",
 				route: "pick-order-swaps",
 				offer: "swapOrder",
-				incoming: "swapOrderIncoming"
+				incoming: "swapOrderIncoming",
+				title: "swapKindOrder"
 			},
 			{
+				kind: "position",
 				field: "positionSwaps",
 				route: "position-swaps",
 				offer: "swapPosition",
-				incoming: "swapPositionIncoming"
+				incoming: "swapPositionIncoming",
+				title: "swapKindPosition"
 			}
 		];
 		contracts = (session, field) => session[field] ?? [];
-		nameOf = (session, cellId) => session.myTeam.find((c) => c.cellId === cellId)?.gameName || "—";
+		cellOf = (session, cellId) => session.myTeam.find((c) => c.cellId === cellId);
+		laneOf$1 = (cell) => positionKey((cell?.assignedPosition ?? "").toUpperCase());
 		send = (route, id, verb) => request("POST", `${BASE}/${route}/${id}/${verb}`);
+		CHAMP_SELECT_REPORT = "/lol-player-report-sender/v1/champ-select-reports";
+		TEAM_VOICE = "/lol-client-config/v3/client-config/lol.client_settings.team_voice.enabled";
+		RANKED_SOLO = 420;
+		REASON = {
+			COMMS_ABUSE_VOICE: "csReportVoice",
+			COMMS_ABUSE_TEXT: "csReportComms",
+			DISRESPECTFUL_BEHAVIOR: "csReportGriefing",
+			INAPPROPRIATE_NAME: "csReportName"
+		};
+		reportReasons = (queueId, teamVoice) => [
+			...teamVoice ? ["COMMS_ABUSE_VOICE"] : [],
+			"COMMS_ABUSE_TEXT",
+			"DISRESPECTFUL_BEHAVIOR",
+			...queueId === RANKED_SOLO ? [] : ["INAPPROPRIATE_NAME"]
+		];
+		reported = new Set();
+		teamVoice = null;
 		BENCH_COOLDOWN_MS = 3e3;
 		BENCH_SLOTS = 10;
 		DEAL_MS = 550;
@@ -5044,6 +5238,7 @@ function ChampSelect({ lcu }) {
 	const local = session?.myTeam.find((c) => c.cellId === session.localPlayerCellId) ?? null;
 	const shown = local ? displayedChampion(local) : null;
 	const turn = session ? myTurn(session) : null;
+	const aim = turn ?? (session ? pickIntent(session) : null);
 	const locked = shown?.locked === true;
 	const cards = session?.allowSubsetChampionPicks === true;
 	const gridless = !!session && (cards || session.benchEnabled || session.allowRerolling);
@@ -5158,6 +5353,16 @@ function ChampSelect({ lcu }) {
 	const runesOpen = runesTab !== null;
 	const setRunesOpen = (open) => setRunesTab(open || null);
 	const gameStarting = session?.timer?.phase === "GAME_STARTING";
+	const chatRoom = session?.chatDetails?.multiUserChatId;
+	const notify = (text) => roomNotice(lcu, chatRoom, text);
+	A(() => watchMuted(lcu), [lcu]);
+	A(() => {
+		if (!gameStarting || !chatRoom || startNoticeRoom === chatRoom) return;
+		const id = setTimeout(() => {
+			if (roomNotice(lcu, chatRoom, t("csStartingSoon"))) startNoticeRoom = chatRoom;
+		}, START_NOTICE_MS);
+		return () => clearTimeout(id);
+	}, [gameStarting, chatRoom]);
 	A(() => {
 		if (gameStarting) setRunesOpen(false);
 	}, [gameStarting]);
@@ -5187,6 +5392,8 @@ function ChampSelect({ lcu }) {
 		champions,
 		spells
 	});
+	const voiceSeats = voiceLabels(session.myTeam, champions);
+	const voiceNames = (id) => voiceSeats.get(id);
 	const phase = selectPhase(session);
 	const arenaSize = arenaTeamSize(flow?.gameData?.queue?.id);
 	const subteams = arenaMode ? arenaSubteams(session, arenaSize) : [];
@@ -5213,7 +5420,8 @@ function ChampSelect({ lcu }) {
 	const blocked = unavailable(session);
 	const braveryOn = arenaMode && turn?.kind === "pick";
 	const noBan = turn?.kind === "ban" && noBanFor === turn.action.id;
-	const highlighted = noBan ? -1 : turn && (allowed.includes(turn.action.championId) && !blocked.has(turn.action.championId) || braveryOn && turn.action.championId === -3) ? turn.action.championId : 0;
+	const aimChamp = !aim ? 0 : aim.kind !== "intent" || aim.action.championId > 0 ? aim.action.championId : Math.max(0, local?.championPickIntent ?? 0);
+	const highlighted = noBan ? -1 : aim && (allowed.includes(aimChamp) && !blocked.has(aimChamp) || braveryOn && aimChamp === -3) ? aimChamp : 0;
 	const wants = allyWants(session);
 	const owned = new Set((lcu.gridChampions.value.data ?? []).filter((c) => c.owned || c.rented || c.freeToPlayForQueue).map((c) => c.id));
 	const gridIds = [...new Set([...turn ? allowed : lcu.pickable.value.data ?? [], ...[...blocked.keys()].filter((id) => turn?.kind === "ban" || !owned.size || owned.has(id))])];
@@ -5267,8 +5475,6 @@ function ChampSelect({ lcu }) {
 	const skins = lcu.skins.value.data ?? [];
 	const chosen = locked && local ? skinOf(skins, pick ?? local.selectedSkinId) : void 0;
 	const skin = previewing || justLocked ? void 0 : chosen;
-	const skinFlow = phase === "finalization" && locked && !gridOpen && !(gridless && lockFx);
-	const stageMode = skinFlow && stage.mode === "full" && !justLocked ? "skin" : stage.mode;
 	const solo = gridless && !arenaMode && session.theirTeam.length === 0;
 	const flightSnap = gridless ? {
 		me: session.localPlayerCellId,
@@ -5285,7 +5491,7 @@ function ChampSelect({ lcu }) {
 		"data-ban": banning || reveal ? "true" : void 0,
 		"data-reveal": reveal ? "true" : void 0,
 		"data-turn": turn && turn.kind !== "intent" ? "true" : void 0,
-		"data-stage": stageMode,
+		"data-stage": stage.mode,
 		"data-lockfx": lockFx ? hasMap ? "dive" : "now" : void 0,
 		"data-arena": arenaMode ? "true" : void 0,
 		"data-favintro": favIntro ? "true" : void 0,
@@ -5365,7 +5571,13 @@ function ChampSelect({ lcu }) {
 					name: lcu.name,
 					splash: lcu.game.splash,
 					rankQueue: rankedQueueOf(lcu.gameflowSession.value.data?.gameData?.queue?.id) ?? "RANKED_SOLO_5x5",
-					menuFor: (c) => c.cellId === session.localPlayerCellId ? null : swapMenu(session, c),
+					menuFor: (c) => c.cellId === session.localPlayerCellId ? null : u(CellActions, {
+						session,
+						cell: c,
+						champions,
+						queueId: lcu.gameflowSession.value.data?.gameData?.queue?.id,
+						notify
+					}, c.cellId),
 					icons: gridless
 				})
 			}),
@@ -5495,10 +5707,10 @@ function ChampSelect({ lcu }) {
 							onHover: setPreview,
 							onPick: (id) => {
 								setNoBanFor(null);
-								if (turn) hover.run(turn.action.id, id);
+								if (aim) hover.run(aim.action.id, id);
 							}
 						})
-					}) : u(x, { children: [gridless || skinFlow ? null : u("button", {
+					}) : u(x, { children: [gridless ? null : u("button", {
 						type: "button",
 						class: "rlc-button rlc-cs-reopen",
 						"data-variant": "pill",
@@ -5509,8 +5721,7 @@ function ChampSelect({ lcu }) {
 						me: local,
 						rose,
 						pick,
-						onPick: setRosePick,
-						flow: skinFlow
+						onPick: setRosePick
 					}) : null })] }),
 					u(Safe, { children: [
 						reveal ? u(BanReveal, {
@@ -5580,6 +5791,11 @@ function ChampSelect({ lcu }) {
 						onClick: () => setDrawerOpen(false),
 						children: [t("tabSkins"), skin ? u("small", { children: skin.name }) : null]
 					}) : null,
+					u(Safe, { children: u(Voice, {
+						lcu,
+						names: voiceNames,
+						selfIds: local ? voiceIds(local) : void 0
+					}) }),
 					u("div", {
 						class: "rlc-cs-action",
 						children: [
@@ -5666,7 +5882,7 @@ function useSelectClock(session) {
 	}, [timer?.isInfinite, !!timer]);
 	return remainingSeconds(left, at, Date.now());
 }
-var PHASE_TEXT, EMPTY, MAP_INTRO_MS, INTRO_MIN_SECONDS, DIVE_MS, LOCK_FX_MS;
+var PHASE_TEXT, EMPTY, MAP_INTRO_MS, INTRO_MIN_SECONDS, DIVE_MS, LOCK_FX_MS, START_NOTICE_MS, startNoticeRoom;
 function init_ChampSelect() {
 	return (init_ChampSelect = __esmMin((() => {
 		init_hooks();
@@ -5680,6 +5896,8 @@ function init_ChampSelect() {
 		init_Loadout();
 		init_RuneEditor();
 		init_Swaps();
+		init_muted();
+		init_Chat();
 		init_logic();
 		init_Teams();
 		init_Arena();
@@ -5689,6 +5907,7 @@ function init_ChampSelect() {
 		init_abyss();
 		init_arena();
 		init_format();
+		init_Voice();
 		init_MapSide();
 		init_Rank();
 		init_useEscape();
@@ -5713,6 +5932,8 @@ function init_ChampSelect() {
 		INTRO_MIN_SECONDS = 12;
 		DIVE_MS = 1500;
 		LOCK_FX_MS = 1e3;
+		START_NOTICE_MS = 4e3;
+		startNoticeRoom = "";
 	})))();
 }
 

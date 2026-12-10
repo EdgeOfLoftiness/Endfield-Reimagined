@@ -7,11 +7,16 @@ import { reloadClient } from './reload';
 
 type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
-export const HEALTH = { graceMs: 12_000, stuckMs: 60_000, sickPollMs: 4_000, wellPollMs: 30_000, reloadMs: 2_500, confirmMs: 4_000 };
+export const HEALTH = { graceMs: 12_000, missedMs: 20_000, stuckMs: 60_000, sickPollMs: 4_000, wellPollMs: 30_000, reloadMs: 2_500, confirmMs: 4_000 };
+
+export const LOL_CONFIG = '/lol-client-config/v3/client-config/lol.client_settings.riotclient.disable_recovery';
+
+export type LolConfig = 'ready' | 'missing' | null;
 
 export interface HealthSnapshot {
   login: { state?: string; isInLoginQueue?: boolean; error?: { description?: string; errorCode?: string } } | null;
   config: { readiness?: string } | null;
+  lolConfig: LolConfig;
   account: { puuid?: string } | null;
   chat: { sessionState?: string } | null;
   play: { isAvailable?: boolean; state?: string } | null;
@@ -29,6 +34,7 @@ export interface Health {
   parts: HealthPart[];
   ok: boolean;
   blocking: boolean;
+  missed: boolean;
   leaving: boolean;
 }
 
@@ -42,14 +48,19 @@ export function healthOf(s: HealthSnapshot): Health {
     text: state === 'SUCCEEDED' ? 'ok' : state === 'ERROR' ? s.login?.error?.description || s.login?.error?.errorCode || 'error' : s.login?.isInLoginQueue ? 'in queue' : state === 'IN_PROGRESS' ? 'logging in' : 'no answer',
   };
   const readiness = s.config?.readiness;
-  const config: HealthPart = { key: 'config', ok: readiness === 'Ready', text: readiness ? words(readiness) : 'no answer' };
+  const missed = s.lolConfig === 'missing' && readiness === 'Ready' && state !== 'SUCCEEDED';
+  const config: HealthPart = {
+    key: 'config',
+    ok: s.lolConfig === 'ready' || (s.lolConfig === null && readiness === 'Ready'),
+    text: missed ? 'not received' : readiness && readiness !== 'Ready' ? words(readiness) : s.lolConfig === 'missing' ? 'not loaded' : 'no answer',
+  };
   const account: HealthPart = { key: 'account', ok: !!s.account?.puuid, text: s.account?.puuid ? 'ok' : 'not loaded' };
   const chatState = s.chat?.sessionState;
   const friends: HealthPart = { key: 'friends', ok: chatState === 'loaded', text: chatState ? words(chatState) : 'no answer' };
   const flow = s.play?.state;
   const play: HealthPart = { key: 'play', ok: s.play?.isAvailable === true || flow === 'InGameFlow', text: flow === 'Patching' ? 'updating' : flow ? words(flow) : 'no answer' };
   const parts = [login, config, account, friends, play];
-  return { parts, ok: parts.every((p) => p.ok), blocking: !login.ok || !config.ok || !account.ok, leaving: state === 'LOGGING_OUT' };
+  return { parts, ok: parts.every((p) => p.ok), blocking: !login.ok || !config.ok || !account.ok, missed, leaving: state === 'LOGGING_OUT' };
 }
 
 async function read<T>(fetcher: Fetcher, url: string): Promise<T | null> {
@@ -61,15 +72,27 @@ async function read<T>(fetcher: Fetcher, url: string): Promise<T | null> {
   }
 }
 
+async function readLolConfig(fetcher: Fetcher): Promise<LolConfig> {
+  try {
+    const r = await fetcher(LOL_CONFIG);
+    if (r.ok || r.status === 404) return 'ready';
+    const body = (await r.json().catch(() => null)) as { message?: string } | null;
+    return body?.message === 'CLIENT_CONFIG_NOT_AVAILABLE' ? 'missing' : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function snapshot(fetcher: Fetcher): Promise<HealthSnapshot> {
-  const [login, config, account, chat, play] = await Promise.all([
+  const [login, config, lolConfig, account, chat, play] = await Promise.all([
     read<HealthSnapshot['login']>(fetcher, '/lol-login/v1/session'),
     read<HealthSnapshot['config']>(fetcher, '/client-config/v1/status/player'),
+    readLolConfig(fetcher),
     read<HealthSnapshot['account']>(fetcher, '/lol-summoner/v1/current-summoner'),
     read<HealthSnapshot['chat']>(fetcher, '/lol-chat/v1/session'),
     read<HealthSnapshot['play']>(fetcher, '/lol-gameflow/v1/availability'),
   ]);
-  return { login, config, account, chat, play };
+  return { login, config, lolConfig, account, chat, play };
 }
 
 export const clientHealth = signal<{ health: Health; sickSince: number | null; recovering: boolean } | null>(null);
@@ -141,8 +164,11 @@ export function ClientHealthNotice({ fetcher = (u: string, i?: RequestInit) => f
   if (health.ok || health.leaving || sickSince === null) return null;
   const sick = now - sickSince;
   if (sick < HEALTH.graceMs || dismissed === sickSince) return null;
-  const stuck = health.blocking && sick >= HEALTH.stuckMs;
+  const missed = health.missed && sick >= HEALTH.missedMs;
+  const stuck = missed || (health.blocking && sick >= HEALTH.stuckMs);
   const level = stuck ? 'stuck' : health.blocking ? 'connecting' : 'partial';
+  const title: TextKey = missed ? 'healthMissed' : stuck ? 'healthStuck' : health.blocking ? 'healthConnecting' : 'healthPartial';
+  const text: TextKey = missed ? 'healthMissedText' : stuck ? 'healthStuckText' : health.blocking ? 'healthConnectingText' : 'healthPartialText';
   const close = () => {
     if (!armed) return setArmed(true);
     void fetcher('/process-control/v1/process/quit', { method: 'POST' }).catch(() => undefined);
@@ -150,7 +176,7 @@ export function ClientHealthNotice({ fetcher = (u: string, i?: RequestInit) => f
   return (
     <div class="rlc-health" role="status" aria-live="polite" data-level={level}>
       <div class="rlc-health-head">
-        <b>{t(stuck ? 'healthStuck' : health.blocking ? 'healthConnecting' : 'healthPartial')}</b>
+        <b>{t(title)}</b>
         <time>{formatClock(sick / 1000)}</time>
         {!health.blocking ? (
           <button type="button" class="rlc-health-x" aria-label={t('close')} title={t('close')} onClick={() => setDismissed(sickSince)}>
@@ -166,7 +192,7 @@ export function ClientHealthNotice({ fetcher = (u: string, i?: RequestInit) => f
           </li>
         ))}
       </ul>
-      <p class="rlc-health-text">{t(stuck ? 'healthStuckText' : health.blocking ? 'healthConnectingText' : 'healthPartialText')}</p>
+      <p class="rlc-health-text">{t(text)}</p>
       {stuck ? (
         <div class="rlc-health-actions">
           <button type="button" class="rlc-health-btn" title={t('healthRiotHint')} onClick={() => void (enabled.value = false)}>

@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { locale, t } from '../../i18n';
+import { locale, t, type TextKey } from '../../i18n';
 import type { Lcu } from '../../lcu';
 import { request } from '../../lcu/request';
 import type { LolChatConversationMessageResource } from '../../lcu/types';
 import { playChatSound } from '../../shell/sound';
+import { RoleIcon } from '../../ui/RoleIcon';
 import { useAction } from '../../ui/useAction';
 import { getJson } from '../profile/data';
 import { profileIcon } from './FriendCard';
 
-type Message = Pick<LolChatConversationMessageResource, 'id' | 'body' | 'fromPuuid' | 'timestamp' | 'type'> & Partial<Pick<LolChatConversationMessageResource, 'fromId' | 'fromObfuscatedPuuid'>>;
+type Message = Pick<LolChatConversationMessageResource, 'id' | 'body' | 'fromPuuid' | 'timestamp' | 'type'> & Partial<Pick<LolChatConversationMessageResource, 'fromId' | 'fromObfuscatedPuuid' | 'fromSummonerId' | 'fromObfuscatedSummonerId'>>;
+export type ChatSender = Partial<Pick<LolChatConversationMessageResource, 'fromPuuid' | 'fromObfuscatedPuuid' | 'fromSummonerId' | 'fromObfuscatedSummonerId'>>;
+export type Speaker = { label: string; role?: string; title?: string };
 const base = (id: string) => `/lol-chat/v1/conversations/${encodeURIComponent(id)}/messages`;
 
 export function useConversation(lcu: Lcu, id: string | null): Message[] {
@@ -62,7 +65,7 @@ export function useAuthors(lcu: Lcu, conversationId: string, messages: Message[]
   useEffect(() => {
     for (const m of messages) {
       const puuid = m.fromPuuid;
-      if (!puuid || m.type === 'system' || asked.current.has(puuid) || known(m)) continue;
+      if (!puuid || asked.current.has(puuid) || known(m)) continue;
       asked.current.add(puuid);
       void lcu.name(puuid).then((n) => put(puuid, n));
     }
@@ -111,16 +114,37 @@ function useActiveConversation(id: string): void {
   }, [id]);
 }
 
-const ROOM_NOISE = new Set(['joined_room', 'left_room']);
+const SYSTEM_TEXT: Record<string, TextKey> = {
+  joined_room: 'sysJoined',
+  left_room: 'sysLeft',
+  is_blocked: 'sysBlocked',
+  dropped_message: 'sysDropped',
+  chat_restriction_muted: 'sysRestricted',
+  connecting: 'sysConnecting',
+  disconnected: 'sysDisconnected',
+  rich_content_replaced: 'sysRichContent',
+  in_session_voice_voice_chat_muted_offender: 'sysVoiceOffender',
+  in_session_voice_voice_chat_muted_participant: 'sysVoiceParticipant',
+};
+export const systemText = (body: string, actor: string): string => (SYSTEM_TEXT[body] ? t(SYSTEM_TEXT[body]).replace('{actor}', actor) : body);
+
+export function roomNotice(lcu: Lcu, roomId: string | null | undefined, body: string): boolean {
+  const room = roomId ? lcu.conversations.peek().data?.find((c) => c.id.startsWith(roomId)) : undefined;
+  if (!room) return false;
+  void fetch(base(room.id), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ body, type: 'celebration' }) }).catch(() => {});
+  return true;
+}
+
 export const STICK_PX = 32;
 
-export function ChatBody({ lcu, conversationId, compact = false }: { lcu: Lcu; conversationId: string; compact?: boolean }) {
+export function ChatBody({ lcu, conversationId, compact = false, speaker, hide }: { lcu: Lcu; conversationId: string; compact?: boolean; speaker?: (m: ChatSender) => Speaker | null; hide?: (m: ChatSender & { timestamp?: string }) => boolean }) {
   const messages = useConversation(lcu, conversationId);
   useActiveConversation(conversationId);
   const me = lcu.chatMe.value.data?.puuid;
   const author = useAuthors(lcu, conversationId, messages);
-  const shown = messages.filter((m) => !(m.type === 'system' && ROOM_NOISE.has(m.body)));
   const isChat = (m: Message | undefined) => m?.type === 'chat' || m?.type === 'groupchat';
+  const ownEntry = (m: Message) => m.type === 'system' && m.body === 'joined_room' && !!me && m.fromPuuid === me;
+  const shown = messages.filter((m) => !ownEntry(m) && !(hide && isChat(m) && m.fromPuuid !== me && hide(m)));
   const [draft, setDraft] = useState('');
   const list = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
@@ -162,10 +186,15 @@ export function ChatBody({ lcu, conversationId, compact = false }: { lcu: Lcu; c
         {shown.map((m, i) => {
           const mine = !!me && m.fromPuuid === me;
           const first = isChat(m) && (compact || !(isChat(shown[i - 1]) && authorKey(shown[i - 1]!) === authorKey(m)));
+          const seat = first && !mine && speaker ? speaker(m) : null;
           return (
-            <div key={m.id} class="rlc-chat-msg" data-mine={mine ? 'true' : undefined} data-system={isChat(m) ? undefined : 'true'} data-first={first ? 'true' : undefined}>
-              {first ? <span class="rlc-chat-author">{mine ? t('socYou') : author(m)}</span> : null}
-              <span class="rlc-chat-text">{m.body}</span>
+            <div key={m.id} class="rlc-chat-msg" data-mine={mine ? 'true' : undefined} data-system={isChat(m) ? undefined : 'true'} data-event={m.type === 'system' ? m.body : undefined} data-first={first ? 'true' : undefined}>
+              {first ? (
+                <span class="rlc-chat-author" data-seat={seat ? 'true' : undefined} title={seat?.title}>
+                  {mine ? t('socYou') : seat ? <>{seat.role ? <RoleIcon role={seat.role} /> : null}{seat.label}</> : author(m)}
+                </span>
+              ) : null}
+              <span class="rlc-chat-text">{m.type === 'system' ? systemText(m.body, (speaker && !mine ? speaker(m)?.label : '') || author(m)) : m.body}</span>
               <small>{messageTime(m.timestamp)}</small>
             </div>
           );

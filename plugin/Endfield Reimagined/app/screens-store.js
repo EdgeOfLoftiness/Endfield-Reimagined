@@ -1,4 +1,4 @@
-import { t as __esmMin } from "./rolldown-runtime.js";
+import { n as __esmMin } from "./rolldown-runtime.js";
 
 function setPawApi(api) {
 	paw = api && typeof api.createPAWModal === "function" ? api : null;
